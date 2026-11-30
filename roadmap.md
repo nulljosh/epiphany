@@ -66,3 +66,8 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Mac Settings: Appearance at the bottom (iOS done 6.8.0); profile block spacing, it sits all to the right.
 - [ ] People: better examples than Taylor Swift, and a real photo per person instead of the default icon.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
+
+## Ingested 2026-11-29
+- [ ] Business news still shows only 2 sources
+- [ ] Stand up a server with auto-trade (IBKR suite)
+- [ ] UI and icon inspiration (screenshots notes/attachments/2026-11-29/23373-*.png)
