@@ -418,6 +418,12 @@ async function fetchRss(url, newsSource, lat, lon) {
 // page, so Yahoo Finance (per ticker) and CNBC plus MarketWatch (no location) are the steady floor.
 const CNBC_BUSINESS = 'https://search.cnbc.com/rs/search/combinedcms/view.xml?partnerId=wrss01&id=10001147';
 const MARKETWATCH_TOP = 'https://feeds.content.dowjones.io/public/rss/mw_topstories';
+// More plain RSS that answers bots, so business news has more than two voices.
+const MORE_BUSINESS = [
+  ['https://feeds.bbci.co.uk/news/business/rss.xml', 'bbc'],
+  ['https://www.cbc.ca/webfeed/rss/rss-business', 'cbc'],
+  ['https://feeds.npr.org/1006/rss.xml', 'npr'],
+];
 async function fetchRssNews(queryTerms, lat, lon) {
   const q = queryTerms.join(' ');
   const ticker = queryTerms[1] === 'stock' && /^[A-Za-z.^=-]{1,10}$/.test(queryTerms[0]) ? queryTerms[0].toUpperCase() : null;
@@ -426,7 +432,8 @@ async function fetchRssNews(queryTerms, lat, lon) {
     fetchRss(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`, 'bing', lat, lon),
   ];
   if (ticker) feeds.push(fetchRss(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(ticker)}&region=US&lang=en-US`, 'yahoo', lat, lon));
-  else if (lat == null) feeds.push(fetchRss(CNBC_BUSINESS, 'cnbc', null, null), fetchRss(MARKETWATCH_TOP, 'marketwatch', null, null));
+  else if (lat == null) feeds.push(fetchRss(CNBC_BUSINESS, 'cnbc', null, null), fetchRss(MARKETWATCH_TOP, 'marketwatch', null, null),
+    ...MORE_BUSINESS.map(([u, src]) => fetchRss(u, src, null, null)));
   return (await Promise.all(feeds)).flat();
 }
 
