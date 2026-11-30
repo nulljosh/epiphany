@@ -19,7 +19,7 @@ CHAPTERS = sorted(glob.glob("book/*.md"))
 OUT = "public/book/index.html"
 PDF = "public/book/epiphany-book.pdf"
 APPENDICES = [("docs/API.md", "A", "The API"), ("docs/ARCHITECTURE.md", "B", "How it is built")]
-ART = []  # no halftone plates yet; chapter openers go without
+ART = ["situation", "situation", "markets", "portfolio", "stocks", "stocks", "settings"]  # dithered screenshot plates (tools/gen-plates.py), one per chapter in order
 
 KW = r"\b(fn|tool|let|var|if|else|while|for|in|return|break|continue|true|false|and|or|not|struct|enum|match|nil|import|as|try|catch|throw|extern|self)\b"
 TY = r"\b(int|float|bool|str|Result|Json|Set)\b|\b[A-Z]\w*\b"
@@ -195,7 +195,8 @@ def render(text, chapter_id, label=None, plain="shell", figs=None):
 def section(cid, number, title, body, n):
     """A chapter opener in the No Starch way: a big number, the title, a halftone plate; then the text."""
     big = number.split()[-1] if number else ""
-    head = '<header class="opener">'
+    plate = ART[n % len(ART)]
+    head = f'<header class="opener"><div class="plate" style="--img: url(art/{plate}.png)" aria-hidden="true"></div>'
     head += f'<p class="chap-no"><span>{number or ""}</span><b>{big}</b></p></header>' if number else "</header>"
     edit = f'<a class="edit" href="https://github.com/nulljosh/epiphany/edit/main/{cid}">Edit this page</a>'
     return f'<section class="chapter" data-src="{cid}">\n{head}\n{body}\n{edit}\n</section>'
