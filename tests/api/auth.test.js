@@ -292,6 +292,19 @@ describe('Auth API', () => {
       expect(res.writeHeadHeaders.Location).toContain('state=native');
     });
 
+    it('lets a Google-only account delete itself without a password, and unlinks Google', async () => {
+      const kv = getTestKVStore();
+      kv.set('user:g@x.com', { id: 'u-g', email: 'g@x.com', passwordHash: null, googleId: 'g9' });
+      kv.set('google:g9', { id: 'u-g', email: 'g@x.com' });
+      mockGetSessionUser.mockResolvedValue({ userId: 'u-g', email: 'g@x.com' });
+      const { req, res } = createReqRes({ action: 'delete-account', body: {}, cookie: 'epiphany_session=s1' });
+      kv.set('session:s1', { userId: 'u-g', email: 'g@x.com', expiresAt: Date.now() + 60000 });
+      await handler(req, res);
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(kv.get('user:g@x.com')).toBeUndefined();
+      expect(kv.get('google:g9')).toBeUndefined();
+    });
+
     describe('Google ID-token sign-in (no client secret)', () => {
       const info = (over = {}) => ({ aud: 'gid', iss: 'https://accounts.google.com', nonce: 'n1', email: 'New@X.com', email_verified: 'true', sub: 'g1', name: 'New', ...over });
       const callback = async (tokenInfo, { cookie = 'epiphany_gnonce=n1', body = { id_token: 'a.b.c' } } = {}) => {

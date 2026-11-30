@@ -844,18 +844,16 @@ export default async function handler(req, res) {
   // POST: delete-account
   if (action === 'delete-account') {
     const { password } = req.body || {};
-    if (!password) {
-      return errorResponse(res, 400, 'Password is required');
-    }
-
     const { session, user } = await requireAuthenticatedUser(req, kv);
     if (!session || !user) {
       return errorResponse(res, 401, 'Authentication required');
     }
 
-    const valid = await bcrypt.compare(password, user.passwordHash);
-    if (!valid) {
-      return errorResponse(res, 401, 'Password is incorrect');
+    // Accounts made with Google, Apple, GitHub and the rest have no password; the signed-in
+    // session is the proof. Before this they could never delete (App Review 5.1.1(v)).
+    if (user.passwordHash) {
+      if (!password) return errorResponse(res, 400, 'Password is required');
+      if (!(await bcrypt.compare(password, user.passwordHash))) return errorResponse(res, 401, 'Password is incorrect');
     }
 
     try {
@@ -872,6 +870,10 @@ export default async function handler(req, res) {
     }
     await kv.del(`portfolio:${user.id}`);
     await kv.del(`user:${user.email}`);
+    // Provider links too, or the next sign-in with that Google (or Apple...) account revives a stale copy.
+    for (const [prefix, field] of [['google', 'googleId'], ['github', 'githubId'], ['apple', 'appleId'], ['facebook', 'facebookId'], ['twitter', 'twitterId']]) {
+      if (user[field]) await kv.del(`${prefix}:${user[field]}`);
+    }
     clearSessionCookie(res);
     return res.status(200).json({ ok: true, message: 'Account deleted successfully' });
   }
