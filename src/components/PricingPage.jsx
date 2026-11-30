@@ -174,7 +174,7 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
 
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
           {[
-            { key: 'free', name: 'Free', price: '$0', period: 'forever', plan: null, features: ['Live map and news', '1 portfolio', 'Delayed market data', 'Basic Buy / Hold / Sell signals'] },
+            { key: 'free', name: 'Free', price: '$0', period: 'forever', plan: null, features: ['Live map and news', '1 portfolio', 'Delayed market data', 'Basic Buy / Hold / Sell signals'], locked: ['Price alerts', 'Daily Brief', 'People tracker', 'Autopilot'] },
             { key: 'monthly', name: 'Pro', price: '$1.99', period: 'a month', plan: 'monthly', label: 'Try Pro free for 7 days', features: ['Everything in Free', 'Real-time market data', 'Full indicator suite', 'Read-only brokerage sync', 'Price alerts', 'Autopilot on paper money', 'Daily Brief', 'People tracker', 'Home screen widgets'] },
             { key: 'yearly', name: 'Pro yearly', price: '$14.99', period: 'a year', plan: 'yearly', label: 'Try Pro free for 7 days', recommended: true, features: ['Everything in Pro', 'Save 37% over monthly', 'Cancel any time from Billing'] },
           ].map(tier => (
@@ -196,6 +196,7 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
               <div style={{ fontSize: 13, color: t.textSecondary, marginBottom: 24, fontFamily: font }}>{tier.period}</div>
               <ul style={{ listStyle: 'none', padding: 0, margin: 0, marginBottom: 24 }}>
                 {tier.features.map(f => <FeatureItem key={f} included>{f}</FeatureItem>)}
+                {(tier.locked || []).map(f => <FeatureItem key={f}>{f}</FeatureItem>)}
               </ul>
               {tier.plan
                 ? <UpgradeButton plan={tier.plan} label={tier.label} bgColor={t.accent || '#0071e3'} />
@@ -226,7 +227,7 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
             lineHeight: 1.6,
             fontFamily: font,
           }}>
-            One-time payment. No subscription, no renewal. Secure payments via Stripe.
+            Seven days free, then billed monthly or yearly. Cancel any time from Billing. Secure payments via Stripe.
             <br />
             Apple Pay available on compatible devices.
           </p>

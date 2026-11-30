@@ -21,9 +21,9 @@ const CELLS = [
 ];
 
 const PLANS = [
-  { tier: 'Web', price: '$0', note: 'in your browser', body: 'The map, markets and one portfolio.', cta: 'Start free', action: 'register' },
-  { tier: 'Pro', price: '$1.99', note: 'a month, or $14.99 a year', body: 'Real-time data, alerts, Autopilot, brokerage sync and every update.', cta: 'Try Pro free for 7 days', action: 'paid', solid: true },
-  { tier: 'The app', price: '$1', note: 'on the App Store', body: 'iPhone, Mac and Apple Watch, with widgets.', cta: 'Get the app', href: APP_STORE },
+  { tier: 'Free', price: '$0', note: 'on the web and in the app', body: 'The live map, news, markets and one portfolio.', cta: 'Start free', action: 'register' },
+  { tier: 'Pro', price: '$1.99', note: 'a month, or $14.99 a year', body: 'Adds live prices, full stock signals, price alerts, the Daily Brief, the People tracker, brokerage sync and Autopilot.', cta: 'Try Pro free for 7 days', action: 'paid', solid: true },
+  { tier: 'The app', price: 'Free', note: 'on the App Store', body: 'iPhone, Mac and Apple Watch, with widgets. Pro inside at the same price.', cta: 'Get the app', href: APP_STORE },
 ];
 
 export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zooming = false, dark = true }) {
@@ -95,7 +95,7 @@ export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zoomi
             <button className="btn btn-solid" type="button" onClick={act('register')}>Open the web app</button>
             <a className="btn btn-ghost" href={APP_STORE}>Get it on the App Store</a>
           </div>
-          <p className="fine">Web, iPhone, Mac and Apple Watch. Free on the web, Pro from $1.99 a month.</p>
+          <p className="fine">Web, iPhone, Mac and Apple Watch. Free on the web. Pro from $1.99 a month, first 7 days free.</p>
           <p className="hint">The map behind this is live.</p>
         </section>
 
@@ -147,8 +147,8 @@ export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zoomi
 
         <section className="sec" id="pricing">
           <p className="label reveal">Pricing</p>
-          <h2 className="reveal">Free on the web. Pro for the rest.</h2>
-          <p className="body reveal">No subscription, no ads.</p>
+          <h2 className="reveal">Free to start. Pro when you want more.</h2>
+          <p className="body reveal">Seven days free, then $1.99 a month. Cancel any time. No ads.</p>
           <div className="plans">
             {PLANS.map((p) => (
               <div className={`plan reveal${p.solid ? ' plan-hi' : ''}`} key={p.tier}>
@@ -161,7 +161,7 @@ export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zoomi
               </div>
             ))}
           </div>
-          <p className="fine reveal">A web unlock and the App Store app are separate purchases. Autopilot trades paper money only.</p>
+          <p className="fine reveal">Paid $1 before? Pro stays yours. Autopilot trades paper money only.</p>
         </section>
       </main>
 
