@@ -52,10 +52,11 @@ function generateToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
-function setSessionCookie(res, token) {
+function setSessionCookie(res, token, extra = []) {
   const secure = process.env.NODE_ENV === 'production';
   res.setHeader('Set-Cookie', [
     `epiphany_session=${token}; HttpOnly; Path=/; Max-Age=${SESSION_TTL}; SameSite=Lax${secure ? '; Secure' : ''}`,
+    ...extra,
   ]);
 }
 
@@ -152,7 +153,9 @@ async function deleteAccountData(email) {
 // sign-in again faster than any retry we could hide here.
 async function providerJson(response, label) {
   if (!response.ok) {
-    console.error(`[oauth] ${label} responded ${response.status}`);
+    // Provider error codes (invalid_client, invalid_grant, redirect_uri_mismatch) name the fix; they carry no secrets.
+    const body = await response.json().catch(() => ({}));
+    console.error(`[oauth] ${label} responded ${response.status} ${body.error || ''} ${body.error_description || ''}`.trim());
     return {};
   }
   try {
@@ -247,47 +250,44 @@ export default async function handler(req, res) {
     }
   }
 
-  // GET: Google OAuth redirect
+  // GET: Google sign-in redirect. OpenID Connect ID token posted back to us (form_post), so the
+  // Worker needs no client secret: a secret that went stale broke every Google sign-in once (2026-11-30).
+  // The nonce lives in a short cookie on this browser; the token must carry it, so a token minted for
+  // someone else's browser can't be posted here to plant their account in a victim's session.
   if (req.method === 'GET' && action === 'google') {
     const clientId = process.env.GOOGLE_CLIENT_ID;
     if (!clientId) return errorResponse(res, 501, 'Google OAuth not configured');
     const base = getBaseUrl();
+    const nonce = generateToken();
     const params = new URLSearchParams({
-      client_id: clientId, response_type: 'code', scope: 'openid email profile',
-      redirect_uri: `${base}/api/auth?action=google-callback`,
+      client_id: clientId, response_type: 'id_token', response_mode: 'form_post', scope: 'openid email profile',
+      redirect_uri: `${base}/api/auth?action=google-callback`, nonce, prompt: 'select_account',
     });
     // The iPhone and Mac apps open this in ASWebAuthenticationSession; state tells the
     // callback to hand the session back to epiphany:// instead of the web app.
     if (req.query.native === '1') params.set('state', 'native');
+    // SameSite=None: Google's form_post is a cross-site POST, and Lax cookies are not sent on those.
+    res.setHeader('Set-Cookie', [`epiphany_gnonce=${nonce}; HttpOnly; Secure; SameSite=None; Path=/api/auth; Max-Age=600`]);
     res.writeHead(302, { Location: `https://accounts.google.com/o/oauth2/v2/auth?${params}` });
     return res.end();
   }
 
-  // GET: Google OAuth callback
-  if (req.method === 'GET' && action === 'google-callback') {
-    const { code, error: googleError } = req.query;
+  // POST (form_post from Google): verify the ID token, then sign in or create the account.
+  if (req.method === 'POST' && action === 'google-callback') {
+    const { id_token: idToken, error: googleError, state } = req.body || {};
     const base = getBaseUrl();
-    if (googleError || !code) { res.writeHead(302, { Location: `${base}/?auth_error=google_denied` }); return res.end(); }
-    if (!process.env.GOOGLE_CLIENT_ID || !process.env.GOOGLE_CLIENT_SECRET) {
-      res.writeHead(302, { Location: `${base}/?auth_error=google_config` }); return res.end();
-    }
+    const fail = (code) => { res.writeHead(302, { Location: `${base}/?auth_error=${code}` }); return res.end(); };
+    if (googleError || !idToken) return fail('google_denied');
+    if (!process.env.GOOGLE_CLIENT_ID) return fail('google_config');
     try {
-      const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
-        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          client_id: process.env.GOOGLE_CLIENT_ID, client_secret: process.env.GOOGLE_CLIENT_SECRET,
-          code, redirect_uri: `${base}/api/auth?action=google-callback`, grant_type: 'authorization_code',
-        }),
-      });
-      const { access_token } = await providerJson(tokenRes, 'google/token');
-      if (!access_token) { res.writeHead(302, { Location: `${base}/?auth_error=google_token` }); return res.end(); }
-
-      const guRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-        headers: { Authorization: `Bearer ${access_token}` },
-      });
-      const gUser = await providerJson(guRes, 'google/userinfo');
-      if (!gUser.email || !gUser.email_verified) { res.writeHead(302, { Location: `${base}/?auth_error=google_email` }); return res.end(); }
-
+      // Google checks the signature and expiry; we check it was minted for us, for this browser.
+      const infoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
+      const gUser = await providerJson(infoRes, 'google/tokeninfo');
+      const nonce = parseCookies(req).epiphany_gnonce;
+      if (gUser.aud !== process.env.GOOGLE_CLIENT_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(gUser.iss)) return fail('google_token');
+      if (!nonce || gUser.nonce !== nonce) return fail('google_token');
+      if (!gUser.email || String(gUser.email_verified) !== 'true') return fail('google_email');
+      req.query.state = state;   // the native hand-off below reads it from the query, as before
       const googleId = String(gUser.sub);
       const normalizedEmail = gUser.email.toLowerCase();
 
@@ -317,7 +317,7 @@ export default async function handler(req, res) {
         res.writeHead(302, { Location: `epiphany://auth?token=${encodeURIComponent(sessionToken)}` });
         return res.end();
       }
-      setSessionCookie(res, sessionToken);
+      setSessionCookie(res, sessionToken, ['epiphany_gnonce=; HttpOnly; Secure; SameSite=None; Path=/api/auth; Max-Age=0']);
       res.writeHead(302, { Location: base });
       return res.end();
     } catch (err) {

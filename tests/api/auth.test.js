@@ -291,6 +291,56 @@ describe('Auth API', () => {
       delete process.env.GOOGLE_CLIENT_ID;
       expect(res.writeHeadHeaders.Location).toContain('state=native');
     });
+
+    describe('Google ID-token sign-in (no client secret)', () => {
+      const info = (over = {}) => ({ aud: 'gid', iss: 'https://accounts.google.com', nonce: 'n1', email: 'New@X.com', email_verified: 'true', sub: 'g1', name: 'New', ...over });
+      const callback = async (tokenInfo, { cookie = 'epiphany_gnonce=n1', body = { id_token: 'a.b.c' } } = {}) => {
+        process.env.GOOGLE_CLIENT_ID = 'gid';
+        const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => tokenInfo });
+        const { req, res } = createReqRes({ method: 'POST', action: 'google-callback', cookie, body });
+        await handler(req, res);
+        fetchSpy.mockRestore();
+        delete process.env.GOOGLE_CLIENT_ID;
+        return res;
+      };
+
+      it('redirects for an ID token posted back, with a nonce bound to this browser', async () => {
+        process.env.GOOGLE_CLIENT_ID = 'gid';
+        const { req, res } = createReqRes({ method: 'GET', action: 'google' });
+        await handler(req, res);
+        delete process.env.GOOGLE_CLIENT_ID;
+        const loc = new URL(res.writeHeadHeaders.Location);
+        expect(loc.searchParams.get('response_type')).toBe('id_token');
+        expect(loc.searchParams.get('response_mode')).toBe('form_post');
+        const nonce = loc.searchParams.get('nonce');
+        expect(nonce).toBeTruthy();
+        expect(res.headers['Set-Cookie'][0]).toContain(`epiphany_gnonce=${nonce};`);
+      });
+
+      it('signs in a verified Google account and clears the nonce', async () => {
+        const res = await callback(info());
+        expect(res.writeHeadHeaders.Location).not.toContain('auth_error');
+        expect(res.headers['Set-Cookie'].join(' ')).toMatch(/epiphany_session=.*epiphany_gnonce=;/);
+        expect(getTestKVStore().get('user:new@x.com')).toMatchObject({ googleId: 'g1', verified: true });
+      });
+
+      it('refuses a token minted for another browser (nonce mismatch)', async () => {
+        expect((await callback(info({ nonce: 'other' }))).writeHeadHeaders.Location).toContain('auth_error=google_token');
+        expect((await callback(info(), { cookie: '' })).writeHeadHeaders.Location).toContain('auth_error=google_token');
+      });
+
+      it('refuses a token minted for another app', async () => {
+        expect((await callback(info({ aud: 'someone-else' }))).writeHeadHeaders.Location).toContain('auth_error=google_token');
+      });
+
+      it('refuses an unverified email', async () => {
+        expect((await callback(info({ email_verified: 'false' }))).writeHeadHeaders.Location).toContain('auth_error=google_email');
+      });
+
+      it('treats a cancelled Google screen as denied', async () => {
+        expect((await callback(info(), { body: { error: 'access_denied' } })).writeHeadHeaders.Location).toContain('auth_error=google_denied');
+      });
+    });
   });
 
   describe('me', () => {
