@@ -14,7 +14,7 @@ vi.mock('../../server/api/_kv.js', () => ({
 }));
 const { default: handler } = await import('../../server/api/stripe.js');
 const res = () => { const r = { status: vi.fn(() => r), json: vi.fn(() => r) }; return r; };
-const req = (action, body = {}, cookie = 'session=tok') => ({ method: 'POST', query: { action }, body, headers: { cookie } });
+const req = (action, body = {}, cookie = 'epiphany_session=tok') => ({ method: 'POST', query: { action }, body, headers: { cookie } });
 
 describe('Stripe actions only touch the signed-in account', () => {
   beforeEach(() => {

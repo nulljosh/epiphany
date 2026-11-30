@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { getKv } from './_kv.js';
 import { isProByEmail } from './gates.js';
+import { getSessionUser } from './auth-helpers.js';
 
 let stripe;
 function getStripe() {
@@ -25,16 +26,10 @@ async function priceFor(plan) {
   return price.id;
 }
 
-function getSessionToken(req) {
-  const cookie = req.headers?.cookie || '';
-  const match = cookie.match(/(?:^|;\s*)session=([^;]+)/);
-  return match ? match[1] : null;
-}
-
 // Every action works on the signed-in account only; nothing trusts a customer id from the client.
+// Same cookie and expiry check as sign-in (auth-helpers), so "signed in" means one thing everywhere.
 async function sessionUser(kv, req) {
-  const token = getSessionToken(req);
-  const session = token ? await kv.get(`session:${token}`) : null;
+  const session = await getSessionUser(req);
   if (!session?.email) return null;
   return { email: session.email, user: (await kv.get(`user:${session.email}`)) || { email: session.email } };
 }
