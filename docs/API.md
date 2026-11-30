@@ -15,9 +15,9 @@ Session auth over an HTTP-only cookie. Sign in first, then send the cookie on
 subsequent calls:
 
 ```bash
-curl -c jar.txt -X POST https://epiphany.jaybulb.com/api/auth \
+curl -c jar.txt -X POST 'https://epiphany.jaybulb.com/api/auth?action=login' \
   -H 'Content-Type: application/json' \
-  -d '{"action":"login","email":"you@example.com","password":"..."}'
+  -d '{"email":"you@example.com","password":"..."}'
 
 curl -b jar.txt https://epiphany.jaybulb.com/api/watchlist
 ```
@@ -34,7 +34,9 @@ which run inside the page and are not filtered.
 
 | Route | Methods | Notes |
 |---|---|---|
-| `/auth` | POST | `action`: `login`, `register`, `logout`, `me`, `change-password`, `change-email`, `change-name` |
+| `/auth?action=` | GET, POST | `action` is a query parameter. POST: `login`, `register`, `logout`, `change-password`, `change-email`, `change-name`, `forgot-password`, `reset-password`, `verify-email`, `lookup`, `toggle-readonly-api`, `signin-apple` (native, `{identityToken, nonce}`), `delete-account` (`{password}` only when the account has one). GET: `me` (reports `tier: 'pro'` from the one Pro gate) |
+| `/auth?action=google` | GET | Sign in with Google. OpenID ID token posted back to `google-callback` (form_post) with a nonce bound to this browser; no client secret on the server. `&native=1` hands the session to `epiphany://auth` |
+| `/auth?action=github`, `facebook`, `twitter` | GET | OAuth sign-in; each has a matching `-callback` |
 | `/watchlist` | GET, POST, DELETE | POST `{symbol}`; DELETE `?symbol=AAPL` |
 | `/alerts` | GET, POST, DELETE | POST `{symbol, kind, target_price, direction}`; `kind` is `price` (default, needs `target_price` and `above`/`below`), `high52`, `low52` (the server pins today's 52 week high or low) or `earnings` (400 when the symbol has no earnings date); DELETE `?id=`. The `/alerts-check` cron emails the owner when one hits (earnings: within a day of the report) and sets `triggered` |
 | `/portfolio` | GET, POST | GET returns accounts, holdings and net worth; POST replaces manual accounts |
@@ -43,8 +45,10 @@ which run inside the page and are not filtered.
 | `/people`, `/people-index`, `/people-crossref`, `/people-import` | GET, POST | Contact records |
 | `/statements` | GET, POST | Uploaded statement parsing |
 | `/avatar` | POST | Generates an avatar for the signed-in user |
-| `/stripe` | POST | Checkout and billing portal sessions |
-| `/history`, `/signals`, `/gates`, `/latest` | GET | Saved runs and signal history |
+| `/stripe?action=` | GET, POST | Epiphany Pro on the web, $1.99 a month or $14.99 a year, 7-day trial once per account. POST `checkout` `{plan: 'monthly'\|'yearly'}` returns a Stripe Checkout URL (`409` if already Pro); POST `portal` returns the billing portal URL; POST `resolve-session` `{sessionId}` links a finished checkout; GET `status` |
+| `/iap` | POST | `{transactionId}` or `{appTransactionId}`: claim an App Store purchase for the signed-in account, verified with Apple |
+| `/watchlist-lists` | GET, PUT | Named watchlists beyond the main one |
+| `/history`, `/signals`, `/latest` | GET | Saved runs and signal history (full signal suite is Pro) |
 
 ## Brokerage (auth)
 
@@ -56,7 +60,7 @@ which run inside the page and are not filtered.
 | `/broker/morning-run` | POST | Runs the morning strategy pass (also on cron). Paper positions size as allocation % of a virtual $10,000 |
 | `/broker/crypto-paper` | GET | Crypto paper trading, daily on cron including weekends (Bearer CRON_SECRET). Holds BTC while above its 100 day average. Opt in with `allowCrypto`. Never places real orders |
 | `/broker/impact-test` | POST | Dry-run a strategy change |
-| `/broker/autopilot` | POST | `{enabled}`, **places real trades when enabled** |
+| `/broker/autopilot` | POST | `{enabled, mode}`. Paper by default; **real orders only with `mode: 'live'`** |
 | `/broker/disconnect` | POST | `{broker}`, unlinks the account |
 | `/broker/wealthsimple-auth`, `/broker/alpaca` | POST | Account linking |
 
@@ -74,6 +78,10 @@ which run inside the page and are not filtered.
 | `/fear-greed` |, | 5m |
 | `/sp500` |, constituents |, |
 | `/polymarket-whales` |, prediction-market flow |, |
+| `/search` | `?q=shopify`, ticker and company search |, |
+| `/earnings-history` | `?symbol=`, last four quarters, price target, insider trades |, |
+| `/fomc` |, Fed decision days |, |
+| `/pilots` |, famous investors' top 13F holdings |, |
 
 ## News and world data (open)
 
@@ -89,11 +97,18 @@ which run inside the page and are not filtered.
 | `/events`, `/local-events` | `?lat=&lon=` | 10m |
 | `/venue-details` | `?id=`, Yelp detail | 24h |
 | `/defuddle`, `/validate-link` | `?url=`, readable article text |, |
+| `/storms` |, active tropical storms with track and cone (NHC) |, |
+| `/flight-route` | `?callsign=`, origin and destination |, |
+| `/places` | `?lat=&lon=`, named OpenStreetMap places around the map |, |
+| `/event` | POST `{name}`, anonymous funnel counter |, |
 
 ## Webhooks
 
 `/webhook`, `/broker/webhook` and `/stripe-webhook` are signature-verified
-inbound endpoints. Not for client use. `/broker/ibkr-report` is the Mac IBKR runner's
+inbound endpoints. Not for client use. The Stripe webhook takes
+`checkout.session.completed` and `customer.subscription.updated`/`deleted` and writes the
+`sub:<customerId>` record the Pro gate reads. `/cron`, `/earnings-digest` and
+`/portfolio-snapshot` are cron jobs (Bearer `CRON_SECRET`), not for clients. `/broker/ibkr-report` is the Mac IBKR runner's
 line into the app: POST appends its fills to the owner's trade log, GET returns the
 Autopilot switch as its kill switch. Secret-gated, and closed until `IBKR_REPORT_USER_ID` is set.
 

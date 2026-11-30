@@ -2,7 +2,7 @@
   "name": "epiphany",
   "license": "Apache-2.0",
   "private": true,
-  "version": "6.11.0",
+  "version": "6.11.1",
   "description": "Everything happening in your world, on one screen. The map, the markets, the people.",
   "keywords": [
     "dashboard",
@@ -18,7 +18,7 @@
     "tui": "node cli/epiphany-tui.mjs",
     "dev": "vite",
     "deploy": "wrangler deploy",
-    "build": "vite build",
+    "build": "python3 tools/gen-book.py && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",

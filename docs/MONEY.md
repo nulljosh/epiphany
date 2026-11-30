@@ -4,15 +4,15 @@ How Epiphany makes money. The company plan is `REVENUE.md` in the Code root; the
 
 ## Price and rail
 
-The download is free. Premium is a $1.00 one-time in-app purchase on iPhone and Mac (ASC 6779522175). Apple keeps 15%, so each App Store sale pays about $0.85. On the web, Premium is $1 once through Stripe, which pays about $0.67 after fees. Stripe cannot unlock in-app features under App Review, so the native apps unlock Premium through StoreKit (`ios/Services/Store.swift`). Both paths set the same `isPro` flag, gated in `server/api/gates.js`.
+The download is free. Epiphany Pro is $1.99 a month or $14.99 a year with a 7-day trial (once per account), the one subscription in the fleet because it pays for live market data. On the web it runs through Stripe Checkout (`server/api/stripe.js`); the webhook writes `sub:<customerId>` and `server/api/gates.js` is the one Pro check. Everyone who paid $1 before keeps Pro for life. On iPhone and Mac the two App Store subscriptions exist (`com.heyitsmejosh.epiphany.pro.monthly` and `.yearly`) but the apps have no StoreKit purchase yet: US users get a link to web checkout, everyone else cannot buy in the app.
 
 ## What is actually sold
 
-Premium: the People view and the Daily Brief, on top of a free map and portfolio. The brokerage and market data come from outside services, read only through SnapTrade. The risk is those providers' terms and their prices, not copyright.
+Pro: live prices, the full signal suite, price alerts, the Daily Brief, the People tracker, read-only brokerage sync and Autopilot on paper money, on top of a free map, news and one portfolio. The brokerage and market data come from outside services, read only through SnapTrade. The risk is those providers' terms and their prices, not copyright.
 
 ## Who pays and why
 
-Someone who wants one screen for money, markets and the people in their life, and will pay once to see the extra views. The free tier is the funnel. The dollar covers the parts that cost real money to run.
+Someone who wants one screen for money, markets and the people in their life, and will pay a little each month for live data and the extra views. The free tier is the funnel. The dollar covers the parts that cost real money to run.
 
 ## Cost to serve
 
@@ -20,10 +20,9 @@ This is the one hero app with real recurring cost. SnapTrade is a paid third-par
 
 ## Where we are
 
-- 2026-11-02: the store price is verified at $1.00 for Premium.
-- Stripe is live on the web (root CLAUDE.md gotchas, undated).
-- Repo notes: Stripe and StoreKit both set the same `isPro` flag.
-- Revenue: no verified number (the App Store Connect key cannot read sales yet).
+- 2026-11-30: first real Stripe subscription went through end to end (Google sign-in, Checkout with Apple Pay, webhook, account turned Pro). Web checkout had been refusing every signed-in user until that day (wrong cookie name).
+- App Store subscriptions are MISSING_METADATA: the review screenshot is the only gap, and they need StoreKit in the apps before they can be submitted.
+- Stripe payouts are on a manual schedule.
 
 ## Role in the company plan
 
@@ -39,7 +38,7 @@ Confirm the StoreKit Premium unlock works on the App Store build, because Stripe
 
 **A billion.** Epiphany is the household money view on every Jaybulb device, with brokerage links kept read only.
 
-**A trillion.** Epiphany shows a person their whole financial life in one place, and it still sells no one's data and no subscription.
+**A trillion.** Epiphany shows a person their whole financial life in one place, and it still sells no one's data.
 
 ## Change it
 

@@ -195,3 +195,5 @@ docs/ad/*.mp4
 
 # raw fastlane snapshots are unblurred (real account), never commit them
 ios/fastlane/screenshots/
+*-tmp.mjs
+public/book/index.html

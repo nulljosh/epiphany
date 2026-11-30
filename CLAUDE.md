@@ -27,6 +27,9 @@ A push deploys nothing. CI only runs tests. Native ships with `asc workflow run 
 - `scripts/kv-portfolio-edit.sh`: read or merge a user's portfolio in KV.
 - Docs: `docs/` (API, ARCHITECTURE, LOOP-HANDOFF). Old notes: `docs/reference/`.
 
+## Book
+`book/*.md` is the human-readable guide, with `docs/API.md` and `docs/ARCHITECTURE.md` as appendices. Edit those, then `python3 tools/gen-book.py` (writes `public/book/index.html`, gitignored; `npm run build` makes it; served at /book/). Generator and styles come from plank.
+
 ## Versioning
 Semver, honestly. A feature is a minor (5.1.0), a fix is a patch (5.1.1), a major only for a big change to how the app works (a redesign, a new tab, trading) and only on Joshua's call. Never one major per roadmap row and never a loop target like "to v110": loops run to the end of a list, not to a number. The 5.0.0 to 102.0.0 commits were that mistake; App Store 5.0.0 ships them together. Each major ships a Mobbin pass (a new roadmap table) and a new commercial made with the opus-ad skill.
 
