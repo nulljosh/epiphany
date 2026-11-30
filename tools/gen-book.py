@@ -19,7 +19,7 @@ CHAPTERS = sorted(glob.glob("book/*.md"))
 OUT = "public/book/index.html"
 PDF = "public/book/epiphany-book.pdf"
 APPENDICES = [("docs/API.md", "A", "The API"), ("docs/ARCHITECTURE.md", "B", "How it is built")]
-ART = ["situation", "situation", "markets", "portfolio", "stocks", "stocks", "settings"]  # dithered screenshot plates (tools/gen-plates.py), one per chapter in order
+ART = ["hero", "situation", "markets", "portfolio", "people", "pro", "built"]  # dithered screenshot plates (tools/gen-plates.py), one per chapter in order
 
 KW = r"\b(fn|tool|let|var|if|else|while|for|in|return|break|continue|true|false|and|or|not|struct|enum|match|nil|import|as|try|catch|throw|extern|self)\b"
 TY = r"\b(int|float|bool|str|Result|Json|Set)\b|\b[A-Z]\w*\b"

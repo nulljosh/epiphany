@@ -6,7 +6,8 @@ from PIL import Image, ImageOps
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC, OUT = os.path.join(ROOT, "public/screenshots"), os.path.join(ROOT, "public/book/art")
 PLATES = {"situation": "screenshot-situation-new.png", "markets": "screenshot-markets-new.png", "portfolio": "screenshot-portfolio-new.png",
-          "stocks": "screenshot-stocks-new.png", "settings": "screenshot-settings-new.png"}
+          "stocks": "screenshot-stocks-new.png", "settings": "screenshot-settings-new.png",
+          "hero": "../../book/shots/hero.png", "people": "../../book/shots/people.png", "pro": "../../book/shots/pro.png", "built": "../../book/shots/built.png"}
 W, H = 950, 350  # 19:7, the plate's aspect ratio
 SCAN = 3         # every third row is dark: the scan line
 
