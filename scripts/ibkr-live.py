@@ -36,7 +36,7 @@ def note(msg):
     subprocess.run(["osascript", "-e", f"display notification {json.dumps(msg)} with title \"Epiphany practice account\""], check=False)
 
 
-API = "https://epiphany.heyitsmejosh.com/api/broker/ibkr-report"
+API = "https://epiphany.jaybulb.com/api/broker/ibkr-report"
 
 
 def secret():
