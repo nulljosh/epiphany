@@ -71,6 +71,8 @@ One share held. IPO priced at $83 on Nov 18 (above the $70 to $78 range), opened
 
 **Nov 25: the sell rule hit.** ANT closed at $81.91 on Nov 24 and $82.79 on Nov 25, two closes in a row under the floor. Against NVDA the numbers agree: NVDA earns $9.31 a share at a P/E of 16, 39% under its high, on a day Fear and Greed read 11. ANT loses $9.49 a share, and its lockup ends in May. Both are bets on AI, so holding both is one bet sized twice. Hold NVDA: earnings carry a stock when the market is scared, and a story doesn't.
 
+**Dec 1: the rules stay as written.** ANT bounced 28% in two days to $106.45. That cleared $97.17, but on 191M shares against a 377M average, so the heavy-volume half of the buy rule failed and there is no re-entry. The next line is the $115 IPO-day high. NVDA closed at $152.55, 25% under its 200 day average of $202.50, and its 50 day just crossed below the 200 day. The trend is against it, but the earnings case from Nov 25 has not changed, so it is still the one to hold. SPY sits on its own line ($732.92 against $733.60), so Trend 2x may flip a few times this week. Let it. Rewriting this case daily is how the Nov 25 sell landed on the low, so it changes only when a rule fires.
+
 ## Under the hood
 
 - **Web:** React and MapLibre GL on Cloudflare Workers, with Upstash Redis for sessions and cache.
