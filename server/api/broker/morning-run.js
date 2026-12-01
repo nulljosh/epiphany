@@ -15,6 +15,7 @@
 // linked SnapTrade brokerage) exists below but is unreachable -- autopilot.js
 // forces mode to 'paper' until live execution is vetted further.
 import { getKv } from '../_kv.js';
+import { YAHOO_HEADERS } from '../stocks-shared.js';
 import { verifyCronSecret } from '../_shared-secret.js';
 import { isProByEmail } from '../gates.js';
 import { SnapTradeAdapter } from '../../../src/utils/brokers/snaptrade.js';
@@ -33,7 +34,7 @@ const LIVE_PROBE_TRADE_CAP = 20;
 const PAPER_BASE = 10000; // the virtual account paper trades size against
 
 async function getDailyCloses(symbol) {
-  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=1y`);
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=1y`, { headers: YAHOO_HEADERS });
   if (!r.ok) return null;
   const j = await r.json();
   const result = j?.chart?.result?.[0];
@@ -168,7 +169,7 @@ async function executeForUser(kv, userId, signals) {
 }
 
 async function getPrice(symbol) {
-  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=5d`);
+  const r = await fetch(`https://query1.finance.yahoo.com/v8/finance/chart/${symbol}?interval=1d&range=5d`, { headers: YAHOO_HEADERS });
   if (!r.ok) return null;
   const result = (await r.json())?.chart?.result?.[0];
   const closes = (result?.indicators?.quote?.[0]?.close || []).filter((c) => typeof c === 'number');

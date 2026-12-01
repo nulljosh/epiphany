@@ -4,6 +4,7 @@
 // Users opt in with autopilot enabled + allowCrypto + paper mode. Size is allocation % of a virtual $10,000.
 // Fills land in the same trade log the Autopilot screen already reads.
 import { getKv } from '../_kv.js';
+import { YAHOO_HEADERS } from '../stocks-shared.js';
 import { verifyCronSecret } from '../_shared-secret.js';
 import { sma } from '../../../src/utils/indicators.js';
 
@@ -12,7 +13,7 @@ const TRADE_LOG_LIMIT = 100;
 const AVG_DAYS = 100;
 
 async function btcCloses() {
-  const r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=1d&range=1y');
+  const r = await fetch('https://query1.finance.yahoo.com/v8/finance/chart/BTC-USD?interval=1d&range=1y', { headers: YAHOO_HEADERS });
   if (!r.ok) return null;
   const result = (await r.json())?.chart?.result?.[0];
   const closes = (result?.indicators?.quote?.[0]?.close || []).filter((c) => typeof c === 'number');
