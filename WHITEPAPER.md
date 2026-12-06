@@ -45,7 +45,9 @@ It closed at $81.91 on Nov 24 and $82.79 on Nov 25, so the sell rule fired and w
 
 Nvidia (NVDA) earns $9.31 a share and trades at 16 times that, cheap for Nvidia. Anthropic still loses money, and its early investors can start selling in May. Both are bets on AI, so owning both is the same bet twice.
 
-**Dec 1: hold Nvidia, stay out of Anthropic until its rule says otherwise.** Nvidia's chart is weak, 25% under its 200-day average, but its profits are real and haven't changed. The lesson from November is that we sold at the bottom because we rewrote the plan every day. From now on the plan changes only when a rule fires. Not financial advice.
+**Dec 1: hold Nvidia, stay out of Anthropic until its rule says otherwise.** Nvidia's chart is weak, 25% under its 200-day average, but its profits are real and haven't changed. The lesson from November is that we sold at the bottom because we rewrote the plan every day. From now on the plan changes only when a rule fires.
+
+**Dec 5: no change.** Holding Anthropic through its first week cost only $40. In week two we swapped it for Nvidia, and by the end of that week Nvidia was the biggest loser and Anthropic the biggest winner. Chasing it now would repeat November's mistake. Hold Nvidia, and buy Anthropic back only on a close above $97.17 on heavy trading. Not financial advice.
 
 ## Data and build
 
