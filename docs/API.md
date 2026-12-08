@@ -39,7 +39,7 @@ which run inside the page and are not filtered.
 | `/auth?action=github`, `facebook`, `twitter` | GET | OAuth sign-in; each has a matching `-callback` |
 | `/watchlist` | GET, POST, DELETE | POST `{symbol}`; DELETE `?symbol=AAPL` |
 | `/alerts` | GET, POST, DELETE | POST `{symbol, kind, target_price, direction}`; `kind` is `price` (default, needs `target_price` and `above`/`below`), `high52`, `low52` (the server pins today's 52 week high or low) or `earnings` (400 when the symbol has no earnings date); DELETE `?id=`. The `/alerts-check` cron emails the owner when one hits (earnings: within a day of the report) and sets `triggered` |
-| `/portfolio` | GET, POST | GET returns accounts, holdings and net worth; POST replaces manual accounts |
+| `/portfolio` | GET, POST | GET returns accounts, holdings and net worth; POST replaces manual accounts. If a save would drop hand-typed rows (debt, goals, bills, subscriptions, giving, income phases, credits, budget), the stored copy is first kept at `portfolio-backup:<userId>` |
 | `/portfolio/history` | GET | Net-worth time series |
 | `/ontology` | GET, POST, DELETE | Personal entity graph |
 | `/people`, `/people-index`, `/people-crossref`, `/people-import` | GET, POST | Contact records |
@@ -83,6 +83,8 @@ which run inside the page and are not filtered.
 | `/earnings-history` | `?symbol=`, last four quarters, price target, insider trades |, |
 | `/fomc` |, Fed decision days |, |
 | `/pilots` |, famous investors' top 13F holdings |, |
+
+`/crypto` and `/prices` try CoinGecko first, then Kraken, then Coinbase when CoinGecko refuses. Cloudflare Workers share IP addresses, and CoinGecko rate-limits by IP.
 
 ## News and world data (open)
 

@@ -19,6 +19,8 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Statements:** re-upload June 2026 and upload April 2026 from the Wealthsimple Cash account.
 - [ ] **Sign in on iOS** with Google or Facebook: the server is done, the client needs the provider apps configured.
 - [ ] **Predictions** (Polymarket, Kalshi, Wealthsimple Predict): integrate or build?
+- [ ] **Terms wording:** `public/terms.md`, `public/tos.html` and `public/privacy.html` say read-only with no real trades, but the code asks brokers for trade access and autopilot has a live mode. Joshua decides the wording; then make it match the code.
+- [ ] **Bank link, RBC:** the Plaid bank link is live for the owner, but RBC is not linked. Plaid does not support RBC's phone approval check, and two tries failed. Find another route or leave it.
 - [ ] **Landing light mode** conflicts with the "web is dark only" rule: retire the rule or drop the item.
 - [ ] **Stale App Store links** (P1): every link in code points at id6779522175. Which page has an old one?
 - [ ] **Promo video** like the Joshua Tree one, for the README and landing: which video is the model?
@@ -71,6 +73,12 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Mac Settings: Appearance at the bottom (iOS done 6.8.0); profile block spacing, it sits all to the right.
 - [ ] People: better examples than Taylor Swift, and a real photo per person instead of the default icon.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
+
+## QA (2026-12-07)
+- [ ] People search for "Elon Musk" shows "No results found" on the live web app. Cause not looked into.
+- [ ] QA not done: command bar, pricing modal, Daily Brief, phone width, signed-out landing page.
+- [ ] Run the iOS and Mac apps. They were only built after the xcodegen 2.49 fix.
+- [ ] `server/api/broker/trade.js` is dead code (wrong import path, no route, no UI). Delete it.
 
 ## Ingested 2026-11-29
 - [ ] Business news still shows only 2 sources

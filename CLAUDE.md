@@ -4,6 +4,7 @@ Map, markets, portfolio and people on one screen. Web at epiphany.jaybulb.com, i
 
 ## Rules
 - Cover every client in the same change: web, iOS, macOS, watchOS. Say where a feature does not exist.
+- xcodegen 2.49 drops the `path: .` source folder unless it has `createIntermediateGroups: false` (set in `ios/project.yml` and `macos/project.yml`). Keep it when regenerating.
 - The map stays steady: no jumps on load, no flashing.
 - No fake prices before real data arrives.
 - Mobile first. Native apps follow system appearance through `Palette`.
@@ -22,6 +23,8 @@ A push deploys nothing. CI only runs tests. Native ships with `asc workflow run 
 - `worker/index.js`: Worker entry and crons. `api/gateway.js` routes to `server/api/`.
 - `server/api/auth.js`: sign-in. `server/api/gates.js`: paid gates (`EPIPHANY_REQUIRE_PRO=false` opens them).
 - `server/api/broker/sync.js`: SnapTrade, read only.
+- `server/api/bank.js`: Plaid bank link, read only, owner only. Off until its keys are set.
+- `server/api/_crypto-fallback.js`: Kraken and Coinbase, used when CoinGecko refuses.
 - `src/components/LiveMapBackdrop.jsx`: the map. `src/pages/LandingPage.jsx`: the landing.
 - `Shared/`: Swift code shared by iOS and macOS. Each app has its own folder and `project.yml`.
 - `scripts/kv-portfolio-edit.sh`: read or merge a user's portfolio in KV.

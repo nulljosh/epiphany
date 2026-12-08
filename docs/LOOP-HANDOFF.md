@@ -1,28 +1,31 @@
-# Epiphany loop handoff (2026-11-09, evening)
+# Epiphany loop handoff (2026-12-07, 23:29)
 
 ## What the loop is
 
-Work down the open Mobbin rows in `roadmap.md`, one row per minor version, until the list is empty. The open rows are 6.4 (Markets chips: Now, Macro, Crypto), 6.5 (two recent updates on a stock page) and 6.6 (earnings results alert). A fix is a patch; a major only on Joshua's call (see Versioning in `CLAUDE.md`). Never aim at a version number. Each version ships on web, iPhone and Mac together, with light and dark screenshots, then gets committed, pushed and the web deployed. Keep a visible task list and tick items off as they ship. Keep an eye on weekly usage and checkpoint with /save near 90 percent.
+QA of Epiphany on the live web app, signed in as Joshua in Safari, then the iOS and Mac apps. Fix what is broken, rerun the tests, and repeat until the app is A+. The loop is paused, not live. Nothing is running.
+
+Hard limits: never place real orders, change autopilot mode, delete data, or disconnect anything. Keep usage lean and use no subagents. Version rules come from `CLAUDE.md`. A fix is a patch, and the version stays at 6.11.1 until Joshua says otherwise.
 
 ## Where things stand
 
-- The repo is at 6.3.2 and the web is live.
-- iOS 6.3.2 (iPhone statement upload fix) is with Apple for review. Mac and Watch are live at 6.3.1. Do not cancel the review.
-- The iPhone statement upload fix has not been tried on a real phone yet. The Mac app still reads picked files the old way.
-- Holdings showing as days old is still open; the real cause is unconfirmed.
-- The App Store screenshots need a refresh for the new Markets look (#145, #141, #153).
-- Shipped in 6.0 to 6.3: the Mobbin pass 11 rows 6.1 to 6.3 (rain radar loop, weather warning banner over the map centre, holdings against the S&P 500 today).
-- Stage files by exact path. Never commit `.claude/skills/compose-app-icon/` or `ios/fastlane/screenshots/en-US/`.
-- Blocked on Joshua: App Store submissions, GitHub releases and tags, the BLS API key, the Google callback URL for the new domain (#210), the APNs key (#180), trading (18.0) and a FRED API key.
+- Repo at 6.11.1, tests at 728 passing and 2 skipped. Web is live at epiphany.jaybulb.com.
+- Fixed and live on the web this session: a save could replace a real portfolio with a blank one (the server now keeps a backup copy at `portfolio-backup:<userId>`), a false "stopped syncing" message, the plan badge showing Free for Pro, the wrong version in About, dead air quality and crypto feeds, missing company names, chart times in UTC, a price alert box that could not be seen, and repeat takeouts counted as subscriptions.
+- Air quality now comes from Open-Meteo. Crypto falls back from CoinGecko to Kraken to Coinbase.
+- Bank link through Plaid is live, owner only. RBC is not linked: Plaid does not support RBC's phone approval check. Two tries failed.
+- iOS and Mac Xcode projects were broken by xcodegen 2.49 and build again. They were only built. No app build was uploaded or submitted to Apple.
+- Stage files by exact path. Never commit `.claude/skills/compose-app-icon/`.
 
 ## Next, in order
 
-1. When Apple clears iOS 6.3.2, release it and refresh the App Store screenshots (#145, #153).
-2. 6.4.0: Markets chips for Now, Macro and Crypto. Then 6.5 and 6.6 from Mobbin pass 11.
-3. Then the next Mobbin pass.
+1. People search for "Elon Musk" shows "No results found" on the live web app. Find the cause.
+2. QA not done yet: command bar, pricing modal, Daily Brief, phone width, signed-out landing page.
+3. Run the iOS and Mac apps (they have only been built).
+4. Map chips for Restaurants, Gas and Groceries still spin. Groceries listed 24 places near Langley City, but Brookswood was not retested in the app.
+5. Terms pages say read-only with no real trades, but the code asks brokers for trade access and autopilot has a live mode. The wording needs to match the code. Joshua decides the wording, so do not edit `public/terms.md`, `public/tos.html` or `public/privacy.html`. Report the gap instead.
+6. `server/api/broker/trade.js` is dead code (wrong import path, no route, no UI). Remove it once confirmed unused.
 
 ## Restart prompt
 
 ```
-/loop down the open Mobbin rows in roadmap.md, one minor version each, with QA and screenshots. Keep a task list and keep an eye on usage.
+/loop Finish QA of Epiphany (~/Documents/Code/epiphany) on the live web app signed in as Joshua in Safari, then run the iOS and Mac apps. Start with the open items in docs/LOOP-HANDOFF.md. Fix what is broken, rerun tests, repeat until A+. Never place real orders, change autopilot mode, delete data, or disconnect anything. Keep usage lean, no subagents. When A+, commit, push, deploy the web app, then run /save and stop the loop.
 ```

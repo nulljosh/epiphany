@@ -51,7 +51,7 @@ Nvidia (NVDA) earns $9.31 a share and trades at 16 times that, cheap for Nvidia.
 
 ## Data and build
 
-Earthquakes come from USGS, flights from adsb.lol, incidents from OpenStreetMap, city open data and GDELT, weather and wildfires from NWS, Environment Canada and NASA, news from GDELT and publishers, prices from Yahoo Finance and SEC filings, and the economy from BLS and FRED. Each feed loads on its own, so one broken feed leaves one empty layer, not a blank map, and nothing is faked while data loads.
+Earthquakes come from USGS, flights from adsb.lol, incidents from OpenStreetMap, city open data and GDELT, weather and air quality from Open-Meteo, wildfires and alerts from NWS, Environment Canada and NASA, news from GDELT and publishers, stock prices from Yahoo Finance, crypto from CoinGecko (Kraken and Coinbase as backups), and SEC filings, and the economy from BLS and FRED. Each feed loads on its own, so one broken feed leaves one empty layer, not a blank map, and nothing is faked while data loads.
 
 The website is React with a MapLibre map, hosted on Cloudflare. The iPhone, Mac and Watch apps are SwiftUI on the same server. The rule's code starts at `trend2x()` in `src/utils/indicators.js`. Epiphany is free, with Pro at $1.99 a month or $14.99 a year.
 
