@@ -7,6 +7,7 @@ import { verifyAppleIdentityToken } from './_apple-jwt.js';
 import { sendEmail } from './_email.js';
 import { effectiveTier, isProByEmail } from './gates.js';
 import { checkRateLimit } from './_ratelimit.js';
+import { forgetBank } from './bank.js';
 
 const RATE_LIMIT_WINDOW = 5 * 60 * 1000; // 5 minutes
 const RATE_LIMIT_MAX = 15;
@@ -857,6 +858,7 @@ export default async function handler(req, res) {
     }
 
     try {
+      await forgetBank(kv, user.id);
       await deleteAccountData(user.email);
     } catch (err) {
       console.error('[AUTH] Delete account data error:', err.message);

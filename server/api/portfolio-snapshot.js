@@ -5,6 +5,7 @@ import { sparkConfigured } from './spark.js';
 import { fetchYahooBatch } from './stocks-free.js';
 import { verifyCronSecret } from './_shared-secret.js';
 import { withBrokerOverlay } from './portfolio.js';
+import { withBankOverlay } from './bank.js';
 import { saveSnapshot } from './portfolio-history.js';
 
 /** Holdings at today's price (stored market value when there's no quote) plus cash, like the web's net worth. */
@@ -28,7 +29,7 @@ export default async function handler(req, res) {
     if (!user?.id || !user.email) continue;
     const stored = await kv.get(`portfolio:${user.id}`);
     if (!stored) continue;
-    const data = withBrokerOverlay(stored, await kv.get(`broker:snapshot:${user.id}`));
+    const data = withBankOverlay(withBrokerOverlay(stored, await kv.get(`broker:snapshot:${user.id}`)), await kv.get(`bank:${user.id}`));
     if (!data.holdings?.length && !data.accounts?.length) continue;
     const symbols = [...new Set((data.holdings || []).map((h) => h.symbol))].slice(0, 50);
     const quotes = symbols.length ? (await fetchYahooBatch(symbols)) || [] : [];

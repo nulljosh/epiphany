@@ -21,12 +21,12 @@ const EMPTY_PORTFOLIO = {
   subscriptions: DEMO_SUBSCRIPTIONS,
 };
 
-// Accounts come exclusively from brokerage sync -- drop stale
+// Accounts come exclusively from brokerage and bank sync -- drop stale
 // manually-seeded rows (old TFSA/Vacation balances) from persisted data.
 // The scrubbed copy is written back on the next persistPortfolio call.
 function scrubManualAccounts(data) {
   if (!data || !Array.isArray(data.accounts)) return data;
-  return { ...data, accounts: data.accounts.filter(a => a.source === 'broker') };
+  return { ...data, accounts: data.accounts.filter(a => a.source === 'broker' || a.source === 'bank') };
 }
 
 // Mirror of the server-side scrub in server/api/portfolio.js -- stale
@@ -309,7 +309,7 @@ export function usePortfolio(stocks, isAuthenticated) {
       persistPortfolio({
         ...base,
         holdings: nextHoldings,
-        accounts: nextAccounts,
+        accounts: [...nextAccounts, ...(base.accounts || []).filter(a => a.source === 'bank')],
         brokerSnapshot: { linked: true, syncedAt: data.syncedAt, dataAsOf: data.dataAsOf ?? null, dailyOnly: data.dailyOnly === true, dividends12m: data.dividends12m ?? 0, activities: data.activities ?? [] },
       });
       return { success: true, linked: true };

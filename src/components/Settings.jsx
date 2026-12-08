@@ -90,6 +90,26 @@ export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, ti
     setBrokerSyncing(false);
   };
 
+  // Bank link through Plaid's hosted sign-in. The section stays hidden until the server has Plaid keys.
+  const [bank, setBank] = useState(null);
+  const [bankBusy, setBankBusy] = useState(false);
+  const [bankMsg, setBankMsg] = useState(null);
+  const callBank = async (body) => {
+    setBankBusy(true); setBankMsg(null);
+    try {
+      const res = await fetch('/api/bank', { method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const d = await res.json();
+      if (d.linkUrl) { window.location.assign(d.linkUrl); return; }
+      else if (!d.ok) setBankMsg(d.error || 'Bank link failed');
+      else if (body.action === 'disconnect') setBank(b => ({ ...b, banks: b.banks.filter(x => x.itemId !== body.itemId) }));
+      else setBank(d);
+    } catch { setBankMsg('Network error'); }
+    setBankBusy(false);
+  };
+  useEffect(() => {
+    if (section === 'brokerage' && !bank) callBank({ action: 'status' });
+  }, [section]);
+
   // "One and done": opening the Brokerage tab pulls status from the 25min KV
   // cache so connection state + holdings render without a click.
   useEffect(() => {
@@ -313,6 +333,21 @@ export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, ti
               </div>
             )}
           </>
+        )}
+
+        {section === 'brokerage' && bank?.configured && (
+          <div style={{ marginTop: 24 }}>
+            <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: t.textTertiary, marginBottom: 12 }}>Bank account</div>
+            <p style={{ fontSize: 12, color: t.textSecondary, margin: '0 0 12px' }}>Link chequing and savings at RBC and other Canadian banks. You sign in with Plaid, so Epiphany never sees your password. Read only.</p>
+            {bank.banks.map(b => (
+              <Row key={b.itemId} label={b.stopped ? `${b.name} stopped syncing, numbers are old` : `Connected: ${b.name}`} t={t}>
+                {b.stopped && <button onClick={() => callBank({ action: 'connect' })} disabled={bankBusy} style={btnStyle(true)}>Reconnect</button>}
+                <button onClick={() => window.confirm(`Disconnect ${b.name}? Its balance will go away.`) && callBank({ action: 'disconnect', itemId: b.itemId })} disabled={bankBusy} style={{ ...btnStyle(false), color: '#ef4444', borderColor: '#ef444433' }}>Disconnect</button>
+              </Row>
+            ))}
+            <button onClick={() => callBank({ action: 'connect' })} disabled={bankBusy} style={{ ...btnStyle(!bank.banks.length), marginTop: 8 }}>{bankBusy ? '...' : bank.banks.length ? 'Connect another bank' : 'Connect bank'}</button>
+            {bankMsg && <div style={msgStyle(true)}>{bankMsg}</div>}
+          </div>
         )}
 
         {section === 'map' && (

@@ -1,6 +1,7 @@
 import { getKv } from './_kv.js';
 import { getSessionUser, errorResponse } from './auth-helpers.js';
 import { checkRateLimit } from './_ratelimit.js';
+import { refreshBank, withBankOverlay } from './bank.js';
 import { paidDown } from '../../src/utils/debtPayoff.js';
 
 const ARRAY_FIELDS = ['holdings', 'accounts', 'debt', 'goals', 'spending', 'giving', 'incomePhases', 'subscriptions', 'bills', 'credits'];
@@ -78,6 +79,8 @@ export default async function handler(req, res) {
     console.log(`[portfolio] GET ${kvKey}:`, `${JSON.stringify(data).length} bytes`);
 
     withBrokerOverlay(data, await kv.get(`broker:snapshot:${session.userId}`));
+    // A read-only key only looks; the owner's own visits refresh the bank.
+    withBankOverlay(data, readOnly ? await kv.get(`bank:${session.userId}`) : await refreshBank(kv, session.userId));
     return res.status(200).json(data);
   }
 

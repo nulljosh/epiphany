@@ -84,6 +84,7 @@ const ROUTES = {
   avatar:               lazy(() => import('../server/api/avatar.js')),
   ontology:             lazy(() => import('../server/api/ontology.js')),
   'portfolio/history':  lazy(() => import('../server/api/portfolio-history.js')),
+  bank:                 lazy(() => import('../server/api/bank.js')),
   'broker/signal':           lazy(() => import('../server/api/broker/signal.js')),
   'broker/positions':        lazy(() => import('../server/api/broker/positions.js')),
   'broker/webhook':          lazy(() => import('../server/api/broker/webhook.js')),

@@ -62,6 +62,7 @@ which run inside the page and are not filtered.
 | `/broker/impact-test` | POST | Dry-run a strategy change |
 | `/broker/autopilot` | POST | `{enabled, mode}`. Paper by default; **real orders only with `mode: 'live'`** |
 | `/broker/disconnect` | POST | `{broker}`, unlinks the account |
+| `/bank` | POST | `{action: status, connect or disconnect}`. Read-only bank link through Plaid, owner only for now. Off until `PLAID_CLIENT_ID`, `PLAID_SECRET` and `PLAID_TOKEN_KEY` are set |
 | `/broker/wealthsimple-auth`, `/broker/alpaca` | POST | Account linking |
 
 ## Market data (open)
