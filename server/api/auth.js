@@ -871,6 +871,7 @@ export default async function handler(req, res) {
       await kv.del(`session:${token}`);
     }
     await kv.del(`portfolio:${user.id}`);
+    await kv.del(`portfolio-backup:${user.id}`);
     await kv.del(`user:${user.email}`);
     // Provider links too, or the next sign-in with that Google (or Apple...) account revives a stale copy.
     for (const [prefix, field] of [['google', 'googleId'], ['github', 'githubId'], ['apple', 'appleId'], ['facebook', 'facebookId'], ['twitter', 'twitterId']]) {

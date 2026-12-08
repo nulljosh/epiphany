@@ -3,7 +3,11 @@ import { createReqRes } from './_mocks.js';
 
 const store = new Map();
 vi.mock('../../server/api/_kv.js', () => ({
-  getKv: async () => ({ get: async (k) => store.get(k) ?? null, set: async (k, v) => { store.set(k, v); } }),
+  getKv: async () => {
+    const get = async (k) => store.get(k) ?? null;
+    const set = async (k, v) => { store.set(k, v); };
+    return { get, set, getStrict: get, setStrict: set };
+  },
 }));
 vi.mock('../../server/api/_ratelimit.js', () => ({ checkRateLimit: async () => true }));
 vi.mock('../../server/api/auth-helpers.js', () => ({
@@ -14,6 +18,15 @@ vi.mock('../../server/api/auth-helpers.js', () => ({
 const { default: handler } = await import('../../server/api/portfolio.js');
 
 describe('portfolio save', () => {
+  it('keeps a copy when a save would drop everything typed in by hand', async () => {
+    const good = { debt: [{ name: 'Visa', balance: 100 }], budget: { income: [], expenses: [] } };
+    store.set('portfolio:u1', good);
+    const { req, res } = createReqRes({ method: 'POST', action: 'update', body: { holdings: [], _fullReplace: true } });
+    await handler(req, res);
+    expect(store.get('portfolio:u1').debt).toEqual([]);
+    expect(store.get('portfolio-backup:u1')).toEqual(good);
+  });
+
   it('keeps bills, subscriptions, telecom and credits that a client did not send', async () => {
     store.set('portfolio:u1', {
       subscriptions: [{ name: 'iCloud+' }], bills: [{ name: 'Bell' }], credits: [{ name: 'GST' }],

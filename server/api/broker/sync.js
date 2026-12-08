@@ -39,7 +39,11 @@ async function registerFresh(adapter, userId) {
 // When the broker's data was last pulled by SnapTrade, oldest account first: one stuck
 // account should show, not hide behind the fresh ones. syncedAt is only when we asked.
 export function oldestSync(accounts = []) {
-  const times = accounts.map(a => Date.parse(a.holdingsAsOf)).filter(Number.isFinite);
+  const synced = accounts.map(a => ({ at: Date.parse(a.holdingsAsOf), empty: a.balance === 0 })).filter(a => Number.isFinite(a.at));
+  // SnapTrade stops updating closed accounts. An empty one far behind the rest is closed, not stuck;
+  // counting it said "stopped syncing" forever and kept asking for paid refreshes.
+  const newest = Math.max(...synced.map(a => a.at));
+  const times = synced.filter(a => !(a.empty && newest - a.at > 48 * 3600 * 1000)).map(a => a.at);
   return times.length ? new Date(Math.min(...times)).toISOString() : null;
 }
 

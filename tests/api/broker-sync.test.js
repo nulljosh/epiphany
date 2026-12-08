@@ -245,6 +245,10 @@ describe('broker data age', () => {
       { holdingsAsOf: '2026-11-06T10:00:00Z' },
     ])).toBe('2026-11-06T10:00:00.000Z');
     expect(oldestSync([{ holdingsAsOf: null }])).toBeNull();
+    // A closed, empty account does not make live ones look stuck; one with money in it still does.
+    const live = { holdingsAsOf: '2026-12-07T21:00:00Z', balance: 5 };
+    expect(oldestSync([live, { holdingsAsOf: '2026-11-15T05:00:00Z', balance: 0 }])).toBe('2026-12-07T21:00:00.000Z');
+    expect(oldestSync([live, { holdingsAsOf: '2026-11-15T05:00:00Z', balance: 9 }])).toBe('2026-11-15T05:00:00.000Z');
   });
 
   it('overlay rebuilds brokerStatus and drops a saved copy when there is no snapshot', () => {

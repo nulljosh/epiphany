@@ -64,6 +64,28 @@ export async function krakenMarkets(ids) {
   return out;
 }
 
+// Kraken refuses some Workers addresses too. Coinbase's exchange answers one coin per call.
+export async function coinbaseMarkets(ids) {
+  const coins = await Promise.all(ids.filter((id) => META[id]).map(async (id) => {
+    const [symbol, name] = META[id];
+    try {
+      const r = await fetch(`https://api.exchange.coinbase.com/products/${symbol}-USD/stats`, {
+        headers: { 'User-Agent': 'Epiphany' }, signal: AbortSignal.timeout(8000),
+      });
+      if (!r.ok) return null;
+      const s = await r.json();
+      const price = Number(s.last);
+      const open = Number(s.open);
+      if (!(price > 0)) return null;
+      return {
+        symbol, name, price, change24h: open ? ((price - open) / open) * 100 : 0, marketCap: null,
+        volume: Number(s.volume) * price || null, high24h: Number(s.high) || null, low24h: Number(s.low) || null, image: null,
+      };
+    } catch { return null; }
+  }));
+  return coins.filter(Boolean);
+}
+
 // Coinbase spot has no 24h change, so pair it with yesterday's spot to derive one.
 export async function coinbaseSpot(symbol) {
   const at = new Date(Date.now() - 86400_000).toISOString().slice(0, 10);

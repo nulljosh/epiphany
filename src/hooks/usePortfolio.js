@@ -72,7 +72,6 @@ async function fetchServerPortfolio() {
     const res = await fetch('/api/portfolio?action=get', { credentials: 'include' });
     if (!res.ok) { console.warn('[portfolio] fetch failed:', res.status); return null; }
     const data = await res.json();
-    if (data.empty) return null;
     const { valid, error } = validatePortfolioData(data);
     if (!valid) { console.warn('[portfolio] validation failed:', error); }
     return valid ? scrubRemovedDebts(scrubManualAccounts(normalizePortfolioData(data))) : null;
@@ -98,6 +97,7 @@ async function pushToServer(data) {
 export function usePortfolio(stocks, isAuthenticated) {
   const [customData, setCustomData] = useState(() => loadFromStorage());
   const [serverLoaded, setServerLoaded] = useState(false);
+  const [loadTry, setLoadTry] = useState(0);
   const [portfolioFetchedAt, setPortfolioFetchedAt] = useState(null);
   const [extraQuotes, setExtraQuotes] = useState({});
   const isDemo = !customData;
@@ -106,22 +106,26 @@ export function usePortfolio(stocks, isAuthenticated) {
     const normalized = normalizePortfolioData(nextData);
     setCustomData(normalized);
     saveToStorage(normalized);
-    if (isAuthenticated) pushToServer(normalized);
+    // Never save over a portfolio we have not read yet: that is how a blank one replaced the real one.
+    if (isAuthenticated && serverLoaded) pushToServer(normalized);
     return normalized;
-  }, [isAuthenticated]);
+  }, [isAuthenticated, serverLoaded]);
 
   // Fetch from server when authenticated
   useEffect(() => {
     if (!isAuthenticated || serverLoaded) return;
+    let timer;
+    let cancelled = false;
     fetchServerPortfolio().then(data => {
+      if (cancelled) return;
+      if (!data) { timer = setTimeout(() => setLoadTry(n => n + 1), 15000); return; }
       setServerLoaded(true);
       setPortfolioFetchedAt(new Date());
-      if (data) {
-        setCustomData(data);
-        saveToStorage(data);
-      }
+      setCustomData(data);
+      saveToStorage(data);
     });
-  }, [isAuthenticated, serverLoaded]);
+    return () => { cancelled = true; clearTimeout(timer); };
+  }, [isAuthenticated, serverLoaded, loadTry]);
 
   const holdings = customData?.holdings ?? DEMO_HOLDINGS;
   const accounts = customData?.accounts ?? DEMO_ACCOUNTS;
@@ -278,6 +282,7 @@ export function usePortfolio(stocks, isAuthenticated) {
   // saveData so it survives reloads until the next sync.
   const syncBroker = useCallback(async (force = false) => {
     if (!isAuthenticated) return { success: false, error: 'Not authenticated' };
+    if (!serverLoaded) return { success: false, error: 'Portfolio still loading' };
     try {
       const res = await fetch('/api/broker/sync', {
         method: 'POST',
@@ -316,9 +321,10 @@ export function usePortfolio(stocks, isAuthenticated) {
     } catch (err) {
       return { success: false, error: err.message };
     }
-  }, [isAuthenticated, customData, persistPortfolio]);
+  }, [isAuthenticated, serverLoaded, customData, persistPortfolio]);
 
   return {
+    serverLoaded,
     holdings: valuedHoldings,
     accounts,
     budget,

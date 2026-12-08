@@ -1,6 +1,6 @@
 // Crypto prices via CoinGecko (free, no auth, 30 calls/min), with a Kraken
 // fallback because CoinGecko rate-limits by IP and Workers egress is shared.
-import { krakenMarkets } from './_crypto-fallback.js';
+import { krakenMarkets, coinbaseMarkets } from './_crypto-fallback.js';
 
 const CACHE_TTL = 60_000;
 let cache = null;
@@ -46,15 +46,18 @@ export default async function handler(req, res) {
     console.warn('[crypto] CoinGecko error:', err.message);
 
     try {
-      const coins = await krakenMarkets(COINS.split(','));
+      const ids = COINS.split(',');
+      let source = 'kraken';
+      let coins = await krakenMarkets(ids).catch((e) => { console.warn('[crypto] Kraken error:', e.message); return []; });
+      if (!coins.length) { source = 'coinbase'; coins = await coinbaseMarkets(ids); }
       if (coins.length > 0) {
-        cache = { coins, updatedAt: new Date().toISOString(), source: 'kraken' };
+        cache = { coins, updatedAt: new Date().toISOString(), source };
         cacheTs = now;
         res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=120');
         return res.status(200).json(cache);
       }
     } catch (fallbackErr) {
-      console.warn('[crypto] Kraken fallback failed:', fallbackErr.message);
+      console.warn('[crypto] fallback failed:', fallbackErr.message);
     }
 
     if (cache) return res.status(200).json(cache);

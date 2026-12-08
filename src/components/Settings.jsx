@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { SYSTEM_FONT as font } from '../utils/formatting';
+import { version } from '../../package.json';
 import { fileToBase64 } from '../utils/helpers';
 import { usePremium, showPricing } from '../context/PremiumContext.js';
 
@@ -19,7 +20,7 @@ function Row({ label, children, t }) {
   );
 }
 
-export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, tickerVisible, setTickerVisible, user, logout, subscription, changeName, changeEmail, changePassword, refreshUser }) {
+export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, tickerVisible, setTickerVisible, user, logout, changeName, changeEmail, changePassword, refreshUser }) {
   const [section, setSection] = useState('account');
   const devMode = typeof localStorage !== 'undefined' && !!localStorage.getItem('epiphany_dev');
   const NAV_ITEMS = devMode ? [...BASE_NAV, { id: 'map', label: 'Map Layers' }] : BASE_NAV;
@@ -182,8 +183,8 @@ export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, ti
     else setPwMsg({ text: result.error, error: true });
   };
 
-  const tierLabel = subscription?.plan === 'pro' ? 'Pro' : subscription?.plan === 'starter' ? 'Starter' : 'Free';
-  const tierColor = subscription?.plan === 'pro' ? '#C2A878' : subscription?.plan === 'starter' ? '#0071e3' : t.textTertiary;
+  const tierLabel = isPro ? 'Pro' : 'Free';
+  const tierColor = isPro ? '#C2A878' : t.textTertiary;
 
   const inputStyle = { width: '100%', padding: '7px 10px', fontSize: 12, fontFamily: font, background: t.glass, border: `1px solid ${t.border}`, borderRadius: 6, color: t.text, outline: 'none', boxSizing: 'border-box' };
   const btnStyle = (primary) => ({ padding: '6px 12px', fontSize: 11, fontWeight: 600, fontFamily: font, background: primary ? t.text : 'transparent', color: primary ? t.bg : t.textSecondary, border: `1px solid ${primary ? 'transparent' : t.border}`, borderRadius: 6, cursor: 'pointer', transition: 'all 0.15s' });
@@ -369,7 +370,7 @@ export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, ti
 
         {section === 'about' && (
           <>
-            <Row label="Version" t={t}><span style={{ fontSize: 12, color: t.textSecondary, fontFamily: font }}>v1.7.0</span></Row>
+            <Row label="Version" t={t}><span style={{ fontSize: 12, color: t.textSecondary, fontFamily: font }}>v{version}</span></Row>
             <Row label="Name" t={t}><span style={{ fontSize: 12, color: t.textSecondary, fontFamily: font }}>Epiphany</span></Row>
           </>
         )}

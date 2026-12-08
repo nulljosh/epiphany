@@ -16,6 +16,7 @@ targets:
     sources:
       - path: Shared
       - path: .
+        createIntermediateGroups: false  # xcodegen 2.49 drops this folder from the project otherwise
         excludes:
           - "*.xcodeproj"
           - "*.yml"

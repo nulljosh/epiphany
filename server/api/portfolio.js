@@ -22,6 +22,9 @@ function scrubRemovedDebts(data) {
   };
 }
 
+const hasTypedRows = (d) => ['debt', 'goals', 'bills', 'subscriptions', 'giving', 'incomePhases', 'credits'].some((f) => d[f]?.length)
+  || Boolean(d.budget?.income?.length || d.budget?.expenses?.length);
+
 function validatePortfolioPayload(data) {
   if (!data || typeof data !== 'object') return { valid: false, error: 'Invalid data format' };
 
@@ -74,7 +77,8 @@ export default async function handler(req, res) {
 
   // GET: read portfolio
   if (req.method === 'GET' && action === 'get') {
-    const data = scrubRemovedDebts(await kv.get(kvKey))
+    // Strict: an outage read as "empty" gets saved back by the web app's next sync, wiping the real one.
+    const data = scrubRemovedDebts(await kv.getStrict(kvKey))
       || { holdings: [], accounts: [], debt: [], goals: [], spending: [], giving: [], incomePhases: [] };
     console.log(`[portfolio] GET ${kvKey}:`, `${JSON.stringify(data).length} bytes`);
 
@@ -136,7 +140,8 @@ export default async function handler(req, res) {
     // arrays on the server. This prevents accidental data wipes from partial
     // update clients like `balance update`.
     const fullReplace = body._fullReplace === true;
-    const existing = fullReplace ? {} : (await kv.get(kvKey) || {});
+    const stored = await kv.getStrict(kvKey) || {};
+    const existing = fullReplace ? {} : stored;
 
     const mergeField = (field) => {
       const incoming = Array.isArray(body[field]) ? body[field] : [];
@@ -167,7 +172,9 @@ export default async function handler(req, res) {
       updatedAt: new Date().toISOString(),
     });
 
-    await kv.set(kvKey, payload);
+    // A save that drops everything typed in by hand keeps the last good copy next to it.
+    if (hasTypedRows(stored) && !hasTypedRows(payload)) await kv.setStrict(`portfolio-backup:${session.userId}`, stored);
+    await kv.setStrict(kvKey, payload);
     return res.status(200).json({ ok: true, updatedAt: payload.updatedAt });
   }
 
