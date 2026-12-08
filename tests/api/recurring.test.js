@@ -40,3 +40,9 @@ describe('detectRecurring', () => {
     expect(detectRecurring(pay, today)).toEqual([]);
   });
 });
+
+it('never calls a repeat pizza a subscription', () => {
+  const rows = (category) => ['2026-09-28', '2026-10-28', '2026-11-28'].map((date) => ({ date, description: 'DOMINOS', amount: -30, category }));
+  expect(detectRecurring(rows('food'), new Date('2026-11-30'))).toEqual([]);
+  expect(detectRecurring(rows('subscriptions'), new Date('2026-11-30'))).toHaveLength(1);
+});

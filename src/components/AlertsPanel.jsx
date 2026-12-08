@@ -148,7 +148,7 @@ export default function AlertsPanel({ onClose, alerts, onAdd, onRemove, onClearT
           {kind === 'digest' && <div style={{ ...styles.detail, flex: 1, alignSelf: 'center' }}>Every stock on your watchlists</div>}
           {kind !== 'digest' && <div style={{ position: 'relative', flex: 1, minWidth: 80 }}>
             <input
-              style={styles.input}
+              style={{ ...styles.input, width: '100%', boxSizing: 'border-box' }}
               placeholder="Symbol"
               value={symbol}
               onChange={e => { setSymbol(e.target.value); setShowSuggestions(true); }}

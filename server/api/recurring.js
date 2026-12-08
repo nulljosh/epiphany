@@ -8,6 +8,8 @@ const CADENCES = [
   { name: 'monthly', min: 26, max: 35, days: 30, perMonth: 1.5 },
   { name: 'yearly', min: 350, max: 380, days: 365, perMonth: 1.1 },
 ];
+// Places you go back to, not bills: two pizzas a month apart are not a subscription.
+const VISITS = new Set(['food', 'coffee', 'starbucks', 'groceries', 'liquor', 'gas', 'vape', 'cannabis', 'atm_withdrawals']);
 // Bills by default; `income: true` finds paydays the same way (money in that repeats on a cadence).
 // `stopped: true` returns the bills that missed two cycles instead (cancelled subscriptions).
 export function detectRecurring(transactions = [], today = new Date(), { income = false, stopped = false } = {}) {
@@ -15,6 +17,7 @@ export function detectRecurring(transactions = [], today = new Date(), { income 
   for (const txn of transactions) {
     const side = income ? txn?.amount > 0 && isMoneyIn(txn) : txn?.amount < 0;
     if (!side || !DATE_RE.test(txn?.date || '')) continue;
+    if (!income && VISITS.has(txn.category)) continue;
     // Banks rename the same biller ("PRE AUTHORIZED DEBIT TO ABC CLUB", "ABC CLUB
     // FITNESS"), so recurring matching drops the bank prefix and keeps two words.
     const key = normalizeMerchant(txn.description)

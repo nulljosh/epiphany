@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { createChart, ColorType, LineType, CrosshairMode, CandlestickSeries, BarSeries, LineSeries, AreaSeries, BaselineSeries, HistogramSeries } from 'lightweight-charts';
+import { createChart, ColorType, LineType, CrosshairMode, TickMarkType, CandlestickSeries, BarSeries, LineSeries, AreaSeries, BaselineSeries, HistogramSeries } from 'lightweight-charts';
 import { formatCurrency, formatVolume, formatMarketCap, relativeTime, compactCurrency } from '../utils/formatting';
 import { signal as computeSignal } from '../utils/indicators';
 import { position, valuationLine } from '../utils/allocation';
@@ -504,6 +504,13 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
         borderVisible: false,
         timeVisible: range === '1d' || range === '5d' || range === 'live' || range === '1m',
         secondsVisible: false,
+        // The library labels times in UTC; show the viewer's clock, as the header does. null keeps its own date labels.
+        tickMarkFormatter: (time, type) => (typeof time === 'number' && type >= TickMarkType.Time
+          ? new Date(time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : null),
+      },
+      localization: {
+        timeFormatter: (time) => (typeof time === 'number'
+          ? new Date(time * 1000).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : String(time)),
       },
       handleScroll: { vertTouchDrag: false },
     });

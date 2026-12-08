@@ -186,7 +186,7 @@ function futureTs(ts) {
 }
 
 export async function fetchYahooBatch(symbolList) {
-  const fields = 'regularMarketPrice,regularMarketChange,regularMarketChangePercent,regularMarketVolume,regularMarketDayHigh,regularMarketDayLow,regularMarketOpen,regularMarketPreviousClose,fiftyTwoWeekHigh,fiftyTwoWeekLow,marketCap,trailingPE,epsTrailingTwelveMonths,averageDailyVolume3Month,beta,trailingAnnualDividendYield,bid,ask,fullExchangeName,earningsTimestamp,earningsTimestampStart,dividendDate';
+  const fields = 'shortName,longName,regularMarketPrice,regularMarketChange,regularMarketChangePercent,regularMarketVolume,regularMarketDayHigh,regularMarketDayLow,regularMarketOpen,regularMarketPreviousClose,fiftyTwoWeekHigh,fiftyTwoWeekLow,marketCap,trailingPE,epsTrailingTwelveMonths,averageDailyVolume3Month,beta,trailingAnnualDividendYield,bid,ask,fullExchangeName,earningsTimestamp,earningsTimestampStart,dividendDate';
   for (const base of YAHOO_URLS) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const session = await getYahooCrumb({ force: attempt > 0 });
