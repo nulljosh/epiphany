@@ -31,7 +31,7 @@ QA launch arguments: `-qaTab N` opens on a tab, `-qaStock AAPL` opens a stock's 
 - `Views/MarketsView.swift`: Markets list, index cards and movers (`Shared/MarketPulse.swift`), crypto and commodity detail with full-screen chart.
 - `Views/StockDetailView.swift`: stock detail, indicators, scrub, full-screen chart.
 - `Views/PortfolioView.swift`: spending, holdings, budget, statements.
-- `Services/AlertWatcher.swift`: background refresh that fires price alerts with the app closed.
+- `Shared/AlertWatcher.swift`: background refresh that fires price alerts with the app closed.
 - `API/EpiphanyAPI.swift`: every request. `fetchPriceHistory` maps display ranges to Yahoo range and interval.
 - `WhatsNewCard.swift`: three short bullets per release; the version comes from the bundle.
 
