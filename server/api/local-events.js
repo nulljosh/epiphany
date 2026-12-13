@@ -3,6 +3,7 @@ import { overpassQuery } from './_overpass.js';
 // Fallbacks: Wikipedia GeoSearch (multi-point), OSM venues, Eventbrite, news RSS
 
 import { getKv } from './_kv.js';
+import { UA } from './_ua.js';
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const KV_TTL_SEC = 24 * 60 * 60; // stale entries are served instantly while a background refresh runs
@@ -22,7 +23,7 @@ async function fetchWithTimeout(url, headers = {}, ms = TIMEOUT_MS) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), ms);
   try {
-    const res = await fetch(url, { signal: controller.signal, headers });
+    const res = await fetch(url, { signal: controller.signal, headers: { 'User-Agent': UA, ...headers } });
     clearTimeout(timer);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();

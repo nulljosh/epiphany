@@ -136,11 +136,16 @@ describe('Markets API', () => {
       })
     );
 
-    await handler(mockReq, mockRes);
+    vi.useFakeTimers();
+    try {
+      const done = handler(mockReq, mockRes);
+      await vi.advanceTimersByTimeAsync(10000);
+      await done;
+    } finally { vi.useRealTimers(); }
 
     expect(statusCode).toBe(504);
     expect(jsonData.error).toBe('Request timeout');
-  }, 20000);
+  });
 
   it('should filter out invalid markets', async () => {
     const mockResponse = [

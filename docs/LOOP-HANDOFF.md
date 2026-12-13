@@ -17,12 +17,10 @@ Hard limits: never place real orders, change autopilot mode, delete data, or dis
 
 ## Next, in order
 
-1. People search for "Elon Musk" shows "No results found" on the live web app. Find the cause.
-2. QA not done yet: command bar, pricing modal, Daily Brief, phone width, signed-out landing page.
-3. Run the iOS and Mac apps (they have only been built).
-4. Map chips for Restaurants, Gas and Groceries still spin. Groceries listed 24 places near Langley City, but Brookswood was not retested in the app.
-5. Terms pages say read-only with no real trades, but the code asks brokers for trade access and autopilot has a live mode. The wording needs to match the code. Joshua decides the wording, so do not edit `public/terms.md`, `public/tos.html` or `public/privacy.html`. Report the gap instead.
-6. `server/api/broker/trade.js` is dead code (wrong import path, no route, no UI). Remove it once confirmed unused.
+1. QA not done yet: command bar, pricing modal, Daily Brief, phone width, signed-out landing page.
+2. Run the iOS and Mac apps (they have only been built).
+3. Map chips for Restaurants, Gas and Groceries still spin. Groceries listed 24 places near Langley City, but Brookswood was not retested in the app.
+4. Terms pages say read-only with no real trades, but the code asks brokers for trade access and autopilot has a live mode. The wording needs to match the code. Joshua decides the wording, so do not edit `public/terms.md`, `public/tos.html` or `public/privacy.html`. Report the gap instead.
 
 ## Restart prompt
 

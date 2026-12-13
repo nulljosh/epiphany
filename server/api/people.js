@@ -1,6 +1,7 @@
 import { applyCors } from './_cors.js';
 import { getSessionUser, errorResponse } from './auth-helpers.js';
 import { isPro } from './gates.js';
+import { UA } from './_ua.js';
 
 const CACHE_TTL = 10 * 60 * 1000;
 const GOOGLE_TIMEOUT = 5000;
@@ -154,6 +155,7 @@ async function wikiSearch(query) {
       srlimit: '10',
     });
     const res = await fetch(`https://en.wikipedia.org/w/api.php?${params}`, {
+      headers: { 'User-Agent': UA },
       signal: AbortSignal.timeout(FALLBACK_TIMEOUT),
     });
     if (!res.ok) return [];
@@ -171,7 +173,7 @@ async function wikiSearch(query) {
           format: 'json',
           pithumbsize: '200',
         });
-        const imgRes = await fetch(`https://en.wikipedia.org/w/api.php?${imgParams}`);
+        const imgRes = await fetch(`https://en.wikipedia.org/w/api.php?${imgParams}`, { headers: { 'User-Agent': UA } });
         const imgData = await imgRes.json();
         const pages = imgData.query?.pages || {};
         const firstPage = Object.values(pages)[0];
@@ -214,7 +216,8 @@ export default async function handler(req, res) {
     const rawResults = await googleSearch(q);
     const profile = structureResults(q, rawResults);
 
-    cache.set(cacheKey, { data: profile, time: Date.now() });
+    // nothing found may only mean every source failed, so let the next search try again
+    if (profile.resultCount) cache.set(cacheKey, { data: profile, time: Date.now() });
 
     // Evict old entries
     if (cache.size > 200) {

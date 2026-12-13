@@ -8,7 +8,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Native Pro purchase** (2026-11-30): the App Store Pro subscriptions are MISSING_METADATA (only the review screenshot is missing), and the iPhone and Mac apps have no StoreKit purchase code. US users get a link to web checkout. Add StoreKit purchase for Pro on iOS and macOS, and review screenshots for both subscriptions. Mac 6.11.0 is IN_REVIEW; no native build was submitted for 6.11.1 because native code did not change.
 - [ ] **Native sign-in hardening** (code review, 2026-11-30): the native sign-in error path should redirect to epiphany://auth?error=; clear the nonce cookie on the native success path; use a __Host- prefix for the nonce cookie.
 - [ ] **Stripe payouts**: Joshua to decide whether payouts move from manual to automatic.
-- [ ] **Slow test**: one test takes about 10 seconds; find it and speed it up.
+- [x] **Slow test**: the Markets timeout test waited out a real 10 seconds. Fake timers since 2026-12-13.
 - [ ] **Free app + Stripe Pro in app** (Joshua, 2026-11-25): Apple allows a Stripe link-out only on the US storefront; elsewhere Pro needs a StoreKit subscription (no subscription group exists in ASC yet). 6.11.0 adds a Get Pro link to Stripe on the US storefront (iPhone and Mac Settings, lands on /?pro=1). Next: ship 6.11 when the week gate opens (2026-11-29), and once it is approved set the price to $0 and EPIPHANY_FREE_SINCE. Other storefronts show no purchase button until a StoreKit subscription exists.
 - [ ] **Trading:** IBKR Canada login lost (application started 2026-09-06, approval never recorded). The 2FA SMS codes go to a phone Joshua no longer has, and he will not call support. Path: open IBKR's free trial paper account, log into IB Gateway (`~/Applications/IB Gateway 10.50`), then start the Mac runner `scripts/ibkr-live.py`, which now reports to epiphany.jaybulb.com. Then write `server/api/broker/ibkr.js` like `alpaca.js` and swap it into `morning-run.js:runLive()`. Alpaca rejects Canadians; SnapTrade and Wealthsimple stay read only.
 - [ ] **Live autopilot caps:** live mode caps a trade at $50 but SSO is about $70 and BIL about $91, so Trend 2x buys nothing. Size by `allocation` % of balance, then rerun `impact-test` (local CRON_SECRET is stale).
@@ -75,10 +75,10 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
 
 ## QA (2026-12-07)
-- [ ] People search for "Elon Musk" shows "No results found" on the live web app. Cause not looked into.
+- [x] People search for "Elon Musk" showed "No results found". Fixed 2026-12-13: Wikipedia answers 403 to a request with no User-Agent, and Workers send none. Local events had the same hole. An empty answer is no longer cached.
 - [ ] QA not done: command bar, pricing modal, Daily Brief, phone width, signed-out landing page.
 - [ ] Run the iOS and Mac apps. They were only built after the xcodegen 2.49 fix.
-- [ ] `server/api/broker/trade.js` is dead code (wrong import path, no route, no UI). Delete it.
+- [x] `server/api/broker/trade.js` was dead code. Deleted 2026-12-13.
 
 ## Ingested 2026-11-29
 - [ ] Business news still shows only 2 sources

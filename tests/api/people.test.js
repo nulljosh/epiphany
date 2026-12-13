@@ -43,6 +43,20 @@ describe('People API', () => {
     process.env.GOOGLE_CSE_ID = 'test-cx';
   });
 
+  it('sends Wikipedia a User-Agent, and tries again after an empty answer', async () => {
+    delete process.env.GOOGLE_CSE_KEY;
+    mockReq.query.q = 'Nobody Yet';
+    global.fetch.mockResolvedValueOnce({ ok: false, status: 403 });
+    await handler(mockReq, mockRes);
+    expect(jsonData.resultCount).toBe(0);
+    expect(global.fetch.mock.calls[0][1].headers['User-Agent']).toMatch(/Epiphany/);
+
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({ query: { search: [{ title: 'Nobody Yet', snippet: 'x' }] } }) });
+    global.fetch.mockResolvedValueOnce({ ok: true, json: async () => ({}) });
+    await handler(mockReq, mockRes);
+    expect(jsonData.resultCount).toBe(1);
+  });
+
   it('returns structured results from Google CSE', async () => {
     global.fetch.mockResolvedValueOnce({
       ok: true,
