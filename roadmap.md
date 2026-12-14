@@ -89,3 +89,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Uncategorized should be categorized automatically (asked twice).
 - [ ] Confirm Fear & Greed is still working.
 - [ ] SnapTrade billing keeps failing, fix it permanently. The November bill is now paid, and it confirms manual refreshes are billed per call ($0.05 each, 15 in November). Details in the vault, `snaptrade.md`.
+
+## Ingested 2026-12-14
+- [ ] (Note "Epiphany") The Debt button in Portfolio "doesn't do shit lol": iOS, the Debt row with a chevron at the bottom of the Budget section. Screenshot ~/Documents/Code/notes/attachments/2026-12-14/24197-4.png
+- [ ] (Note "Epiphany") "Clean up portfolio ui. Way too messy. Needs to be auto organized. No misc category etc." "Ui is bloated and cramped". Goes with #327 and #328. What the screenshots show (~/Documents/Code/notes/attachments/2026-12-14/24197-1.png to 24197-4.png, iOS): an Uncategorized and an Other slice in Top Spending; raw names in the category donut (etransfer_friends, uncategorized, Transfer, Direct) and two greys that look the same; the Category Breakdown legend runs off the right edge; category chips wrap mid-word ("Etrans-fer-_Friends", "Star-bucks"); 187 transactions to review; Starbucks, vape and coffee are their own categories beside Food; Monthly Surplus reads "$-" instead of "-$".
