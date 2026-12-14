@@ -557,14 +557,26 @@ struct PortfolioView: View {
     // Portfolio glance, so they sit collapsed at the bottom instead of
     // interrupting balance -> accounts -> spending -> holdings.
     private var debtSection: some View {
-        DisclosureGroup("Debt", isExpanded: $showDebt) {
+        let debt = appState.financeData?.debt ?? []
+        return DisclosureGroup("Debt", isExpanded: $showDebt) {
             debtBreakdownSection
                 .padding(.top, 8)
-            DebtPayoffCard(debt: appState.financeData?.debt ?? [])
+            DebtPayoffCard(debt: debt)
                 .padding(.top, 12)
+            Button(debt.isEmpty ? "Add a Debt" : "Edit Debts", systemImage: debt.isEmpty ? "plus.circle" : "pencil") {
+                editingDebtItems = debt
+                isEditingDebt = true
+            }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
         }
         .font(.subheadline.weight(.semibold))
         .padding(.horizontal)
+        .sheet(isPresented: $isEditingDebt) {
+            DebtEditorSheet(items: $editingDebtItems) {
+                appState.financeData?.debt = editingDebtItems
+                Task { await appState.saveFinanceData() }
+            }
+        }
     }
 
 
