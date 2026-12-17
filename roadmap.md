@@ -83,12 +83,10 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] UI and icon inspiration (screenshots notes/attachments/2026-11-29/23373-*.png)
 
 ## Ingested 2026-12-07
-- [ ] Mac map loads nothing when we move locations. Nothing happens when we load Vancouver: only a few construction pins, no places. notes/attachments/2026-12-07/23886-2.png
+- [ ] Mac map loads nothing when we move locations. Nothing happens when we load Vancouver: only a few construction pins, no places. notes/attachments/2026-12-07/23886-2.png Checked 2026-12-17: the server returns 1,108 places for Vancouver, so the bug is in macos/Views/SituationView.swift.
 - [ ] Map is missing places. Check Brookswood for example; the Restaurant, Gas and Groceries chips were still spinning. notes/attachments/2026-12-07/23886-1.png
 - [ ] Portfolio page is bloated, slim it down. It doesn't need to show every transaction, or uncategorized as such a big portion.
-- [x] Uncategorized should be categorized automatically (asked twice). Done 2026-12-17: Plaid's category, then plain words in the shop name.
-- [x] Confirm Fear & Greed is still working. Yes, live on 2026-12-17.
-- [ ] SnapTrade billing keeps failing, fix it permanently. The November bill is now paid, and it confirms manual refreshes are billed per call ($0.05 each, 15 in November). Details in the vault, `snaptrade.md`.
+- [ ] SnapTrade billing keeps failing, fix it permanently. The November bill is now paid, and it confirms manual refreshes are billed per call ($0.05 each, 15 in November). Details in the vault, `snaptrade.md`. Refreshes are already limited in code (2026-12-17); the next bill confirms the fix, so it stays open.
 
 ## Ingested 2026-12-14
 - [ ] (Note "Epiphany") "Clean up portfolio ui. Way too messy. Needs to be auto organized. No misc category etc." "Ui is bloated and cramped". Goes with #327 and #328. What the screenshots show (~/Documents/Code/notes/attachments/2026-12-14/24197-1.png to 24197-4.png, iOS): an Uncategorized and an Other slice in Top Spending; raw names in the category donut (etransfer_friends, uncategorized, Transfer, Direct) and two greys that look the same; the Category Breakdown legend runs off the right edge; category chips wrap mid-word ("Etrans-fer-_Friends", "Star-bucks"); 187 transactions to review; Starbucks, vape and coffee are their own categories beside Food; Monthly Surplus reads "$-" instead of "-$".
