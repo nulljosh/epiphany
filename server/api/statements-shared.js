@@ -64,6 +64,16 @@ function dominantMonthDate(transactions = []) {
   return best?.date || '';
 }
 
+const GENERIC = [
+  [/\b(restaurant|sushi|grill|bistro|diner|kitchen|bakery|ramen|pho|taco|burger|bbq|donair|shawarma|noodle|pub|eatery|deli)s?\b/, 'food'],
+  [/\b(grocery|groceries|supermarket|produce|butcher)\b/, 'groceries'],
+  [/\b(dental|dentist|clinic|medical|physio|optometry|optical|chiropractic)\b/, 'health'],
+  [/\binsurance\b/, 'insurance'],
+  [/\b(parking|taxi|uber|lyft|translink|bc ferries|bc transit)\b/, 'transit'],
+  [/\b(cinema|cineplex|theatre|theater|steam|playstation|nintendo|xbox)\b/, 'entertainment'],
+  [/\b(hardware|home depot|ikea|winners|value village|thrift|books?|bookstore|clothing|shoes|amazon|amzn)\b/, 'shopping'],
+];
+
 export function categorizeTransaction(description = '') {
   const lower = description.toLowerCase();
 
@@ -112,6 +122,8 @@ export function categorizeTransaction(description = '') {
   if (lower.includes('bclc')) return 'entertainment';
   if (lower.includes('lordco') || lower.includes('auto')) return 'auto';
   if (lower.includes('accounting') || lower.includes('trinity')) return 'services';
+  // Last resort, for shops nobody listed: the plain word in the name usually says what it is.
+  for (const [re, category] of GENERIC) if (re.test(lower)) return category;
   return 'uncategorized';
 }
 

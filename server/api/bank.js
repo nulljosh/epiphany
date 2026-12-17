@@ -72,12 +72,23 @@ async function finishPending(record, save) {
   }
 }
 
+// Plaid's own category, for shops our word list doesn't know. Loans, fees and one-offs stay in the review queue.
+const PLAID = {
+  FOOD_AND_DRINK: 'food', GENERAL_MERCHANDISE: 'shopping', HOME_IMPROVEMENT: 'shopping', ENTERTAINMENT: 'entertainment',
+  MEDICAL: 'health', PERSONAL_CARE: 'health', GENERAL_SERVICES: 'services', TRANSPORTATION: 'transit',
+  FOOD_AND_DRINK_GROCERIES: 'groceries', FOOD_AND_DRINK_COFFEE: 'coffee', FOOD_AND_DRINK_BEER_WINE_AND_LIQUOR: 'liquor',
+  TRANSPORTATION_GAS: 'gas', MEDICAL_PHARMACIES_AND_SUPPLEMENTS: 'pharmacy', GENERAL_MERCHANDISE_PET_SUPPLIES: 'pets',
+  GENERAL_SERVICES_INSURANCE: 'insurance', GENERAL_SERVICES_AUTOMOTIVE: 'auto', PERSONAL_CARE_GYMS_AND_FITNESS_CENTERS: 'fitness',
+  PERSONAL_CARE_LAUNDRY_AND_DRY_CLEANING: 'laundry', RENT_AND_UTILITIES: 'utilities', RENT_AND_UTILITIES_RENT: 'housing',
+};
+
 // Plaid counts money out as positive; statements count it as negative.
 export function toTransaction(t) {
   const amount = -t.amount;
-  const category = categorizeTransaction(t.name);
+  const known = categorizeTransaction(t.name), theirs = t.personal_finance_category;
+  const category = known === 'uncategorized' ? PLAID[theirs?.detailed] ?? PLAID[theirs?.primary] ?? known : known;
   // A deposit with no known merchant is income, not something to review.
-  return { date: t.date, description: t.name, amount, category: amount > 0 && category === 'uncategorized' ? null : category };
+  return { date: t.date, description: t.name, amount, category: amount > 0 && known === 'uncategorized' ? null : category };
 }
 
 // One record per month is the rule everywhere statements are read, so an uploaded statement keeps its

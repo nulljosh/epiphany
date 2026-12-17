@@ -117,3 +117,14 @@ it('overlay replaces saved bank rows, tagged or not, and leaves the rest', () =>
     .toEqual([saved[0], { name: 'RBC', type: 'chequing', balance: 9, source: 'bank' }]);
   expect(unseal(seal('x'))).toBe('x');
 });
+
+describe('Plaid categories', () => {
+  const row = (name, amount, personal_finance_category) => toTransaction({ date: '2026-12-01', name, amount, personal_finance_category }).category;
+  it('fill in shops our own list does not know, most specific first', () => {
+    expect(row('QZX 114', 9, { primary: 'FOOD_AND_DRINK', detailed: 'FOOD_AND_DRINK_COFFEE' })).toBe('coffee');
+    expect(row('QZX 114', 9, { primary: 'FOOD_AND_DRINK', detailed: 'FOOD_AND_DRINK_RESTAURANT' })).toBe('food');
+    expect(row('Starbucks', 9, { primary: 'TRANSPORTATION' })).toBe('starbucks');
+    expect(row('QZX 114', 9, { primary: 'BANK_FEES' })).toBe('uncategorized');
+    expect(row('QZX 114', -9, { primary: 'FOOD_AND_DRINK' })).toBe(null); // money in is not spending
+  });
+});

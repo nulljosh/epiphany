@@ -73,6 +73,12 @@ describe('categorizeTransaction', () => {
     expect(categorizeTransaction('VAPE STREET LANGLEY BC')).toBe('vape');
   });
 
+  it('falls back to the plain word in a shop name', () => {
+    expect(categorizeTransaction('HANA SUSHI #12')).toBe('food');
+    expect(categorizeTransaction('WILLOWBROOK DENTAL')).toBe('health');
+    expect(categorizeTransaction('PHOTON SUPPLY')).toBe('uncategorized'); // whole words only
+  });
+
   it('returns uncategorized for unknown', () => {
     expect(categorizeTransaction('RANDOM STORE XYZ')).toBe('uncategorized');
   });
