@@ -92,3 +92,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 
 ## Ingested 2026-12-14
 - [ ] (Note "Epiphany") "Clean up portfolio ui. Way too messy. Needs to be auto organized. No misc category etc." "Ui is bloated and cramped". Goes with #327 and #328. What the screenshots show (~/Documents/Code/notes/attachments/2026-12-14/24197-1.png to 24197-4.png, iOS): an Uncategorized and an Other slice in Top Spending; raw names in the category donut (etransfer_friends, uncategorized, Transfer, Direct) and two greys that look the same; the Category Breakdown legend runs off the right edge; category chips wrap mid-word ("Etrans-fer-_Friends", "Star-bucks"); 187 transactions to review; Starbucks, vape and coffee are their own categories beside Food; Monthly Surplus reads "$-" instead of "-$".
+
+## Ingested 2026-12-17
+- [ ] (Note "Epiphany") See how we can add RBC (Plaid). Known blocker under "Bank link, RBC" above.
+- [ ] (Note "Epiphany") Set up IBKR and connect it. Try testing a trade, then set it up for a day. Known blocker under "Trading" above.
