@@ -1451,6 +1451,7 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
     }
 
     func requestLocation() {
+        if CommandLine.arguments.contains("UITEST_PAYWALL") { return applyFallback() }  // no prompt over the App Review image
         let status = manager.authorizationStatus
         switch status {
         case .notDetermined:

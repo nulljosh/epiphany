@@ -1,5 +1,4 @@
 import SwiftUI
-import StoreKit
 
 struct SettingsView: View {
     @Environment(AppState.self) private var appState
@@ -9,8 +8,7 @@ struct SettingsView: View {
     @AppStorage("showRainRadar") private var showRainRadar = false
     @AppStorage("showStorms") private var showStorms = true
     @State private var isUploadingAvatar = false
-    // Apple allows a link to outside checkout only on the US storefront; elsewhere Pro needs IAP.
-    @State private var isUSStorefront = false
+    @State private var showPro = false
     @State private var showChangeEmail = false
     @State private var showChangePassword = false
     @State private var showDeleteAccount = false
@@ -46,7 +44,7 @@ struct SettingsView: View {
         do {
             let result = try await EpiphanyAPI.shared.syncBroker(action: action)
             if result.upgradeRequired == true {
-                brokerStatus = "Connecting another brokerage is a Premium feature."
+                brokerStatus = "Connecting another brokerage is part of Epiphany Pro."
                 return
             }
             if let link = result.linkUrl, let url = URL(string: link) {
@@ -134,7 +132,7 @@ struct SettingsView: View {
             VStack(spacing: 18) {
                 if appState.isLoggedIn {
                     profileCard
-                    if appState.user?.tier != "pro" && isUSStorefront { proCard }
+                    if appState.user?.tier != "pro" { proCard }
                     accountCard
                     brokerageCard
                     mapSourcesCard
@@ -146,7 +144,7 @@ struct SettingsView: View {
                     appearanceCard
                 }
             }
-            .task { isUSStorefront = await Storefront.current?.countryCode == "USA" }
+            .sheet(isPresented: $showPro) { ProPlansView { await appState.checkSession() } }
             // A settings column, not a billboard: System Settings width, centred.
             .frame(maxWidth: 680)
             .padding(.horizontal, 20)
@@ -326,8 +324,8 @@ struct SettingsView: View {
     }
 
     private var proCard: some View {
-        settingsCard("Epiphany Pro", subtitle: "Portfolio, ontology and deep data. $1.99 a month or $14.99 a year, billed on the web.") {
-            Link("Get Epiphany Pro", destination: URL(string: "https://epiphany.jaybulb.com/?pro=1")!)
+        settingsCard("Epiphany Pro", subtitle: "Live prices, price alerts, the Daily Brief and brokerage sync. Try it free for 3 days.") {
+            Button("Get Epiphany Pro") { showPro = true }
                 .buttonStyle(.borderedProminent)
         }
     }

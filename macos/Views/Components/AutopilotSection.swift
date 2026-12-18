@@ -35,7 +35,7 @@ struct AutopilotSection: View {
 
             if let s = state {
                 if !s.pro {
-                    Label("Premium feature. Upgrade on the web to enable.", systemImage: "lock.fill")
+                    Label("Part of Epiphany Pro. Get it in Settings.", systemImage: "lock.fill")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                 } else {

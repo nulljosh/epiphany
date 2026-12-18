@@ -197,6 +197,15 @@ final class EpiphanyAPI: @unchecked Sendable, AuthAPI {
         )
     }
 
+    /// Hands an App Store purchase to the server, which checks it with Apple and puts Pro on this account.
+    func claimPurchase(_ body: [String: String]) async throws {
+        var request = URLRequest(url: try makeURL("/api/iap"))
+        request.httpMethod = "POST"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(body)
+        _ = try await perform(request)
+    }
+
     private func postAuthAction<T: Decodable>(_ action: String, body: [String: String]) async throws -> T {
         let url = try makeURL("/api/auth", query: ["action": action])
         var request = URLRequest(url: url)
