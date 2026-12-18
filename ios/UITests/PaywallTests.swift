@@ -7,9 +7,6 @@ final class PaywallTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["UITEST_DEMO", "UITEST_PAYWALL", "-whats_new_seen_version", "99.0.0"]
         app.launch()
-        // The map asks for the location behind the sheet, and the prompt would cover the picture.
-        let deny = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Don’t Allow"]
-        if deny.waitForExistence(timeout: 20) { deny.tap() }
         let price = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '14.99'")).firstMatch
         XCTAssertTrue(price.waitForExistence(timeout: 60), "yearly price")
         sleep(4)   // the sheet fades its plans in
