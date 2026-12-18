@@ -61,6 +61,7 @@ struct StockDetailView: View {
                         }
                         .font(.title3.weight(.medium).monospacedDigit())
                         .foregroundStyle(changeColor)
+                        MarketSessionLine(symbol: stock.symbol)
                     }
                     if let sig = Indicators.signal(closes: priceHistory.map(\.close)) {
                         Text(sig.rawValue.uppercased())
@@ -370,6 +371,24 @@ struct StockDetailView: View {
 
     }
 
+    @ChartContentBuilder
+    private func prevCloseMark() -> some ChartContent {
+        if let pc = prevCloseLine {
+            RuleMark(y: .value("Previous close", pc))
+                .foregroundStyle(.secondary.opacity(0.6))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [1, 3]))
+                .annotation(position: .top, alignment: .leading, spacing: 2) {
+                    Text("Prev close").font(.caption2).foregroundStyle(.secondary)
+                }
+        }
+    }
+
+    /// Yesterday's close, drawn as a dotted line on the intraday ranges.
+    private var prevCloseLine: Double? {
+        let p = stock.prevClose
+        return ["live", "1m", "1d"].contains(selectedRange) && p > 0 ? p : nil
+    }
+
     @ViewBuilder
     private var chartView: some View {
         let points = priceHistory.compactMap { point -> (Date, Double)? in
@@ -385,13 +404,14 @@ struct StockDetailView: View {
         }()
         // ponytail: the y-scale maths used to sit inline here, which is what pushed this
         // @ViewBuilder past the type-checker's budget. Plain functions type-check on their own.
-        let allPrices = Self.priceRange(chartType: chartType, candles: candleData, points: points)
+        let allPrices = Self.priceRange(chartType: chartType, candles: candleData, points: points) + [prevCloseLine].compactMap { $0 }
         let minPrice = allPrices.min() ?? 0
         let maxPrice = allPrices.max() ?? 0
         let padding = (maxPrice - minPrice) * 0.1
 
         Chart {
             priceMarks(candleData: candleData, points: points)
+            prevCloseMark()
             if let scrubPrice {
                 RuleMark(x: .value("Date", scrubPrice.date))
                     .foregroundStyle(.secondary.opacity(0.5))
