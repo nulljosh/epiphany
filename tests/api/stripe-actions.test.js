@@ -38,12 +38,17 @@ describe('Stripe actions only touch the signed-in account', () => {
     expect(store.get('user:me@x.test').stripe_customer_id).toBe('cus_me');
   });
 
-  it('checkout is a subscription with one 7-day trial per account', async () => {
+  it('checkout is a subscription with one 3-day trial per account', async () => {
     let r = res(); await handler(req('checkout', { plan: 'yearly' }), r);
-    expect(create).toHaveBeenCalledWith(expect.objectContaining({ mode: 'subscription', line_items: [{ price: 'price_y', quantity: 1 }], subscription_data: { trial_period_days: 7 } }));
+    expect(create).toHaveBeenCalledWith(expect.objectContaining({ mode: 'subscription', line_items: [{ price: 'price_y', quantity: 1 }], subscription_data: { trial_period_days: 3 } }));
     store.set('user:me@x.test', { email: 'me@x.test', stripe_customer_id: 'cus_me', stripeTrialUsed: true });
     r = res(); await handler(req('checkout', { plan: 'monthly' }), r);
     expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ subscription_data: {} }));
+  });
+
+  it('trial: false pays today', async () => {
+    const r = res(); await handler(req('checkout', { plan: 'monthly', trial: false }), r);
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ mode: 'subscription', subscription_data: {} }));
   });
 
   it('a lifetime buyer cannot be sold a subscription', async () => {

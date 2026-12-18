@@ -45,7 +45,7 @@ which run inside the page and are not filtered.
 | `/people`, `/people-index`, `/people-crossref`, `/people-import` | GET, POST | Contact records |
 | `/statements` | GET, POST | Uploaded statement parsing |
 | `/avatar` | POST | Generates an avatar for the signed-in user |
-| `/stripe?action=` | GET, POST | Epiphany Pro on the web, $1.99 a month or $14.99 a year, 7-day trial once per account. POST `checkout` `{plan: 'monthly'\|'yearly'}` returns a Stripe Checkout URL (`409` if already Pro); POST `portal` returns the billing portal URL; POST `resolve-session` `{sessionId}` links a finished checkout; GET `status` |
+| `/stripe?action=` | GET, POST | Epiphany Pro on the web, $1.99 a month or $14.99 a year, 3-day trial once per account. POST `checkout` `{plan: 'monthly'\|'yearly', trial?: false}` returns a Stripe Checkout URL (`409` if already Pro); POST `portal` returns the billing portal URL; POST `resolve-session` `{sessionId}` links a finished checkout; GET `status` |
 | `/iap` | POST | `{transactionId}` or `{appTransactionId}`: claim an App Store purchase for the signed-in account, verified with Apple |
 | `/watchlist-lists` | GET, PUT | Named watchlists beyond the main one |
 | `/history`, `/signals`, `/latest` | GET | Saved runs and signal history (full signal suite is Pro) |

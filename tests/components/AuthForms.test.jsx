@@ -13,7 +13,7 @@ describe('RegisterPage', () => {
   it('shows the real price: $1.99 a month', () => {
     render(<RegisterPage onRegister={vi.fn()} onSwitchToLogin={vi.fn()} />);
     expect(screen.getByText('$1.99')).toBeTruthy();
-    expect(screen.getByText('a month, first 7 days free')).toBeTruthy();
+    expect(screen.getByText('a month, first 3 days free')).toBeTruthy();
     expect(screen.queryByText(/\/mo/)).toBeNull();
   });
 

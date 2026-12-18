@@ -10,7 +10,7 @@ function getStripe() {
 }
 
 const BASE_URL = 'https://epiphany.jaybulb.com';
-const TRIAL_DAYS = 7;
+const TRIAL_DAYS = 3;
 
 // Epiphany Pro: $1.99 a month or $14.99 a year, same as the App Store. The Worker finds its own prices
 // by lookup key and creates them the first time, so there is no dashboard step or price-id secret.
@@ -35,7 +35,7 @@ async function sessionUser(kv, req) {
 }
 
 // Routes (all need a signed-in session):
-//   POST ?action=checkout         { plan: 'monthly'|'yearly' } → Stripe Checkout URL
+//   POST ?action=checkout         { plan: 'monthly'|'yearly', trial?: false } → Stripe Checkout URL
 //   POST ?action=portal                                       → billing portal URL (cancel, change card)
 //   POST ?action=resolve-session  { sessionId }               → links a finished checkout to this account
 //   GET  ?action=status                                       → this account's subscription record
@@ -73,8 +73,8 @@ export default async function handler(req, res) {
         cancel_url: BASE_URL,
         client_reference_id: me.email,
         allow_promotion_codes: true,
-        // One free week per account, ever.
-        subscription_data: me.user.stripeTrialUsed ? {} : { trial_period_days: TRIAL_DAYS },
+        // One free trial per account, ever. `trial: false` pays today instead (/?pro=1&pay=now), the real-card check.
+        subscription_data: me.user.stripeTrialUsed || req.body?.trial === false ? {} : { trial_period_days: TRIAL_DAYS },
         ...(cid ? { customer: cid } : { customer_email: me.email }),
       };
       // Optional promo applied server-side (comp links, e2e). Stripe's own promo box stays on otherwise.

@@ -194,6 +194,7 @@ export default function App() {
   useEffect(() => {
     // The iPhone and Mac apps' Get Pro button (US storefront) lands on /?pro=1.
     try { if (new URLSearchParams(location.search).has('pro')) sessionStorage.setItem('epiphany_pending_plan', 'starter'); } catch { /* private mode */ }
+    try { if (new URLSearchParams(location.search).get('pay') === 'now') sessionStorage.setItem('epiphany_pay_now', '1'); } catch { /* private mode */ }
     if (!isAuthenticated) return;
     if (sessionStorage.getItem('epiphany_pending_plan') !== 'starter') return;
     sessionStorage.removeItem('epiphany_pending_plan');
