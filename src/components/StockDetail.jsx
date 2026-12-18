@@ -1,11 +1,12 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
-import { createChart, ColorType, LineType, CrosshairMode, TickMarkType, CandlestickSeries, BarSeries, LineSeries, AreaSeries, BaselineSeries, HistogramSeries } from 'lightweight-charts';
+import { createChart, ColorType, LineType, LineStyle, CrosshairMode, TickMarkType, CandlestickSeries, BarSeries, LineSeries, AreaSeries, BaselineSeries, HistogramSeries } from 'lightweight-charts';
 import { formatCurrency, formatVolume, formatMarketCap, relativeTime, compactCurrency } from '../utils/formatting';
 import { signal as computeSignal } from '../utils/indicators';
-import { position, valuationLine } from '../utils/allocation';
+import { position, valuationLine, isCrypto } from '../utils/allocation';
 import { storedHoldings } from '../hooks/usePortfolio';
 import { usePremium, showPricing, PREMIUM_INDICATORS } from '../context/PremiumContext.js';
+import { marketStatus } from '../utils/marketStatus.js';
 
 // Unix seconds from Yahoo, as 'Oct 28'.
 function formatEventDate(ts) {
@@ -303,6 +304,8 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
   const chartContainerRef = useRef(null);
   const chartRef = useRef(null);
   const [detail, setDetail] = useState(null);
+  const pcRaw = detail?.prevClose ?? stock?.prevClose;
+  const prevClose = typeof pcRaw === 'number' && pcRaw > 0 ? pcRaw : null;   // yesterday's close, for the intraday line
   const [news, setNews] = useState([]);
   const [newsLoading, setNewsLoading] = useState(false);
   const [hoveredDate, setHoveredDate] = useState(null);
@@ -520,10 +523,12 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
     const upColor = '#30D158';
     const downColor = '#FF453A';
 
+    let main = null;
+    const intraday = range === 'live' || range === '1m' || range === '1d';
     if (chartType === 'heikinAshi' || chartType === 'candles' || chartType === 'hollowCandles') {
       const seriesData = chartType === 'heikinAshi' ? computeHeikinAshi(history) : history;
       const isHollow = chartType === 'hollowCandles';
-      const series = chart.addSeries(CandlestickSeries, {
+      const series = main = chart.addSeries(CandlestickSeries, {
         upColor: isHollow ? 'transparent' : upColor,
         downColor: downColor,
         borderUpColor: upColor,
@@ -539,7 +544,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
         close: d.close,
       })));
     } else if (chartType === 'bars') {
-      const series = chart.addSeries(BarSeries, {
+      const series = main = chart.addSeries(BarSeries, {
         upColor,
         downColor,
       });
@@ -551,14 +556,14 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
         close: d.close,
       })));
     } else if (chartType === 'line' || chartType === 'stepLine') {
-      const series = chart.addSeries(LineSeries, {
+      const series = main = chart.addSeries(LineSeries, {
         color: upColor,
         lineWidth: 2,
         ...(chartType === 'stepLine' ? { lineType: LineType.WithSteps } : {}),
       });
       series.setData(history.map(d => ({ time: d.time, value: d.close })));
     } else if (chartType === 'area') {
-      const series = chart.addSeries(AreaSeries, {
+      const series = main = chart.addSeries(AreaSeries, {
         lineColor: upColor,
         topColor: 'rgba(48,209,88,0.3)',
         bottomColor: 'rgba(48,209,88,0.02)',
@@ -566,8 +571,8 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
       });
       series.setData(history.map(d => ({ time: d.time, value: d.close })));
     } else if (chartType === 'baseline') {
-      const baseValue = history[0]?.close ?? 0;
-      const series = chart.addSeries(BaselineSeries, {
+      const baseValue = (intraday && Number.isFinite(prevClose)) ? prevClose : (history[0]?.close ?? 0);
+      const series = main = chart.addSeries(BaselineSeries, {
         baseValue: { type: 'price', price: baseValue },
         topLineColor: upColor,
         topFillColor1: 'rgba(48,209,88,0.2)',
@@ -579,7 +584,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
       });
       series.setData(history.map(d => ({ time: d.time, value: d.close })));
     } else if (chartType === 'columns') {
-      const series = chart.addSeries(HistogramSeries, {
+      const series = main = chart.addSeries(HistogramSeries, {
         color: upColor,
       });
       series.setData(history.map((d, i) => ({
@@ -587,6 +592,17 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
         value: d.close,
         color: i > 0 && d.close < history[i - 1].close ? downColor : upColor,
       })));
+    }
+
+    // Intraday: yesterday's close as a dotted line with its price on the axis (Apple Stocks, Yahoo, TradingView).
+    if (main && intraday && Number.isFinite(prevClose)) {
+      // Keep the line on screen even when today never reached it.
+      main.applyOptions({ autoscaleInfoProvider: (base) => {
+        const r = base();
+        if (!r?.priceRange) return r;
+        return { ...r, priceRange: { minValue: Math.min(r.priceRange.minValue, prevClose), maxValue: Math.max(r.priceRange.maxValue, prevClose) } };
+      } });
+      main.createPriceLine({ price: prevClose, color: isDark ? 'rgba(235,235,245,0.45)' : 'rgba(60,60,67,0.45)', lineWidth: 1, lineStyle: LineStyle.Dotted, axisLabelVisible: true, title: 'Prev close' });
     }
 
     // --- Volume: bars along the bottom of the price pane, green on up bars, red on down (TradingView) ---
@@ -668,7 +684,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
       console.warn('Chart render error:', err.message);
       return undefined;
     }
-  }, [history, chartType, dark, range, activeIndicators, fullChart]);
+  }, [history, chartType, dark, range, activeIndicators, fullChart, prevClose]);
 
   // --- Oscillator sub-chart ---
   const oscillators = activeIndicators.filter(ind => {
@@ -960,6 +976,16 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
               </button>
             )}
           </div>
+          {/* Session line under the price, like Apple Stocks and Yahoo. Crypto trades all day, so it has none. */}
+          {!isCrypto(symbol) && (() => {
+            const m = marketStatus();
+            return (
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6, fontSize: 12, color: t.textSecondary }}>
+                <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: '50%', background: m.color }} />
+                {m.line}
+              </div>
+            );
+          })()}
         </div>
 
         {tradeSignal && showSignalWhy && (

@@ -8,6 +8,7 @@ import { SECTOR_MAP, SECTOR_ORDER } from '../hooks/useStocks';
 import { sectorMoves, heatAlpha } from '../utils/sectors';
 import { upcomingEvents, todayEvents } from '../utils/upcoming';
 import { storedHoldings } from '../hooks/usePortfolio';
+import { marketStatus } from '../utils/marketStatus.js';
 
 const ASSET_DIMENSIONS = [
   { key: 'all', label: 'All' },
@@ -39,19 +40,7 @@ function compareItems(a, b, sortKey, sortAsc) {
   return sortAsc ? cmp : -cmp;
 }
 
-function getMarketStatus() {
-  const now = new Date();
-  const et = new Date(now.toLocaleString('en-US', { timeZone: 'America/New_York' }));
-  const day = et.getDay();
-  const minutes = et.getHours() * 60 + et.getMinutes();
-
-  const isWeekday = day >= 1 && day <= 5;
-  if (!isWeekday) return { label: 'Market Closed', color: '#8e8e93' };
-  if (minutes >= 570 && minutes < 960) return { label: 'Market Open', color: '#30D158' };
-  if (minutes >= 240 && minutes < 570) return { label: 'Pre-Market', color: '#FF9F0A' };
-  if (minutes >= 960 && minutes < 1200) return { label: 'After Hours', color: '#FF9F0A' };
-  return { label: 'Market Closed', color: '#8e8e93' };
-}
+const getMarketStatus = () => marketStatus();
 
 function getFearGreedColor(score) {
   if (score <= 24) return '#FF453A';

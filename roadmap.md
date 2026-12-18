@@ -52,7 +52,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 |---|---|---|---|
 | Drag the chart and the header price, change and date follow the finger | Robinhood, Apple Stocks, Public, Webull | S |done 6.10.0 |
 | Change line matches the range: "+$X (Y%) past year", not always today | Public, Robinhood | S |done 6.10.0 |
-| Previous close as a dotted line on intraday charts; market status line (open, at close, after hours) | Apple Stocks, Yahoo, TradingView | S | open |
+| Previous close as a dotted line on intraday charts; market status line (open, at close, after hours) | Apple Stocks, Yahoo, TradingView | S | done, 6.12.0: web, iPhone and Mac (dotted line with its price on Live, 1m and 1D; a session line under the price, none for crypto); the watch has no chart |
 | Who holds it: Pilots investors that own the stock, with their weight | moomoo (13F insights) | S | open |
 | Sections as tabs (Overview, News, About) instead of one long scroll | TradingView, moomoo, Yahoo | M | open |
 
