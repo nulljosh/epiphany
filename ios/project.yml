@@ -54,6 +54,7 @@ targets:
           - ".asc"
           - "build-archive"
           - "Info.plist"
+          - "*.storekit"
     settings:
       INFOPLIST_FILE: Info.plist
       PRODUCT_BUNDLE_IDENTIFIER: com.heyitsmejosh.epiphany
@@ -141,6 +142,7 @@ schemes:
         EpiphanyTests: [test]
         EpiphanyUITests: [test]
     run:
+      storeKitConfiguration: Epiphany.storekit
       # Silence simulator framework log spam (MapKit/CoreLocation/PerfPower
       # telemetry, CAMetalLayer 0x0). These are OS logs, not app bugs.
       # DEV_EMAIL/DEV_PASSWORD trigger AppState.autoLoginIfNeeded() (DEBUG-only)
@@ -151,6 +153,7 @@ schemes:
         DEV_EMAIL: $(DEV_EMAIL)
         DEV_PASSWORD: $(DEV_PASSWORD)
     test:
+      storeKitConfiguration: Epiphany.storekit
       targets:
         - EpiphanyTests
         - EpiphanyUITests

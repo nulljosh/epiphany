@@ -16,7 +16,7 @@ struct PaperAutopilotCard: View {
                 Text(Self.status(state))
                     .font(.footnote)
             } else if state != nil {
-                Text("Premium feature. Turn it on from the web app.")
+                Text("Part of Epiphany Pro. Get it in Settings.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
             } else if loaded {

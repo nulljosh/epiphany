@@ -1,5 +1,4 @@
 import SwiftUI
-import StoreKit
 import UIKit
 
 struct SettingsView: View {
@@ -8,8 +7,7 @@ struct SettingsView: View {
     @AppStorage("app_theme") private var rawTheme = "system"
     @State private var showDeleteAccount = false
     @State private var isUploadingAvatar = false
-    // Apple allows a link to outside checkout only on the US storefront; elsewhere Pro needs IAP.
-    @State private var isUSStorefront = false
+    @State private var showPro = false
     @State private var avatarError: String?
     @State private var showChangeName = false
     @State private var brokerConnecting = false
@@ -26,6 +24,7 @@ struct SettingsView: View {
             }
             .navigationTitle("Settings")
         }
+        .sheet(isPresented: $showPro) { ProPlansView { await appState.checkSession() } }
         .onAppear {
             appState.loadAvatar()
             appState.restoreBrokerageSelection()
@@ -53,7 +52,7 @@ struct SettingsView: View {
             do {
                 let result = try await EpiphanyAPI.shared.syncBroker(broker: broker, action: action)
                 if result.upgradeRequired == true {
-                    brokerStatus = "Connecting another brokerage is a Premium feature."
+                    brokerStatus = "Connecting another brokerage is part of Epiphany Pro."
                     return
                 }
                 if let link = result.linkUrl, let url = URL(string: link) {
@@ -182,11 +181,11 @@ struct SettingsView: View {
                     }
                 }
 
-                if appState.user?.tier != "pro" && isUSStorefront {
+                if appState.user?.tier != "pro" {
                     Section {
-                        Link("Get Epiphany Pro", destination: URL(string: "https://epiphany.jaybulb.com/?pro=1")!)
+                        Button("Get Epiphany Pro") { showPro = true }
                     } footer: {
-                        Text("Portfolio, ontology and deep data. $1.99 a month or $14.99 a year, billed on the web.")
+                        Text("Live prices, price alerts, the Daily Brief and brokerage sync. Try it free for 3 days.")
                     }
                 }
 
@@ -199,7 +198,6 @@ struct SettingsView: View {
                             .environment(appState)
                     }
                 }
-                .task { isUSStorefront = await Storefront.current?.countryCode == "USA" }
 
                 // Appearance at the bottom of the settings, above Sign Out and Danger Zone (Joshua, 2026-11-18).
                 Section("Appearance") {

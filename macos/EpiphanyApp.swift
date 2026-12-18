@@ -16,6 +16,7 @@ struct EpiphanyApp: App {
                 } else {
                     ContentView()
                         .environment(appState)
+                        .claimsPurchases(email: appState.user?.email, isPro: appState.user?.tier == "pro") { await appState.checkSession() }
                         .onboarding(key: "epiphany",
                                     signedIn: appState.user != nil,
                                     slides: epiphanyOnboardingSlides)

@@ -16,6 +16,8 @@ struct EpiphanyApp: App {
                 } else {
                     ContentView()
                         .environment(appState)
+                        .claimsPurchases(email: appState.user?.email, isPro: appState.user?.tier == "pro") { await appState.checkSession() }
+                        .sheet(isPresented: .constant(CommandLine.arguments.contains("UITEST_PAYWALL"))) { ProPlansView {} }  // the App Review image
                         .overlay { WhatsNewCard() }
                         // On the post-splash branch: the session is already restored when this first reads
                         // signedIn, so a slow restore can't pass for a fresh sign-up and show the slides.

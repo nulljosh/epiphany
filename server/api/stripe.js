@@ -10,7 +10,7 @@ function getStripe() {
 }
 
 const BASE_URL = 'https://epiphany.jaybulb.com';
-const TRIAL_DAYS = 7;
+const TRIAL_DAYS = 3;
 
 // Epiphany Pro: $1.99 a month or $14.99 a year, same as the App Store. The Worker finds its own prices
 // by lookup key and creates them the first time, so there is no dashboard step or price-id secret.
@@ -73,7 +73,7 @@ export default async function handler(req, res) {
         cancel_url: BASE_URL,
         client_reference_id: me.email,
         allow_promotion_codes: true,
-        // One free week per account, ever.
+        // One free trial per account, ever.
         subscription_data: me.user.stripeTrialUsed ? {} : { trial_period_days: TRIAL_DAYS },
         ...(cid ? { customer: cid } : { customer_email: me.email }),
       };

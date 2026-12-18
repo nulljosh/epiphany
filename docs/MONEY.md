@@ -4,7 +4,7 @@ How Epiphany makes money. The company plan is `REVENUE.md` in the Code root; the
 
 ## Price and rail
 
-The download is free. Epiphany Pro is $1.99 a month or $14.99 a year with a 7-day trial (once per account), the one subscription in the fleet because it pays for live market data. On the web it runs through Stripe Checkout (`server/api/stripe.js`); the webhook writes `sub:<customerId>` and `server/api/gates.js` is the one Pro check. Everyone who paid $1 before keeps Pro for life. On iPhone and Mac the two App Store subscriptions exist (`com.heyitsmejosh.epiphany.pro.monthly` and `.yearly`) but the apps have no StoreKit purchase yet: US users get a link to web checkout, everyone else cannot buy in the app.
+The download is free. Epiphany Pro is $1.99 a month or $14.99 a year with a 3-day trial (once per account), the one subscription in the fleet because it pays for live market data. On the web it runs through Stripe Checkout (`server/api/stripe.js`); the webhook writes `sub:<customerId>` and `server/api/gates.js` is the one Pro check. Everyone who paid $1 before keeps Pro for life. On iPhone and Mac the two App Store subscriptions are sold through StoreKit (`com.heyitsmejosh.epiphany.pro.monthly` and `.yearly`) and the server checks each purchase with Apple (`server/api/iap.js`).
 
 ## What is actually sold
 
