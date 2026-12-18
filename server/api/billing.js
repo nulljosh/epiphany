@@ -13,6 +13,7 @@ const TRIAL_DAYS = 3;
 // Add an app here to sell its Pro. Prices are found by lookup key and made the first time.
 export const APPS = {
   patois: { name: 'Patois Pro', url: 'https://patois.jaybulb.com/app/', monthly: 199, yearly: 1499 },
+  machaon: { name: 'Machaon Pro', url: 'https://machaon.jaybulb.com/#/insights', monthly: 199, yearly: 1499 },
 };
 
 export function isServiceCall(req) {
