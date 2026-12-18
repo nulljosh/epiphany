@@ -128,6 +128,8 @@ targets:
     platform: iOS
     sources:
       - UITests
+      - path: Epiphany.storekit   # the plans PaywallTests shows
+        buildPhase: resources
     dependencies:
       - target: Epiphany
     settings:

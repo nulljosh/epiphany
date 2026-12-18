@@ -1,9 +1,14 @@
+import StoreKitTest
 import XCTest
 
-/// The Epiphany Pro screen on the StoreKit test file; the picture is also the App Review image.
+/// The Epiphany Pro screen on Epiphany.storekit, not Apple's sandbox, which can show an old trial for days; the picture is also the App Review image.
 @MainActor
 final class PaywallTests: XCTestCase {
     func testPaywallShowsPlansTrialAndRestore() throws {
+        let store = try SKTestSession(configurationFileNamed: "Epiphany")
+        store.resetToDefaultState()
+        store.clearTransactions()
+        store.disableDialogs = true
         let app = XCUIApplication()
         app.launchArguments += ["UITEST_DEMO", "UITEST_PAYWALL", "-whats_new_seen_version", "99.0.0"]
         app.launch()
