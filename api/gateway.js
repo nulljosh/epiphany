@@ -62,6 +62,7 @@ const ROUTES = {
   stocks:               lazy(() => import('../server/api/stocks.js')),
   stripe:               lazy(() => import('../server/api/stripe.js')),
   'stripe-webhook':     lazy(() => import('../server/api/stripe-webhook.js')),
+  billing:              lazy(() => import('../server/api/billing.js')),
   traffic:              lazy(() => import('../server/api/traffic.js')),
   'validate-link':      lazy(() => import('../server/api/validate-link.js')),
   'weather-alerts':     lazy(() => import('../server/api/weather-alerts.js')),

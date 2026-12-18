@@ -46,6 +46,7 @@ which run inside the page and are not filtered.
 | `/statements` | GET, POST | Uploaded statement parsing |
 | `/avatar` | POST | Generates an avatar for the signed-in user |
 | `/stripe?action=` | GET, POST | Epiphany Pro on the web, $1.99 a month or $14.99 a year, 3-day trial once per account. POST `checkout` `{plan: 'monthly'\|'yearly', trial?: false}` returns a Stripe Checkout URL (`409` if already Pro); POST `portal` returns the billing portal URL; POST `resolve-session` `{sessionId}` links a finished checkout; GET `status` |
+| `/billing?action=` | POST | Service key only: checkout, billing portal and cancel for the other Jaybulb apps' Pro subscriptions, called by the shared API. The `/stripe-webhook` route passes those apps' subscription changes back to it and leaves Epiphany's records alone. |
 | `/iap` | POST | `{transactionId}` or `{appTransactionId}`: claim an App Store purchase for the signed-in account, verified with Apple |
 | `/watchlist-lists` | GET, PUT | Named watchlists beyond the main one |
 | `/history`, `/signals`, `/latest` | GET | Saved runs and signal history (full signal suite is Pro) |

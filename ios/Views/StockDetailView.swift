@@ -80,6 +80,7 @@ struct StockDetailView: View {
                         }
                         .font(.callout.weight(.medium))
                         .foregroundStyle(changeColor)
+                        MarketSessionLine(symbol: stock.symbol)
                     }
                     if let sig = Indicators.signal(closes: priceHistory.map(\.close)) {
                         Text(sig.rawValue.uppercased())
@@ -589,6 +590,24 @@ struct StockDetailView: View {
 
 
     /// `height: nil` lets the chart fill the full-screen cover; the indicator bar stays on the page.
+    @ChartContentBuilder
+    private func prevCloseMark() -> some ChartContent {
+        if let pc = prevCloseLine {
+            RuleMark(y: .value("Previous close", pc))
+                .foregroundStyle(.secondary.opacity(0.6))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [1, 3]))
+                .annotation(position: .top, alignment: .leading, spacing: 2) {
+                    Text("Prev close").font(.caption2).foregroundStyle(.secondary)
+                }
+        }
+    }
+
+    /// Yesterday's close, drawn as a dotted line on the intraday ranges.
+    private var prevCloseLine: Double? {
+        let p = (liveStock ?? stock).prevClose
+        return ["live", "1m", "1d"].contains(selectedRange) && p > 0 ? p : nil
+    }
+
     @ViewBuilder
     private func chartView(height: CGFloat? = 220) -> some View {
         let points = chartPoints
@@ -600,7 +619,7 @@ struct StockDetailView: View {
             }
         }()
         let usesOHLC = [.heikinAshi, .candles, .hollowCandles, .bars].contains(chartType)
-        let allPrices = Self.priceRangeValues(usesOHLC: usesOHLC, candles: candleData, points: points)
+        let allPrices = Self.priceRangeValues(usesOHLC: usesOHLC, candles: candleData, points: points) + [prevCloseLine].compactMap { $0 }
         let minPrice = allPrices.min() ?? 0
         let maxPrice = allPrices.max() ?? 0
         let padding = (maxPrice - minPrice) * 0.1
@@ -609,6 +628,7 @@ struct StockDetailView: View {
             Chart {
                 priceMarks(candleData: candleData, points: points)
                 overlayMarks()
+                prevCloseMark()
             }
             .chartLegend(.hidden)
             .chartYScale(domain: (minPrice - padding)...(maxPrice + padding))
