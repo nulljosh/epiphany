@@ -14,6 +14,7 @@ const TRIAL_DAYS = 3;
 export const APPS = {
   patois: { name: 'Patois Pro', url: 'https://patois.jaybulb.com/app/', monthly: 199, yearly: 1499 },
   machaon: { name: 'Machaon Pro', url: 'https://machaon.jaybulb.com/#/insights', monthly: 199, yearly: 1499 },
+  melete: { name: 'Melete Pro', url: 'https://melete.jaybulb.com/app', monthly: 199, yearly: 1499 },
 };
 
 export function isServiceCall(req) {
@@ -51,7 +52,7 @@ export async function forwardSubscription(subscriptionId) {
   return sub.status;
 }
 
-// POST ?action=checkout { app, plan, user_id, email, customer?, trial }  -> { url }
+// POST ?action=checkout { app, plan, user_id, email?, customer?, trial } -> { url }   no email: Stripe's page asks
 // POST ?action=portal   { app, customer }                                -> { url }
 // POST ?action=cancel   { subscription_id }                              -> { status }  (account deleted)
 export default async function handler(req, res) {
@@ -70,7 +71,7 @@ export default async function handler(req, res) {
     const app = Object.hasOwn(APPS, b.app) ? APPS[b.app] : null;
     if (!app) return res.status(400).json({ error: 'Unknown app' });
     if (action === 'checkout') {
-      if (!b.user_id || !b.email) return res.status(400).json({ error: 'Account required' });
+      if (!b.user_id) return res.status(400).json({ error: 'Account required' });
       const metadata = { app: b.app, user_id: String(b.user_id) };
       const session = await getStripe().checkout.sessions.create({
         mode: 'subscription',
@@ -80,7 +81,7 @@ export default async function handler(req, res) {
         metadata,
         subscription_data: { metadata, ...(b.trial ? { trial_period_days: TRIAL_DAYS } : {}) },
         allow_promotion_codes: true,
-        ...(b.customer ? { customer: String(b.customer) } : { customer_email: String(b.email) }),
+        ...(b.customer ? { customer: String(b.customer) } : b.email ? { customer_email: String(b.email) } : {}),
       });
       return res.status(200).json({ url: session.url });
     }
