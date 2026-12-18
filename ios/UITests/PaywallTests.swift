@@ -7,17 +7,22 @@ final class PaywallTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["UITEST_DEMO", "UITEST_PAYWALL", "-whats_new_seen_version", "99.0.0"]
         app.launch()
-        let text = { (part: String) in
-            app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@", part)).firstMatch
-        }
-        XCTAssertTrue(text("Epiphany Pro").waitForExistence(timeout: 30))
-        XCTAssertTrue(text("14.99").waitForExistence(timeout: 20), "yearly price")
+        // The map asks for the location behind the sheet, and the prompt would cover the picture.
+        let deny = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Don’t Allow"]
+        if deny.waitForExistence(timeout: 20) { deny.tap() }
+        let price = app.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS '14.99'")).firstMatch
+        XCTAssertTrue(price.waitForExistence(timeout: 60), "yearly price")
+        sleep(4)   // the sheet fades its plans in
+
         let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
         shot.name = "paywall"
         shot.lifetime = .keepAlways
         add(shot)
-        XCTAssertTrue(text("1.99").exists, "monthly price")
-        XCTAssertTrue(text("3 day").exists || text("3-day").exists || text("three day").exists, "the 3-day trial")
-        XCTAssertTrue(text("Restore").exists, "restore purchases")
+        // Apple words the plans, so read the whole screen once and print it when something is missing.
+        let labels = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex).map(\.label)
+        let screen = labels.joined(separator: " | ")
+        for (what, pattern) in [("title", "Epiphany Pro"), ("monthly price", "[^0-9]1\\.99"), ("3-day trial", "(3|three)[ -]?days?"), ("free", "free"), ("restore", "restore")] {
+            XCTAssertNotNil(screen.range(of: pattern, options: [.regularExpression, .caseInsensitive]), "\(what) missing from: \(screen)")
+        }
     }
 }
