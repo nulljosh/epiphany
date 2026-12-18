@@ -39,7 +39,7 @@ jobs:
         run: |
           SIM=$(xcrun simctl list devices available | grep -oE 'iPhone [0-9]+ Pro Max' | sort -V | tail -1); echo "$SIM"
           xcodebuild test -scheme Epiphany -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build -resultBundlePath pro.xcresult \
-            -skipPackagePluginValidation CODE_SIGNING_ALLOWED=NO -only-testing:EpiphanyUITests/PaywallTests > build.log 2>&1 || F=1
+            -skipPackagePluginValidation CODE_SIGN_IDENTITY=- -only-testing:EpiphanyUITests/PaywallTests > build.log 2>&1 || F=1
           grep -E "error:|Test Case.*(passed|failed)" build.log | sort -u | head -30; xcrun xcresulttool export attachments --path pro.xcresult --output-path shots || true
           [ -z "$F" ] || { tail -5 build.log; exit 1; }
       - uses: actions/upload-artifact@v7
