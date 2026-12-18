@@ -3,7 +3,7 @@ import XCTest
 /// The Epiphany Pro screen on the StoreKit test file; the picture is also the App Review image.
 @MainActor
 final class PaywallTests: XCTestCase {
-    func testPaywallShowsPlansTrialAndRestore() {
+    func testPaywallShowsPlansTrialAndRestore() throws {
         let app = XCUIApplication()
         app.launchArguments += ["UITEST_DEMO", "UITEST_PAYWALL", "-whats_new_seen_version", "99.0.0"]
         app.launch()
@@ -19,10 +19,14 @@ final class PaywallTests: XCTestCase {
         shot.lifetime = .keepAlways
         add(shot)
         // Apple words the plans, so read the whole screen once and print it when something is missing.
-        let labels = (app.staticTexts.allElementsBoundByIndex + app.buttons.allElementsBoundByIndex).map(\.label)
-        let screen = labels.joined(separator: " | ")
+        // One snapshot: the live map behind the sheet changes while elements are read one at a time.
+        let screen = labels(in: try app.snapshot()).joined(separator: " | ")
         for (what, pattern) in [("title", "Epiphany Pro"), ("monthly price", "[^0-9]1\\.99"), ("3-day trial", "(3|three)[ -]?days?"), ("free", "free"), ("restore", "restore")] {
             XCTAssertNotNil(screen.range(of: pattern, options: [.regularExpression, .caseInsensitive]), "\(what) missing from: \(screen)")
         }
+    }
+
+    private func labels(in element: XCUIElementSnapshot) -> [String] {
+        (element.label.isEmpty ? [] : [element.label]) + element.children.flatMap { labels(in: $0) }
     }
 }
