@@ -35,9 +35,9 @@ async function appStoreJwt() {
 }
 
 // Production first; Apple says to retry sandbox on 404 so TestFlight/review purchases work.
-async function appleGet(path) {
+async function appleGet(path, hosts = HOSTS) {
   const jwt = await appStoreJwt();
-  for (const host of HOSTS) {
+  for (const host of hosts) {
     const res = await fetch(`${host}${path}`, { headers: { Authorization: `Bearer ${jwt}` } });
     if (res.status === 404) continue;
     if (!res.ok) throw new Error(`App Store Server API ${res.status}`);
@@ -51,8 +51,9 @@ async function fetchTransaction(id) {
   return body?.signedTransactionInfo ? decodeJwsPayload(body.signedTransactionInfo) : null;
 }
 
+// Production only: every sandbox and App Review download carries the same old purchase date, which would read as a $1 buyer.
 async function fetchAppTransaction(id) {
-  const body = await appleGet(`/inApps/v1/transactions/appTransactions/${encodeURIComponent(id)}`);
+  const body = await appleGet(`/inApps/v1/transactions/appTransactions/${encodeURIComponent(id)}`, HOSTS.slice(0, 1));
   return body?.signedAppTransactionInfo ? decodeJwsPayload(body.signedAppTransactionInfo) : null;
 }
 
@@ -101,7 +102,7 @@ export default async function handler(req, res) {
       } else {
         if (!(tx.expiresDate > Date.now())) return errorResponse(res, 402, 'Subscription expired');
         patch = { appleOriginalTransactionId: tx.originalTransactionId, appleProductId: tx.productId, appleExpiresAt: new Date(tx.expiresDate).toISOString(), appleCheckedAt: new Date().toISOString() };
-        // offerDiscountType FREE_TRIAL = the 7-day trial; the first paid period is a subscription.
+        // offerDiscountType FREE_TRIAL = the 3-day trial; the first paid period is a subscription.
         event = tx.offerDiscountType === 'FREE_TRIAL' ? 'trial_started' : 'subscribed';
       }
     } else {

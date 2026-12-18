@@ -104,4 +104,23 @@ describe('POST /api/iap', () => {
     expect([...store.keys()].filter(k => k.startsWith('user:'))).toHaveLength(1);
   });
 
+  it('a subscription in its trial is Pro until Apple says it ends', async () => {
+    const expiresDate = Date.now() + 3 * 86400000;
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true, status: 200, json: async () => ({ signedTransactionInfo: signedTx({
+      bundleId: 'com.heyitsmejosh.epiphany', productId: 'com.heyitsmejosh.epiphany.pro.monthly', originalTransactionId: '7', expiresDate, offerDiscountType: 'FREE_TRIAL',
+    }) }) })));
+    const r = res(); await handler({ method: 'POST', body: { transactionId: '7' } }, r);
+    expect(r.status).toHaveBeenCalledWith(200);
+    expect(store.get('user:a@b.c').appleExpiresAt).toBe(new Date(expiresDate).toISOString());
+    expect(store.get('user:a@b.c').tier).toBeUndefined();
+  });
+
+  it('never treats a sandbox download as someone who paid for the app', async () => {
+    const asked = vi.fn(async () => ({ ok: false, status: 404 }));
+    vi.stubGlobal('fetch', asked);
+    const r = res(); await handler({ method: 'POST', body: { appTransactionId: '55' } }, r);
+    expect(r.status).toHaveBeenCalledWith(402);
+    expect(asked.mock.calls.map(([url]) => String(url)).some((u) => u.includes('sandbox'))).toBe(false);
+  });
+
 });
