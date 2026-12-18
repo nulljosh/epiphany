@@ -1,6 +1,7 @@
 import Stripe from 'stripe';
 import { getKv } from './_kv.js';
 import { bump } from './event.js';
+import { forwardSubscription } from './billing.js';
 
 let stripe;
 const getStripe = () => stripe || (stripe = new Stripe(process.env.STRIPE_SECRET_KEY));
@@ -55,6 +56,23 @@ export default async function handler(req, res) {
   } catch (err) {
     console.error('[WEBHOOK] Signature verification failed:', err.message);
     return res.status(400).json({ error: 'Webhook signature verification failed' });
+  }
+
+  // Another app's subscription (sold through billing.js) goes to the shared API and never touches Epiphany's records.
+  const object = event.data?.object;
+  if (object?.metadata?.app) {
+    try {
+      const subId = object.object === 'subscription' ? object.id : object.subscription;
+      if (subId) {
+        const status = await forwardSubscription(subId);
+        if (event.type === 'checkout.session.completed') await ensureSubscriptionEvents();
+        console.log('[WEBHOOK]', object.metadata.app, 'subscription', status);
+      }
+      return res.status(200).json({ received: true });
+    } catch (err) {
+      console.error('[WEBHOOK] Could not pass on an app subscription:', err.message);
+      return res.status(500).json({ error: 'Webhook processing failed' });
+    }
   }
 
   // Handle the event
