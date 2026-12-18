@@ -7,6 +7,8 @@ const Cross = () => <span style={{ color: '#86868b', marginRight: 8, fontWeight:
 export default function PricingPage({ dark, t, onClose, subscription }) {
   const [loadingPlan, setLoadingPlan] = useState(null);
   const currentTier = subscription?.tier || 'free';
+  // /?pro=1&pay=now skips the trial and charges today.
+  const [payNow] = useState(() => { try { return sessionStorage.getItem('epiphany_pay_now') === '1'; } catch { return false; } });
 
   const handleEscape = useCallback((e) => {
     if (e.key === 'Escape') onClose();
@@ -29,7 +31,7 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify(payNow ? { plan, trial: false } : { plan }),
       });
 
       if (response.status === 401) { alert('Sign in first, then start your free trial.'); setLoadingPlan(null); return; }
@@ -175,8 +177,8 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
           {[
             { key: 'free', name: 'Free', price: '$0', period: 'forever', plan: null, features: ['Live map and news', '1 portfolio', 'Delayed market data', 'Basic Buy / Hold / Sell signals'], locked: ['Price alerts', 'Daily Brief', 'People tracker', 'Autopilot'] },
-            { key: 'monthly', name: 'Pro', price: '$1.99', period: 'a month', plan: 'monthly', label: 'Try Pro free for 3 days', features: ['Everything in Free', 'Real-time market data', 'Full indicator suite', 'Read-only brokerage sync', 'Price alerts', 'Autopilot on paper money', 'Daily Brief', 'People tracker', 'Home screen widgets'] },
-            { key: 'yearly', name: 'Pro yearly', price: '$14.99', period: 'a year', plan: 'yearly', label: 'Try Pro free for 3 days', recommended: true, features: ['Everything in Pro', 'Save 37% over monthly', 'Cancel any time from Billing'] },
+            { key: 'monthly', name: 'Pro', price: '$1.99', period: 'a month', plan: 'monthly', label: payNow ? 'Pay today, no trial' : 'Try Pro free for 3 days', features: ['Everything in Free', 'Real-time market data', 'Full indicator suite', 'Read-only brokerage sync', 'Price alerts', 'Autopilot on paper money', 'Daily Brief', 'People tracker', 'Home screen widgets'] },
+            { key: 'yearly', name: 'Pro yearly', price: '$14.99', period: 'a year', plan: 'yearly', label: payNow ? 'Pay today, no trial' : 'Try Pro free for 3 days', recommended: true, features: ['Everything in Pro', 'Save 37% over monthly', 'Cancel any time from Billing'] },
           ].map(tier => (
             <div key={tier.key} style={{
               ...glassCard,

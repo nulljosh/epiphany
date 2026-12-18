@@ -46,6 +46,11 @@ describe('Stripe actions only touch the signed-in account', () => {
     expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ subscription_data: {} }));
   });
 
+  it('trial: false pays today', async () => {
+    const r = res(); await handler(req('checkout', { plan: 'monthly', trial: false }), r);
+    expect(create).toHaveBeenLastCalledWith(expect.objectContaining({ mode: 'subscription', subscription_data: {} }));
+  });
+
   it('a lifetime buyer cannot be sold a subscription', async () => {
     store.set('sub:cus_me', { status: 'active' });
     const r = res(); await handler(req('checkout', { plan: 'monthly' }), r);
