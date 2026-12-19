@@ -1,7 +1,8 @@
-// Weather alerts: NOAA active alerts (US) + Environment Canada (CA) + Open-Meteo severe weather (global)
+// Weather alerts: NOAA active alerts (US) + Environment Canada (CA) + severe weather right now from MET Norway (global)
 // No auth required. NOAA requires User-Agent header only.
+import { currentWeather } from './weather.js';
+
 const NOAA_BASE = 'https://api.weather.gov/alerts/active';
-const OPEN_METEO_BASE = 'https://api.open-meteo.com/v1/forecast';
 const CACHE_TTL = 10 * 60 * 1000;
 const cache = new Map();
 
@@ -120,24 +121,19 @@ async function fetchEnvironmentCanada(lat, lon) {
   }
 }
 
-async function fetchOpenMeteo(lat, lon) {
+async function fetchSevereNow(lat, lon) {
   try {
-    const json = await timedFetch(
-      `${OPEN_METEO_BASE}?latitude=${lat}&longitude=${lon}&current_weather=true`
-    );
-    const code = json.current_weather?.weathercode;
-    if (SEVERE_CODES.has(code)) {
-      return [{
-        source: 'open-meteo',
-        event: 'Severe Weather',
-        severity: 'Moderate',
-        headline: `Severe weather code ${code} at ${lat.toFixed(2)},${lon.toFixed(2)}`,
-        expires: null,
-        lat,
-        lon,
-      }];
-    }
-    return [];
+    const { code, description } = await currentWeather(lat, lon);
+    if (!SEVERE_CODES.has(code)) return [];
+    return [{
+      source: 'met-norway',
+      event: description,
+      severity: 'Moderate',
+      headline: `${description} right now`,
+      expires: null,
+      lat,
+      lon,
+    }];
   } catch {
     return [];
   }
@@ -167,12 +163,12 @@ export default async function handler(req, res) {
     });
   }
   const isCanada = +lat > 41 && +lon > -141 && +lon < -52;
-  const [noaa, meteo, ec] = await Promise.all([
+  const [noaa, severe, ec] = await Promise.all([
     fetchNoaa(+lat, +lon),
-    fetchOpenMeteo(+lat, +lon),
+    fetchSevereNow(+lat, +lon),
     isCanada ? fetchEnvironmentCanada(+lat, +lon) : Promise.resolve([]),
   ]);
-  const alerts = [...noaa, ...meteo, ...ec];
+  const alerts = [...noaa, ...severe, ...ec];
   const sources = [...new Set(alerts.map(alert => alert.source))];
   const degraded = sources.length === 0;
   const data = {

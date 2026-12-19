@@ -63,8 +63,8 @@ Epiphany is a personal intelligence dashboard for your money, location, and mark
 | File | What it owns |
 |---|---|
 | `server/api/earthquakes.js` | USGS real-time earthquake data. Cached 300s |
-| `server/api/weather.js` | Open-Meteo forecast (free, global, no key). Cached 300s |
-| `server/api/weather-alerts.js` | NOAA active alerts (US), Environment Canada (CA), Open-Meteo severe weather (global). Cached 300s |
+| `server/api/weather.js` | MET Norway forecast (free, global, no key, paid apps allowed). Cached 300s |
+| `server/api/weather-alerts.js` | NOAA active alerts (US), Environment Canada (CA), MET Norway severe weather (global). Cached 300s |
 | `server/api/flights.js` | Flight tracking via third-party API. Real IATA codes and route. Cached 120s |
 | `server/api/incidents.js` | Police incidents, fire calls, traffic events. Sourced from various public APIs. Cached 600s |
 | `server/api/events.js` | Concerts, sports, festivals. Cached 600s |
@@ -237,7 +237,7 @@ Epiphany is a personal intelligence dashboard for your money, location, and mark
 - **SnapTrade**: Multi-broker account sync (Wealthsimple, Alpaca, IBKR)
 - **Yahoo Finance**: Stock quotes and historical data
 - **Alpha Vantage**: Commodity prices (fallback)
-- **Open-Meteo**: Weather forecast (free, global, no key)
+- **MET Norway**: Weather forecast (free, global, no key, CC BY 4.0)
 - **NOAA / Environment Canada**: Weather alerts
 - **USGS**: Earthquake data
 - **EONET / NASA**: Wildfire tracking
