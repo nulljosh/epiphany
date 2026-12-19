@@ -10,5 +10,6 @@ export function cronPaths(scheduledTime) {
   if (d.getUTCDay() === 0 && h === 15 && m === 0) paths.push('earnings-digest'); // Sunday morning in Vancouver
   if (h === 21 && m === 30) paths.push('portfolio-snapshot');            // daily, after the US close
   paths.push('alerts-check');
+  if (m === 45) paths.push('broker/refresh');                             // hourly, after alerts so they get the budget first
   return paths;
 }

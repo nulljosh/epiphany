@@ -20,6 +20,9 @@ describe('cronPaths', () => {
     expect(cronPaths(Date.UTC(2026, 9, 29, 21, 30))).toEqual(['portfolio-snapshot', 'alerts-check']);
     expect(cronPaths(Date.UTC(2026, 9, 31, 21, 30))).toEqual(['portfolio-snapshot', 'alerts-check']);
   });
+  it('syncs brokers and banks hourly at :45', () => {
+    expect(cronPaths(Date.UTC(2026, 9, 31, 3, 45))).toEqual(['alerts-check', 'broker/refresh']);
+  });
   it('runs only the alert check on other ticks', () => {
     expect(cronPaths(Date.UTC(2026, 9, 29, 8, 15))).toEqual(['alerts-check']);
   });

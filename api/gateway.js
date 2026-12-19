@@ -96,6 +96,7 @@ const ROUTES = {
   'broker/wealthsimple-auth': lazy(() => import('../server/api/broker/wealthsimple-auth.js')),
   'broker/ws-signal':        lazy(() => import('../server/api/broker/ws-signal.js')),
   'broker/sync':             lazy(() => import('../server/api/broker/sync.js')),
+  'broker/refresh':          lazy(() => import('../server/api/broker/refresh.js')),
   'broker/disconnect':       lazy(() => import('../server/api/broker/disconnect.js')),
   'broker/autopilot':        lazy(() => import('../server/api/broker/autopilot.js')),
   crypto:               lazy(() => import('../server/api/crypto.js')),
