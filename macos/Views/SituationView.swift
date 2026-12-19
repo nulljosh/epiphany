@@ -575,7 +575,8 @@ struct SituationView: View {
             }
             .padding(.horizontal, 14)
         }
-        .padding(.bottom, 16)
+        // Clear of the Apple Maps logo and Legal link along the map's bottom edge.
+        .padding(.bottom, 40)
     }
 
     @ViewBuilder
@@ -705,7 +706,7 @@ struct SituationView: View {
                 .background(.ultraThinMaterial, in: Circle())
         }
         .padding(.trailing, 12)
-        .padding(.bottom, 52)
+        .padding(.bottom, 76)
     }
 
     private func searchVenues(_ category: VenueCategory) async {
