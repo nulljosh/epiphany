@@ -112,7 +112,7 @@ which run inside the page and are not filtered.
 inbound endpoints. Not for client use. The Stripe webhook takes
 `checkout.session.completed` and `customer.subscription.updated`/`deleted` and writes the
 `sub:<customerId>` record the Pro gate reads. `/cron`, `/earnings-digest` and
-`/portfolio-snapshot` are cron jobs (Bearer `CRON_SECRET`), not for clients. `/broker/ibkr-report` is the Mac IBKR runner's
+`/portfolio-snapshot` are cron jobs (Bearer `CRON_SECRET`), not for clients, as is `/broker/refresh`, the hourly brokerage and bank sync. `/broker/ibkr-report` is the Mac IBKR runner's
 line into the app: POST appends its fills to the owner's trade log, GET returns the
 Autopilot switch as its kill switch. Secret-gated, and closed until `IBKR_REPORT_USER_ID` is set.
 

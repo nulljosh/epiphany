@@ -49,6 +49,53 @@ export function oldestSync(accounts = []) {
 
 const STALE_MS = 3 * 60 * 60 * 1000;
 
+// Pulls a linked user's numbers from SnapTrade and saves the snapshot. Shared with the scheduled
+// sync in refresh.js.
+export async function pullSnapshot(adapter, kv, userId, { force = false } = {}) {
+  const since = new Date(Date.now() - 2 * 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const fx = await usdPerCad();
+  const [rawHoldings, rawBalance, snapAccounts, connections, activities] = await Promise.all([
+    adapter.getHoldings(), adapter.getBalance(), adapter.getAccounts({ usdPerCad: fx }), adapter.listConnections().catch(() => []),
+    adapter.getActivities({ startDate: since }).catch(() => []),
+  ]);
+  // Activities give what /positions doesn't: cost basis (for gain/loss on
+  // synced holdings) and dividend income.
+  const basis = SnapTradeAdapter.costBasisFromActivities(activities);
+  const { holdings: cadHoldings, balance, currency, usdPerCad: rate, fxMissing, netWorthCad } =
+    withCadTotals({ holdings: rawHoldings, balance: rawBalance }, fx);
+  const holdings = cadHoldings.map(h => ({ ...h, costBasis: basis[h.symbol] ?? null }));
+  const yearAgo = new Date(Date.now() - 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const dividends12m = activities
+    .filter(a => a.type === 'DIVIDEND' && String(a.date) >= yearAgo)
+    .reduce((sum, a) => sum + Math.abs(a.amount), 0);
+  const snapshot = {
+    holdings, balance, accounts: snapAccounts, currency, usdPerCad: rate, fxMissing, netWorthCad, connections,
+    activities: activities.slice(0, 50), dividends12m, syncedAt: new Date().toISOString(),
+    dataAsOf: oldestSync(snapAccounts), dailyOnly: connections.some(c => c.delayed),
+  };
+  // SnapTrade only re-reads a daily connection (Wealthsimple) about once a day, so balances sat a
+  // day or more behind. When the broker data is over STALE_MS old, ask for a refresh, at most once
+  // per STALE_MS per user; the next sync after it lands reads the new numbers.
+  const staleKey = `snaptrade:refreshed:${userId}`;
+  const dataAge = snapshot.dataAsOf ? Date.now() - Date.parse(snapshot.dataAsOf) : Infinity;
+  if (kv && (force || dataAge > STALE_MS) && !(await kv.get(staleKey))) {
+    const live = connections.filter(c => !c.disabled);
+    const queued = await Promise.all(live.map(c => adapter.refreshConnection(c.id).then(() => true, (e) => {
+      console.warn(`[BROKER/SYNC] refresh ${c.id} failed:`, e?.message || e);
+      return false;
+    })));
+    if (queued.some(Boolean)) {
+      snapshot.refreshQueuedAt = new Date().toISOString();
+      await kv.set(staleKey, 1, { ex: Math.round(STALE_MS / 1000) });
+    }
+  }
+  if (kv) await kv.set(`broker:snapshot:${userId}`, snapshot);
+
+  console.log(`[BROKER/SYNC] ${userId}: data as of ${snapshot.dataAsOf}, connections ${JSON.stringify(connections.map(c => ({ b: c.brokerName, off: c.disabled, daily: c.delayed })))}, refresh ${snapshot.refreshQueuedAt ? 'queued' : 'not queued'}`);
+  console.log(`[BROKER/SYNC] ${userId}: ${holdings.length} holdings, $${balance.totalCad.toFixed(2)} CAD cash${fxMissing ? ' (FX missing, flagged)' : ''}`);
+  return snapshot;
+}
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
@@ -127,47 +174,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, linked: accounts?.length > 0, linkUrl });
     }
 
-    const since = new Date(Date.now() - 2 * 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    const fx = await usdPerCad();
-    const [rawHoldings, rawBalance, snapAccounts, connections, activities] = await Promise.all([
-      adapter.getHoldings(), adapter.getBalance(), adapter.getAccounts({ usdPerCad: fx }), adapter.listConnections().catch(() => []),
-      adapter.getActivities({ startDate: since }).catch(() => []),
-    ]);
-    // Activities give what /positions doesn't: cost basis (for gain/loss on
-    // synced holdings) and dividend income.
-    const basis = SnapTradeAdapter.costBasisFromActivities(activities);
-    const { holdings: cadHoldings, balance, currency, usdPerCad: rate, fxMissing, netWorthCad } =
-      withCadTotals({ holdings: rawHoldings, balance: rawBalance }, fx);
-    const holdings = cadHoldings.map(h => ({ ...h, costBasis: basis[h.symbol] ?? null }));
-    const yearAgo = new Date(Date.now() - 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
-    const dividends12m = activities
-      .filter(a => a.type === 'DIVIDEND' && String(a.date) >= yearAgo)
-      .reduce((sum, a) => sum + Math.abs(a.amount), 0);
-    const snapshot = {
-      holdings, balance, accounts: snapAccounts, currency, usdPerCad: rate, fxMissing, netWorthCad, connections,
-      activities: activities.slice(0, 50), dividends12m, syncedAt: new Date().toISOString(),
-      dataAsOf: oldestSync(snapAccounts), dailyOnly: connections.some(c => c.delayed),
-    };
-    // SnapTrade only re-reads a daily connection (Wealthsimple) about once a day, so balances sat a
-    // day or more behind. When the broker data is over STALE_MS old, ask for a refresh, at most once
-    // per STALE_MS per user; the next sync after it lands reads the new numbers.
-    const staleKey = `snaptrade:refreshed:${session.userId}`;
-    const dataAge = snapshot.dataAsOf ? Date.now() - Date.parse(snapshot.dataAsOf) : Infinity;
-    if (kv && (force || dataAge > STALE_MS) && !(await kv.get(staleKey))) {
-      const live = connections.filter(c => !c.disabled);
-      const queued = await Promise.all(live.map(c => adapter.refreshConnection(c.id).then(() => true, (e) => {
-        console.warn(`[BROKER/SYNC] refresh ${c.id} failed:`, e?.message || e);
-        return false;
-      })));
-      if (queued.some(Boolean)) {
-        snapshot.refreshQueuedAt = new Date().toISOString();
-        await kv.set(staleKey, 1, { ex: Math.round(STALE_MS / 1000) });
-      }
-    }
-    if (kv) await kv.set(snapshotKey, snapshot);
-
-    console.log(`[BROKER/SYNC] ${session.userId}: data as of ${snapshot.dataAsOf}, connections ${JSON.stringify(connections.map(c => ({ b: c.brokerName, off: c.disabled, daily: c.delayed })))}, refresh ${snapshot.refreshQueuedAt ? 'queued' : 'not queued'}`);
-    console.log(`[BROKER/SYNC] ${session.userId}: ${holdings.length} holdings, $${balance.totalCad.toFixed(2)} CAD cash${fxMissing ? ' (FX missing, flagged)' : ''}`);
+    const snapshot = await pullSnapshot(adapter, kv, session.userId, { force });
     return res.status(200).json({ ok: true, linked: true, ...snapshot });
   } catch (err) {
     // Upstream detail stays in the logs; the clients (iOS/macOS/web) render
