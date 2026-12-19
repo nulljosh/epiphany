@@ -39,35 +39,6 @@ private let editableCategories = [
 
 // Kept in sync with the iOS map in ios/Views/PortfolioView.swift, this one had
 // drifted and was missing most buckets, so those wedges all rendered grey.
-private let categoryColors: [String: Color] = [
-    "housing": Palette.appleBlue,
-    "food": Palette.successGreen,
-    "transport": Palette.warningAmber,
-    "transit": Palette.warningAmber,
-    "utilities": Palette.slate,
-    "entertainment": Palette.dangerRed,
-    "health": Palette.paleBlue,
-    "shopping": Palette.pink,
-    "other": Palette.yellow,
-    "insurance": Palette.brown,
-    "subscriptions": Palette.sand,
-    "apps": Palette.sand,
-    "transfers": Palette.appleBlue.opacity(0.6),
-    "inter_account": Palette.appleBlue.opacity(0.6),
-    "etransfer_friends": Palette.appleBlue.opacity(0.4),
-    "atm_withdrawals": Palette.appleBlue.opacity(0.25),
-    "vape": Palette.warningAmber,
-    "alcohol": Palette.slate,
-    "liquor": Palette.slate,
-    "starbucks": Palette.brown,
-    "fitness": Palette.paleBlue,
-    "uncategorized": Color.gray.opacity(0.25),
-    "tech": Palette.appleBlue,
-    "groceries": Palette.successGreen.opacity(0.7),
-    "pharmacy": Palette.paleBlue.opacity(0.7),
-    "coffee": Palette.brown.opacity(0.7),
-]
-
 struct PortfolioView: View {
     @Environment(AppState.self) private var appState
     @State private var hasLoaded = false
@@ -76,6 +47,7 @@ struct PortfolioView: View {
     @State private var selectedSpendingX: CGFloat?
     @State private var activeScenarios: Set<IncomeScenario> = []
     @State private var expandedSpendingMonth: String?
+    @State private var showAllMonths = false
     @State private var isEditingDebt = false
     @State private var isEditingGoals = false
     @State private var editingDebtItems: [FinanceData.DebtItem] = []
@@ -134,9 +106,9 @@ struct PortfolioView: View {
 
     private var topSpendingDriverText: String? {
         guard let latest = spendingMonths.last,
-              let topCategory = latest.sortedCategories.first
+              let top = SpendGroup.rows(latest.categories).first
         else { return nil }
-        return "\(topCategory.key.capitalized) is the largest recent category"
+        return "\(top.group.rawValue) is the largest recent group"
     }
 
     private var resolvedPortfolio: Portfolio? {
@@ -616,6 +588,7 @@ struct PortfolioView: View {
                 emptyState("No spending data available")
             } else {
                 VStack(spacing: 16) {
+                    TopSpendingBar(months: months).padding(.horizontal)
                     MoneyGlance(recurring: appState.recurring, cashflow: appState.cashflow, insights: appState.insights,
                                         income: EpiphanyAPI.shared.lastIncome,
                                         cash: (appState.financeData?.accounts ?? []).reduce(0) { $0 + ($1.cash ?? ($1.type == "investment" ? 0 : $1.balance)) })
@@ -624,15 +597,11 @@ struct PortfolioView: View {
                     BillHistoryCard(recurring: appState.recurring)
                         .padding(.horizontal)
 
-                    ReviewQueueCard()
-                        .padding(.horizontal)
-
                     EarnedThisYearCard(statements: appState.statements)
                         .padding(.horizontal)
                     RecentActivityCard(statements: appState.statements, recurring: appState.recurring)
                         .padding(.horizontal)
 
-                    TopSpendingBar(months: months).padding(.horizontal)
                     SpendRaceCard(statements: appState.statements).padding(.horizontal)
                     YearToDateCard(months: months).padding(.horizontal)
 
@@ -643,10 +612,10 @@ struct PortfolioView: View {
                         .padding(.horizontal)
                         .padding(.top, 4)
 
-                    stackedCategoryChart(months: spendingMonths)
+                    spendingByMonthChart(months: Array(spendingMonths.suffix(6)))
                         .padding(.horizontal)
 
-                    ForEach(months) { month in
+                    ForEach(showAllMonths ? months : Array(months.prefix(6))) { month in
                         VStack(alignment: .leading, spacing: 8) {
                             Button {
                                 withAnimation(.easeInOut(duration: 0.2)) {
@@ -658,52 +627,48 @@ struct PortfolioView: View {
                                         .font(.caption2)
                                         .foregroundStyle(.secondary)
                                     Text(month.month)
-                                        .font(.headline)
+                                        .font(.subheadline.weight(.semibold))
                                     Spacer()
                                     Text(CurrencyFormatter.formatPrice(month.total))
                                         .font(.subheadline)
                                 }
+                                .contentShape(Rectangle())
                             }
                             .buttonStyle(.plain)
 
                             if expandedSpendingMonth == month.month {
-                                ForEach(month.sortedCategories, id: \.key) { category in
-                                    VStack(spacing: 4) {
-                                        HStack {
-                                            Text(category.key)
-                                                .font(.caption)
-                                                .foregroundStyle(.secondary)
-                                            Spacer()
-                                            Text("\(CurrencyFormatter.formatPrice(category.value)) (\(month.total > 0 ? Int(round(category.value / month.total * 100)) : 0)%)")
-                                                .font(.caption)
-                                        }
-                                        ProgressView(value: month.total > 0 ? min(category.value / month.total, 1) : 0)
-                                            .tint(categoryColors[category.key.lowercased()] ?? Color.gray)
-                                    }
+                                ForEach(SpendGroup.rows(month.categories)) { row in
+                                    spendingLine(row.group.rawValue, row.amount)
                                 }
-                            } else {
-                                ForEach(month.sortedCategories.prefix(3), id: \.key) { category in
-                                    HStack {
-                                        Text(category.key)
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                        Spacer()
-                                        Text(CurrencyFormatter.formatPrice(category.value))
-                                            .font(.caption)
-                                    }
-                                }
+                                let unsorted = SpendGroup.unsorted(month.categories)
+                                if unsorted > 0 { spendingLine("Not sorted yet", unsorted) }
                             }
                         }
                         .padding(.horizontal)
-                        .padding(.vertical, 10)
-
-                        if month.id != months.last?.id {
-                            Divider().padding(.horizontal)
-                        }
+                        .padding(.vertical, 4)
+                        Divider().padding(.horizontal)
                     }
+
+                    if months.count > 6 {
+                        Button(showAllMonths ? "Show six months" : "Show all \(months.count) months") { showAllMonths.toggle() }
+                            .buttonStyle(.link)
+                            .padding(.horizontal)
+                    }
+
+                    ReviewQueueCard()
+                        .padding(.horizontal)
                 }
             }
         }
+    }
+
+    private func spendingLine(_ name: String, _ amount: Double) -> some View {
+        HStack {
+            Text(name).foregroundStyle(.secondary)
+            Spacer()
+            Text(CurrencyFormatter.formatPrice(amount)).monospacedDigit()
+        }
+        .font(.caption)
     }
 
     private func recurringDetail(_ charge: RecurringCharge) -> String {
@@ -1410,9 +1375,9 @@ struct PortfolioView: View {
         }
     }
 
-    private func stackedCategoryChart(months: [FinanceData.SpendingMonth]) -> some View {
+    private func spendingByMonthChart(months: [FinanceData.SpendingMonth]) -> some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Category Breakdown")
+            Text("By Month")
                 .font(.headline)
 
             if months.isEmpty {
@@ -1422,19 +1387,15 @@ struct PortfolioView: View {
             } else {
                 Chart {
                     ForEach(months) { month in
-                        ForEach(month.sortedCategories, id: \.key) { category in
+                        ForEach(SpendGroup.rows(month.categories)) { row in
                             BarMark(
                                 x: .value("Month", month.month),
-                                y: .value("Amount", category.value)
+                                y: .value("Amount", row.amount)
                             )
-                            .foregroundStyle(by: .value("Category", category.key))
+                            .foregroundStyle(row.group.color)
                         }
                     }
                 }
-                .chartForegroundStyleScale(mapping: { (cat: String) in
-                    categoryColors[cat.lowercased()] ?? Color.gray
-                })
-                .chartLegend(position: .bottom, spacing: 8)
                 .frame(height: 200)
                 .chartPlotStyle { plot in
                     plot
@@ -1470,6 +1431,7 @@ struct PortfolioView: View {
                         }
                     }
                 }
+                SpendGroupLegend(months: months)
             }
         }
         .padding(Spacing.smPlus)

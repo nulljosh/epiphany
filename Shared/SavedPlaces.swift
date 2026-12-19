@@ -60,30 +60,48 @@ struct SavePlaceButton: View {
     }
 }
 
-/// Map chip listing saved places with how much is going on near each. Hidden until one is saved.
+/// The busiest cities, one jump away. Same list as BIG_CITIES in src/utils/cities.js.
+enum BigCity {
+    static let all = [
+        SavedPlace(name: "Tokyo", latitude: 35.6762, longitude: 139.6503),
+        SavedPlace(name: "New York", latitude: 40.7128, longitude: -74.0060),
+        SavedPlace(name: "Los Angeles", latitude: 34.0522, longitude: -118.2437),
+        SavedPlace(name: "London", latitude: 51.5074, longitude: -0.1278),
+        SavedPlace(name: "Paris", latitude: 48.8566, longitude: 2.3522),
+        SavedPlace(name: "Milan", latitude: 45.4642, longitude: 9.1900),
+        SavedPlace(name: "Hong Kong", latitude: 22.3193, longitude: 114.1694)
+    ]
+}
+
+/// Map chip to jump somewhere: your saved places with how much is going on near each, then the big cities.
 struct SavedPlacesMenu: View {
     let events: [CLLocationCoordinate2D]
     let onPick: (SavedPlace) -> Void
     private var store: SavedPlaces { .shared }
 
     var body: some View {
-        if !store.places.isEmpty {
-            Menu {
-                ForEach(store.places) { place in
-                    let n = SavedPlaces.nearbyCount(place, events: events)
-                    Button { onPick(place) } label: {
-                        Text("\(place.name) · \(n == 0 ? "quiet" : "\(n) nearby")")
+        Menu {
+            if !store.places.isEmpty {
+                Section("Saved") {
+                    ForEach(store.places) { place in
+                        let n = SavedPlaces.nearbyCount(place, events: events)
+                        Button { onPick(place) } label: {
+                            Text("\(place.name) · \(n == 0 ? "quiet" : "\(n) nearby")")
+                        }
                     }
                 }
-            } label: {
-                Label("Saved", systemImage: "bookmark.fill")
-                    .font(.caption.weight(.semibold))
-                    .padding(.horizontal, 10).padding(.vertical, 7)
-                    .foregroundStyle(.primary)
-                    .liquidGlass(in: Capsule(), interactive: false, fallback: .ultraThinMaterial)
             }
-            .fixedSize()
-            .accessibilityLabel("Saved places")
+            Section("Cities") {
+                ForEach(BigCity.all) { city in Button(city.name) { onPick(city) } }
+            }
+        } label: {
+            Label("Go to", systemImage: store.places.isEmpty ? "globe" : "bookmark.fill")
+                .font(.caption.weight(.semibold))
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .foregroundStyle(.primary)
+                .liquidGlass(in: Capsule(), interactive: false, fallback: .ultraThinMaterial)
         }
+        .fixedSize()
+        .accessibilityLabel("Go to a saved place or a city")
     }
 }

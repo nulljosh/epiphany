@@ -33,7 +33,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 
 ## Markets and stocks
 - [ ] Ticker bar: Wall Street tape look (dotted font).
-- [ ] Mac Markets: drop the portfolio section (it lives in Portfolio); Liquid Glass and a Mobbin pass on the Mac markets UI.
+- [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
 - [ ] Earnings results alert for stocks you follow (reuse the alerts email).
 - [ ] "N recent updates" on a stock page: news since you last opened it.
@@ -59,11 +59,10 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
 - [ ] Map overlay UI from the design kit, with the settings moved into Settings.
 - [ ] Mac map: a go-to-my-location button like iOS; search bar in the app font and bigger; filters at the top by search, not the bottom; event sheets close on a click outside, not only Escape; a better map sources panel.
-- [ ] Mac 6.3.3 QA (2026-11-25): filter chips sit on the Apple Maps logo and Legal link; the selected tab label is blue on blue, hard to read.
+- [ ] Mac 6.3.3 QA (2026-11-25): filter chips sit on the Apple Maps logo and Legal link.
 
 ## Apps and settings
 - [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price.
-- [ ] Mac Settings: Appearance at the bottom (iOS done 6.8.0); profile block spacing, it sits all to the right.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
 
 ## QA (2026-12-07)
@@ -71,15 +70,10 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Run the iOS and Mac apps. They were only built after the xcodegen 2.49 fix.
 
 ## Ingested 2026-11-29
-- [ ] Business news still shows only 2 sources
 - [ ] UI and icon inspiration (screenshots notes/attachments/2026-11-29/23373-*.png)
 
 ## Ingested 2026-12-07
-- [ ] Portfolio page is bloated, slim it down. It doesn't need to show every transaction, or uncategorized as such a big portion.
 - [ ] SnapTrade billing keeps failing, fix it permanently. The November bill is now paid, and it confirms manual refreshes are billed per call ($0.05 each, 15 in November). Details in the vault, `snaptrade.md`. Refreshes are already limited in code (2026-12-17); the next bill confirms the fix, so it stays open.
 
-## Ingested 2026-12-14
-- [ ] (Note "Epiphany") "Clean up portfolio ui. Way too messy. Needs to be auto organized. No misc category etc." "Ui is bloated and cramped". Goes with #327 and #328. What the screenshots show (~/Documents/Code/notes/attachments/2026-12-14/24197-1.png to 24197-4.png, iOS): an Uncategorized and an Other slice in Top Spending; raw names in the category donut (etransfer_friends, uncategorized, Transfer, Direct) and two greys that look the same; the Category Breakdown legend runs off the right edge; category chips wrap mid-word ("Etrans-fer-_Friends", "Star-bucks"); 187 transactions to review; Starbucks, vape and coffee are their own categories beside Food; Monthly Surplus reads "$-" instead of "-$".
-
 ## Ingested 2026-12-17
-- [ ] (Note "Epiphany") See how we can add RBC (Plaid). Known blocker under "Bank link, RBC" above.
+- [ ] (Note "Epiphany") See how we can add RBC (Plaid). Blocker: Plaid does not support RBC's phone approval check, and two tries failed (#320).

@@ -4,6 +4,7 @@ import SwiftUI
 /// (the server learns a rule); "Mark all reviewed" waves the rest through. Hidden when the queue is empty.
 struct ReviewQueueCard: View {
     @Environment(AppState.self) private var appState
+    @State private var isOpen = false
 
     static let categories = ["food", "groceries", "coffee", "pharmacy", "shopping", "tech", "apps", "transit", "gas",
                              "pets", "fitness", "entertainment", "auto", "services", "transfers", "alcohol", "cannabis",
@@ -12,45 +13,59 @@ struct ReviewQueueCard: View {
     var body: some View {
         let queue = appState.statements.flatMap { s in s.transactions.filter(\.needsReview).map { (s, $0) } }
         if !queue.isEmpty {
+            // One closed line until you open it: two hundred rows of homework is not what the page is for.
             VStack(alignment: .leading, spacing: 0) {
                 HStack {
-                    Text("\(queue.count) to review").font(.headline)
-                    Spacer()
-                    Button("Mark all reviewed") { update { try await EpiphanyAPI.shared.markStatementsReviewed() } }
-                        .buttonStyle(.borderless)
-                        .font(.subheadline)
-                }
-                .padding(.bottom, 8)
-                ForEach(queue.prefix(5), id: \.1.id) { statement, txn in
-                    Divider()
-                    HStack(spacing: 8) {
-                        Text(txn.description).font(.subheadline).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(CurrencyFormatter.formatPrice(abs(txn.amount)))
-                            .font(.subheadline.monospacedDigit())
-                            .foregroundStyle(.secondary)
-                        ForEach(Self.suggestions(for: txn, in: appState.statements.flatMap(\.transactions)), id: \.self) { category in
-                            Button(category.capitalized) {
-                                update { try await EpiphanyAPI.shared.editStatementTransaction(id: statement.id, transactionId: txn.id, category: category) }
-                            }
-                            .buttonStyle(.bordered)
-                            .controlSize(.small)
+                    Button { withAnimation(.easeInOut(duration: 0.2)) { isOpen.toggle() } } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: "chevron.right").font(.caption.weight(.semibold)).rotationEffect(.degrees(isOpen ? 90 : 0))
+                            Text("\(queue.count) to review").font(.headline)
                         }
-                        Menu("Category") {
-                            ForEach(Self.categories, id: \.self) { category in
-                                Button(category.capitalized) {
-                                    update { try await EpiphanyAPI.shared.editStatementTransaction(id: statement.id, transactionId: txn.id, category: category) }
-                                }
-                            }
-                        }
-                        .fixedSize()
+                        .frame(minHeight: 32)
+                        .contentShape(Rectangle())
                     }
-                    .padding(.vertical, 8)
+                    .buttonStyle(.plain)
+                    .accessibilityValue(isOpen ? "open" : "closed")
+                    Spacer()
+                    if isOpen {
+                        Button("Mark all reviewed") { update { try await EpiphanyAPI.shared.markStatementsReviewed() } }
+                            .buttonStyle(.borderless)
+                            .font(.subheadline)
+                    }
                 }
-                Text("A category you pick applies to that merchant in every statement.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 4)
+                if isOpen {
+                    ForEach(queue.prefix(5), id: \.1.id) { statement, txn in
+                        Divider()
+                        // The buttons get their own line: beside a long shop name they broke mid-word on an iPhone.
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack(spacing: 8) {
+                                Text(txn.description).font(.subheadline).lineLimit(1)
+                                Spacer(minLength: 8)
+                                Text(CurrencyFormatter.formatPrice(abs(txn.amount)))
+                                    .font(.subheadline.monospacedDigit())
+                                    .foregroundStyle(.secondary)
+                            }
+                            HStack(spacing: 8) {
+                                ForEach(Self.suggestions(for: txn, in: appState.statements.flatMap(\.transactions)), id: \.self) { category in
+                                    Button { pick(category, for: txn, in: statement) } label: { Text(SpendGroup.label(category)).lineLimit(1).fixedSize() }
+                                        .buttonStyle(.bordered)
+                                        .controlSize(.small)
+                                }
+                                Menu("Category") {
+                                    ForEach(Self.categories, id: \.self) { category in
+                                        Button(SpendGroup.label(category)) { pick(category, for: txn, in: statement) }
+                                    }
+                                }
+                                .fixedSize()
+                            }
+                        }
+                        .padding(.vertical, 8)
+                    }
+                    Text("A category you pick applies to that merchant in every statement.")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 4)
+                }
             }
             .padding(16)
             .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 12))
@@ -81,6 +96,10 @@ struct ReviewQueueCard: View {
         var out = Array(ranked(known.filter { !$0.0.isDisjoint(with: mine) }.map(\.1)).prefix(2))
         for c in ranked(known.map(\.1)) where out.count < 2 && !out.contains(c) { out.append(c) }
         return out
+    }
+
+    private func pick(_ category: String, for txn: Transaction, in statement: Statement) {
+        update { try await EpiphanyAPI.shared.editStatementTransaction(id: statement.id, transactionId: txn.id, category: category) }
     }
 
     private func update(_ call: @escaping () async throws -> [Statement]) {
