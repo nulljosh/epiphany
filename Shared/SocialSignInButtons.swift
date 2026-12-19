@@ -51,7 +51,8 @@ struct SocialSignInButtons: View {
         switch result {
         case .failure(let failure):
             if (failure as? ASAuthorizationError)?.code != .canceled {
-                error = failure.localizedDescription
+                // Apple's own text is only an error number, often because the device has no Apple Account. App Review rejected Kernel over it.
+                error = "Sign in with Apple isn't available on this device right now. Use email or another option instead."
             }
         case .success(let authorization):
             guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential,
