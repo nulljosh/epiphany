@@ -46,10 +46,12 @@ function parseBbox(query) {
   };
 }
 
-async function fetchBCRoadEvents(bbox, center) {
+const RESOLVED_WINDOW_MS = 24 * 3600 * 1000;
+
+async function fetchBCRoadEvents(bbox, center, filter = 'status=ACTIVE') {
   if (bbox.lamax < 48 || bbox.lamin > 60 || bbox.lomax < -139 || bbox.lomin > -114) return [];
   const bounds = `${bbox.lomin},${bbox.lamin},${bbox.lomax},${bbox.lamax}`;
-  const url = `https://api.open511.gov.bc.ca/events?status=ACTIVE&bbox=${bounds}&limit=500&format=json`;
+  const url = `https://api.open511.gov.bc.ca/events?${filter}&bbox=${bounds}&limit=500&format=json`;
   const response = await fetch(url, { signal: AbortSignal.timeout(6000) });
   if (!response.ok) throw new Error(`DriveBC HTTP ${response.status}`);
   const data = await response.json();
@@ -69,6 +71,7 @@ async function fetchBCRoadEvents(bbox, center) {
       type: event.event_type?.toLowerCase() || 'road event',
       description: event.description || event.headline,
       severity: event.severity?.toLowerCase() || 'unknown',
+      status: event.status === 'ARCHIVED' ? 'resolved' : 'active',
       lat: point[1], lon: point[0],
       position: { lat: point[1], lon: point[0] },
       source: 'DriveBC Open511',
@@ -95,6 +98,16 @@ export default async function handler(req, res) {
     incidents = await fetchBCRoadEvents(bbox, center);
   } catch (error) {
     console.warn('DriveBC road events unavailable:', error.message);
+  }
+
+  // Opt-in, so clients that can't label a resolved event never receive one.
+  if (req.query.resolved === '1') {
+    const since = `${new Date(Date.now() - RESOLVED_WINDOW_MS).toISOString().slice(0, 19)}Z`;
+    try {
+      incidents = incidents.concat(await fetchBCRoadEvents(bbox, center, `status=ARCHIVED&updated=${encodeURIComponent(`>${since}`)}`));
+    } catch (error) {
+      console.warn('DriveBC resolved events unavailable:', error.message);
+    }
   }
 
   res.setHeader('Cache-Control', 'public, s-maxage=120, stale-while-revalidate=240');

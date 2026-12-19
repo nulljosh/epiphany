@@ -656,7 +656,8 @@ final class EpiphanyAPI {
     }
 
     func fetchTraffic(lat: Double, lon: Double, lamin: Double? = nil, lomin: Double? = nil, lamax: Double? = nil, lomax: Double? = nil) async throws -> TrafficData {
-        let url = try makeURL("/api/traffic", query: Self.areaQuery(lat, lon, lamin, lomin, lamax, lomax))
+        let query = Self.areaQuery(lat, lon, lamin, lomin, lamax, lomax).merging(["resolved": "1"]) { $1 }
+        let url = try makeURL("/api/traffic", query: query)
         let request = URLRequest(url: url)
         let data = try await perform(request)
         return try decode(TrafficData.self, from: data)

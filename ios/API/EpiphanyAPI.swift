@@ -854,7 +854,7 @@ final class EpiphanyAPI: @unchecked Sendable, AuthAPI {
     }
 
     func fetchTraffic(lat: Double, lon: Double, lamin: Double? = nil, lomin: Double? = nil, lamax: Double? = nil, lomax: Double? = nil) async throws -> TrafficData {
-        var params: [String: String] = ["lat": String(lat), "lon": String(lon)]
+        var params: [String: String] = ["lat": String(lat), "lon": String(lon), "resolved": "1"]
         if let lamin, let lomin, let lamax, let lomax {
             params["lamin"] = String(lamin)
             params["lomin"] = String(lomin)
