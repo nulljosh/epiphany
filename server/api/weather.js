@@ -1,7 +1,8 @@
 import { applyCors } from './_cors.js';
 
-// Open-Meteo: free, no API key, global coverage
-const OPEN_METEO = 'https://api.open-meteo.com/v1/forecast';
+// MET Norway: free, no key, worldwide, CC BY 4.0, and paid apps are allowed (Open-Meteo's free service is not for
+// apps with subscriptions). They ask for an app name in User-Agent and at most four decimals.
+const MET = 'https://api.met.no/weatherapi/locationforecast/2.0/compact';
 const CACHE_TTL = 10 * 60 * 1000;
 const cache = new Map();
 
@@ -13,31 +14,44 @@ function buildMeta(status, extra = {}) {
   };
 }
 
-// WMO weather code -> description
-const WMO_CODES = {
-  0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Overcast',
-  45: 'Fog', 48: 'Rime fog',
-  51: 'Light drizzle', 53: 'Drizzle', 55: 'Heavy drizzle',
-  61: 'Light rain', 63: 'Rain', 65: 'Heavy rain',
-  66: 'Freezing rain', 67: 'Heavy freezing rain',
-  71: 'Light snow', 73: 'Snow', 75: 'Heavy snow', 77: 'Snow grains',
-  80: 'Light showers', 81: 'Showers', 82: 'Heavy showers',
-  85: 'Light snow showers', 86: 'Heavy snow showers',
-  95: 'Thunderstorm', 96: 'Thunderstorm + hail', 99: 'Severe thunderstorm',
-};
+/** Their picture names ("lightrainshowers_day") as our words, icon and WMO code. */
+export function readSymbol(symbol) {
+  const name = String(symbol || '').split('_')[0];
+  const weight = name.startsWith('heavy') ? 2 : name.startsWith('light') ? 0 : 1;
+  const pick = (words, icon, codes) => ({ description: words[weight], icon, code: codes[weight] });
+  if (name.includes('thunder')) return { description: 'Thunderstorm', icon: 'storm', code: 95 };
+  if (name.includes('sleet')) return pick(['Light sleet', 'Sleet', 'Heavy sleet'], 'snow', [68, 69, 69]);
+  if (name.includes('snow')) return pick(['Light snow', 'Snow', 'Heavy snow'], 'snow', [71, 73, 75]);
+  if (name.includes('rainshowers')) return pick(['Light showers', 'Showers', 'Heavy showers'], 'showers', [80, 81, 82]);
+  if (name.includes('rain')) return pick(['Light rain', 'Rain', 'Heavy rain'], 'rain', [61, 63, 65]);
+  return {
+    clearsky: { description: 'Clear', icon: 'sun', code: 0 },
+    fair: { description: 'Mostly clear', icon: 'partly', code: 1 },
+    partlycloudy: { description: 'Partly cloudy', icon: 'partly', code: 2 },
+    cloudy: { description: 'Overcast', icon: 'cloud', code: 3 },
+    fog: { description: 'Fog', icon: 'fog', code: 45 },
+  }[name] || { description: 'Unknown', icon: 'cloud', code: null };
+}
 
-// WMO code -> emoji-style icon key
-function weatherIcon(code) {
-  if (code === 0) return 'sun';
-  if (code <= 2) return 'partly';
-  if (code === 3) return 'cloud';
-  if (code <= 48) return 'fog';
-  if (code <= 55) return 'drizzle';
-  if (code <= 67) return 'rain';
-  if (code <= 77) return 'snow';
-  if (code <= 82) return 'showers';
-  if (code <= 86) return 'snow';
-  return 'storm';
+/** The weather right now at a point, or a thrown error. */
+export async function currentWeather(lat, lon) {
+  const res = await fetch(`${MET}?lat=${(+lat).toFixed(2)}&lon=${(+lon).toFixed(2)}`, {
+    headers: { 'User-Agent': 'Epiphany/6 epiphany.jaybulb.com' },
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) throw new Error(`MET Norway ${res.status}`);
+  const now = (await res.json()).properties?.timeseries?.[0]?.data;
+  const d = now?.instant?.details;
+  if (d?.air_temperature == null) throw new Error('MET Norway sent no weather');
+  return {
+    temp: Math.round(d.air_temperature),
+    feels_like: null,
+    wind: Math.round((d.wind_speed ?? 0) * 3.6), // m/s to km/h
+    wind_dir: d.wind_from_direction ?? null,
+    ...readSymbol((now.next_1_hours ?? now.next_6_hours)?.summary?.symbol_code),
+    humidity: d.relative_humidity == null ? null : Math.round(d.relative_humidity),
+    source: 'met-norway',
+  };
 }
 
 export default async function handler(req, res) {
@@ -60,29 +74,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const url = `${OPEN_METEO}?latitude=${lat}&longitude=${lon}&current_weather=true&hourly=relative_humidity_2m&forecast_days=1&timezone=auto`;
-    const response = await fetch(url, { signal: AbortSignal.timeout(8000) });
-    const json = await response.json();
-
-    if (!response.ok || !json.current_weather) {
-      throw new Error('Open-Meteo unavailable');
-    }
-
-    const cw = json.current_weather;
-    const humidity = json.hourly?.relative_humidity_2m?.[0] ?? null;
-
-    const data = {
-      temp: Math.round(cw.temperature),
-      feels_like: null,
-      wind: Math.round(cw.windspeed),
-      wind_dir: cw.winddirection,
-      description: WMO_CODES[cw.weathercode] || 'Unknown',
-      icon: weatherIcon(cw.weathercode),
-      code: cw.weathercode,
-      humidity,
-      source: 'open-meteo',
-      meta: buildMeta('live'),
-    };
+    const data = { ...(await currentWeather(lat, lon)), meta: buildMeta('live') };
 
     cache.set(key, { ts: Date.now(), data });
     res.setHeader('Cache-Control', 'public, max-age=600');
@@ -95,7 +87,7 @@ export default async function handler(req, res) {
       description: 'Weather unavailable',
       meta: buildMeta('degraded', {
         degraded: true,
-        warning: 'Open-Meteo weather data unavailable',
+        warning: 'Weather data unavailable',
       }),
     });
   }
