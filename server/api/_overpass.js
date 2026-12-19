@@ -8,6 +8,8 @@
 // ponytail: plain ordered failover, no health tracking — add that only if the
 // first mirror starts costing a visible delay on most requests.
 
+import { UA } from './_ua.js';
+
 const MIRRORS = (process.env.OVERPASS_MIRRORS ||
   [
     // Global-coverage instances only. overpass.osm.ch is deliberately absent:
@@ -46,7 +48,7 @@ export async function overpassQuery(query, timeoutMs = 12000) {
         headers: {
           'Content-Type': 'application/x-www-form-urlencoded',
           // Mirrors 403/406/521 requests with no UA -- looks like a bare bot/proxy hit.
-          'User-Agent': 'EpiphanyApp/1.0 (+https://epiphany.jaybulb.com; contact: trommatic@icloud.com)',
+          'User-Agent': UA,
         },
         body,
         signal: controller.signal,

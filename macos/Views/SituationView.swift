@@ -104,6 +104,7 @@ struct SituationView: View {
     @State private var hasLoaded = false
     @State private var selectedEvent: MapEventDetail?
     @State private var loadTask: Task<Void, Never>?
+    @State private var settleTask: Task<Void, Never>?
     @State private var lastLoadedRegion: MKCoordinateRegion?
 
     @AppStorage("situation.mapLayer") private var mapLayerRaw = MapLayerStyle.standard.rawValue
@@ -153,17 +154,14 @@ struct SituationView: View {
         // Live layers go stale; reload the visible area every 5 minutes while the map is open, as on iOS.
         .onReceive(Timer.publish(every: 300, on: .main, in: .common).autoconnect()) { _ in
             guard hasLoaded, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-            Task { await loadData(for: visibleRegion) }
+            reload(visibleRegion)
         }
         .onAppear {
             guard !hasLoaded else { return }
             hasLoaded = true
             restoreSnapshot()
             locationManager.requestLocation()
-            Task {
-                await Task.yield()
-                await loadData(for: visibleRegion)
-            }
+            reload(visibleRegion)
         }
         .onChange(of: locationManager.currentLocation) { _, location in
             guard let location else { return }
@@ -176,20 +174,21 @@ struct SituationView: View {
             )
             visibleRegion = region
             mapPosition = .region(region)
-            Task {
-                await loadData(for: region)
-            }
+            reload(region)
         }
         .onMapCameraChange(frequency: .onEnd) { context in
             let region = context.region
             visibleRegion = region
-            loadTask?.cancel()
-            loadTask = Task {
+            // Only the wait is cancelled here. Cancelling a running load on every nudge left the map
+            // empty: the area already counted as loaded, so nothing asked for it again.
+            settleTask?.cancel()
+            settleTask = Task {
                 try? await Task.sleep(for: .milliseconds(500))
                 guard !Task.isCancelled else { return }
+                if let category = selectedVenueCategory { Task { await searchVenues(category) } }
                 // A small pan at the same zoom keeps the loaded layers, as on iOS.
                 if let last = lastLoadedRegion, isSmallMove(from: last, to: region) { return }
-                await loadData(for: region)
+                reload(region)
             }
         }
         .sheet(item: $selectedEvent) { event in
@@ -197,28 +196,28 @@ struct SituationView: View {
                 .frame(minWidth: 400, minHeight: 300)
         }
         .onChange(of: appState.situationEarthquakesEnabled) { _, _ in
-            Task { await loadData(for: visibleRegion) }
+            reload(visibleRegion)
         }
         .onChange(of: appState.situationFlightsEnabled) { _, _ in
-            Task { await loadData(for: visibleRegion) }
+            reload(visibleRegion)
         }
         .onChange(of: appState.situationIncidentsEnabled) { _, _ in
-            Task { await loadData(for: visibleRegion) }
+            reload(visibleRegion)
         }
         .onChange(of: appState.situationWeatherEnabled) { _, _ in
-            Task { await loadData(for: visibleRegion) }
+            reload(visibleRegion)
         }
         .onChange(of: appState.situationCrimeEnabled) { _, _ in
-            Task { await loadData(for: visibleRegion) }
+            reload(visibleRegion)
         }
         .onChange(of: appState.situationLocalEventsEnabled) { _, _ in
-            Task { await loadData(for: visibleRegion) }
+            reload(visibleRegion)
         }
         .onChange(of: appState.situationTrafficEnabled) { _, _ in
-            Task { await loadData(for: visibleRegion) }
+            reload(visibleRegion)
         }
         .onChange(of: appState.situationWildfiresEnabled) { _, _ in
-            Task { await loadData(for: visibleRegion) }
+            reload(visibleRegion)
         }
     }
 
@@ -714,7 +713,7 @@ struct SituationView: View {
         request.region = visibleRegion
         request.pointOfInterestFilter = MKPointOfInterestFilter(including: [category.poiCategory])
         request.resultTypes = .pointOfInterest
-        if let response = try? await MKLocalSearch(request: request).start() {
+        if let response = try? await MKLocalSearch(request: request).start(), selectedVenueCategory == category {
             venueResults = response.mapItems
         }
     }
@@ -764,6 +763,12 @@ struct SituationView: View {
             && abs(new.center.longitude - old.center.longitude) < old.span.longitudeDelta * 0.25
     }
 
+    /// One load at a time: the newest area wins.
+    private func reload(_ region: MKCoordinateRegion) {
+        loadTask?.cancel()
+        loadTask = Task { await loadData(for: region) }
+    }
+
     private func loadData(for region: MKCoordinateRegion) async {
         error = nil
         flightStatusMessage = nil
@@ -800,6 +805,7 @@ struct SituationView: View {
         let trafficResult = await trafficLoad
         let wildfireResult = await wildfireLoad
         let aqiResult = await aqiLoad
+        guard !Task.isCancelled else { return } // a newer area is loading; these are its leftovers
 
         if earthquakeResult.error == nil || !earthquakeResult.value.isEmpty {
             earthquakes = earthquakeResult.value
