@@ -6,7 +6,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Needs Joshua (an account, a key or a decision)
 - [ ] **Web Pro checkout and Google sign-in follow-ups** (2026-11-30): web checkout, Google sign-in and a first real subscription were verified end to end. Open: device QA of Google sign-in on iPhone and Mac (the native=1 route); the pricing copy now says the trial and renewal terms (8d03c0d); stale Stripe webhooks for the hikko, intake and bookrank hosts should be removed; Joshua to decide whether Stripe payouts switch from manual to automatic.
 - [ ] **Native Pro purchase** (2026-11-30): the App Store Pro subscriptions are MISSING_METADATA (only the review screenshot is missing), and the iPhone and Mac apps have no StoreKit purchase code. US users get a link to web checkout. Add StoreKit purchase for Pro on iOS and macOS, and review screenshots for both subscriptions. Mac 6.11.0 is IN_REVIEW; no native build was submitted for 6.11.1 because native code did not change.
-- [ ] **Stripe payouts**: Joshua to decide whether payouts move from manual to automatic.
 - [ ] **Free app + Stripe Pro in app** (Joshua, 2026-11-25): Apple allows a Stripe link-out only on the US storefront; elsewhere Pro needs a StoreKit subscription (no subscription group exists in ASC yet). 6.11.0 adds a Get Pro link to Stripe on the US storefront (iPhone and Mac Settings, lands on /?pro=1). Next: ship 6.11 when the week gate opens (2026-11-29), and once it is approved set the price to $0 and EPIPHANY_FREE_SINCE. Other storefronts show no purchase button until a StoreKit subscription exists.
 - [ ] **Trading:** IBKR Canada login lost (application started 2026-09-06, approval never recorded). The 2FA SMS codes go to a phone Joshua no longer has, and he will not call support. Path: open IBKR's free trial paper account, log into IB Gateway (`~/Applications/IB Gateway 10.50`), then start the Mac runner `scripts/ibkr-live.py`, which now reports to epiphany.jaybulb.com. Then write `server/api/broker/ibkr.js` like `alpaca.js` and swap it into `morning-run.js:runLive()`. Alpaca rejects Canadians; SnapTrade and Wealthsimple stay read only.
 - [ ] **Live autopilot caps:** live mode caps a trade at $50 but SSO is about $70 and BIL about $91, so Trend 2x buys nothing. Size by `allocation` % of balance, then rerun `impact-test` (local CRON_SECRET is stale).
@@ -18,7 +17,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Sign in on iOS** with Google or Facebook: the server is done, the client needs the provider apps configured.
 - [ ] **Predictions** (Polymarket, Kalshi, Wealthsimple Predict): integrate or build?
 - [ ] **Terms wording:** `public/terms.md`, `public/tos.html` and `public/privacy.html` say read-only with no real trades, but the code asks brokers for trade access and autopilot has a live mode. Joshua decides the wording; then make it match the code.
-- [ ] **Bank link, RBC:** the Plaid bank link is live for the owner, but RBC is not linked. Plaid does not support RBC's phone approval check, and two tries failed. Find another route or leave it.
 - [ ] **Landing light mode** conflicts with the "web is dark only" rule: retire the rule or drop the item.
 - [ ] **Stale App Store links** (P1): every link in code points at id6779522175. Which page has an old one?
 - [ ] **Promo video** like the Joshua Tree one, for the README and landing: which video is the model?
@@ -29,7 +27,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Sync statements from Wealthsimple instead of uploading PDFs.
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] Verify an iOS statement upload with a real PDF.
-- [ ] "N to review" transaction queue (Copilot, Monarch; #179).
 - [ ] Spending flow (Sankey) from income to categories.
 - [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots.
 - [ ] Gain chart toggles (value, invested, cost basis): needs a value history.
@@ -58,7 +55,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Map
 - [ ] Incidents like a local gas line fire: find a feed that carries them.
 - [ ] Incident status on pins (active or resolved): needs a status field in the feeds.
-- [ ] Filter bar by incident type and time; saved places with incident counts.
 - [ ] Plane animation is choppy; make it smooth.
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
 - [ ] Map overlay UI from the design kit, with the settings moved into Settings.
@@ -76,7 +72,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 
 ## Ingested 2026-11-29
 - [ ] Business news still shows only 2 sources
-- [ ] Stand up a server with auto-trade (IBKR suite)
 - [ ] UI and icon inspiration (screenshots notes/attachments/2026-11-29/23373-*.png)
 
 ## Ingested 2026-12-07
@@ -88,4 +83,3 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 
 ## Ingested 2026-12-17
 - [ ] (Note "Epiphany") See how we can add RBC (Plaid). Known blocker under "Bank link, RBC" above.
-- [ ] (Note "Epiphany") Set up IBKR and connect it. Try testing a trade, then set it up for a day. Known blocker under "Trading" above.
