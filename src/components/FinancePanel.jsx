@@ -2,7 +2,7 @@ import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import { Card } from './ui';
 import { usePortfolio } from '../hooks/usePortfolio';
 import { useVisibilityPolling } from '../hooks/useVisibilityPolling';
-import { formatCurrency, compactCurrency, capitalize, CAT_COLORS, brokerAgeLine } from '../utils/formatting';
+import { formatCurrency, compactCurrency, capitalize, brokerAgeLine } from '../utils/formatting';
 import { quoteCurrency, toCad } from '../utils/currency';
 import { normalizeSpendingMonths, UPCOMING_PAYMENTS } from '../utils/financeData';
 import { fileToBase64 } from '../utils/helpers';
@@ -13,7 +13,8 @@ import EpiphanyFinance from './EpiphanyFinance';
 import ReviewQueue from './ReviewQueue';
 import { vsMarket, holdingFilters, filterHoldings, yearlyDividends, unrealizedGain, dividendCalendar, earningsDates, earningsIcs, todayGain, groupAccounts, holdingsByCountry, concentration } from '../utils/allocation';
 import { holdingsBySector } from '../utils/sectors';
-import { topSpending, SPEND_COLORS, yearToDate, recentActivity, earnedThisYear, sinceLastVisit, billsByMonth, spendRace, recurringKey, biggestExpense, lastSevenDays, monthlyPay } from '../utils/moneyGlance';
+import { yearToDate, recentActivity, earnedThisYear, sinceLastVisit, billsByMonth, spendRace, recurringKey, biggestExpense, lastSevenDays, monthlyPay } from '../utils/moneyGlance';
+import { groupSpending, spendGroup, SPEND_GROUPS, GROUP_COLORS } from '../utils/spendGroups';
 // The Trade tab shows Autopilot only (paper by default, live capped). The manual recommend-and-review flow in
 // TradeWorkflow stays off: it adds USD trade values to CAD cash and needs the same currency conversion first.
 import { AutopilotCard } from './TradeWorkflow';
@@ -161,13 +162,8 @@ function GoalRing({ value, max, t }) {
 function StackedBarChart({ spending, t }) {
   if (!spending || spending.length === 0) return null;
 
-  const allCategories = new Set();
-  for (const entry of spending) {
-    for (const cat of Object.keys(entry.categories || {})) {
-      allCategories.add(cat);
-    }
-  }
-  const categories = [...allCategories].sort();
+  const grouped = spending.map((entry) => Object.fromEntries(groupSpending(entry.categories).rows.map((row) => [row.name, row.amount])));
+  const categories = SPEND_GROUPS.map((g) => g.key).filter((key) => grouped.some((g) => g[key] > 0));
   const maxTotal = Math.max(1, ...spending.map((e) => e.total));
 
   return (
@@ -181,7 +177,7 @@ function StackedBarChart({ spending, t }) {
             </div>
             <div style={{ display: 'flex', height: 18, borderRadius: 4, overflow: 'hidden', background: t.glass }}>
               {categories.map((cat) => {
-                const amount = entry.categories?.[cat] || 0;
+                const amount = grouped[entryIndex][cat] || 0;
                 if (amount <= 0) return null;
                 const pct = (amount / maxTotal) * 100;
                 return (
@@ -190,7 +186,7 @@ function StackedBarChart({ spending, t }) {
                     title={`${cat}: ${compactCurrency(amount)}`}
                     style={{
                       width: `${pct}%`,
-                      background: CAT_COLORS[cat] || '#888',
+                      background: GROUP_COLORS[cat],
                       transition: 'width 0.3s ease',
                       minWidth: pct > 0 ? 2 : 0,
                     }}
@@ -204,8 +200,8 @@ function StackedBarChart({ spending, t }) {
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
         {categories.map((cat) => (
           <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10 }}>
-            <div style={{ width: 8, height: 8, borderRadius: 2, background: CAT_COLORS[cat] || '#888' }} />
-            <span style={{ color: t.textSecondary }}>{capitalize(cat)}</span>
+            <div style={{ width: 8, height: 8, borderRadius: 2, background: GROUP_COLORS[cat] }} />
+            <span style={{ color: t.textSecondary }}>{cat}</span>
           </div>
         ))}
       </div>
@@ -238,7 +234,7 @@ function ShareBars({ title, rows, dark, t, labelStyle }) {
 function TopSpendingCard({ months, dark, t, labelStyle }) {
   const [i, setI] = useState(0);
   const month = months[Math.min(i, months.length - 1)];
-  const rows = topSpending(month.categories);
+  const { rows, unsorted } = groupSpending(month.categories);
   const arrow = (label, disabled, onClick, glyph) => (
     <button type="button" aria-label={label} disabled={disabled} onClick={onClick}
       style={{ background: 'none', border: 'none', color: disabled ? t.textTertiary : t.text, fontSize: 18, cursor: disabled ? 'default' : 'pointer', padding: '0 6px' }}>{glyph}</button>
@@ -252,23 +248,68 @@ function TopSpendingCard({ months, dark, t, labelStyle }) {
           {arrow('Newer month', i === 0, () => setI(i - 1), '›')}
         </div>
       </div>
-      {rows.length === 0 ? <div style={{ fontSize: 13, color: t.textTertiary, marginTop: 12 }}>No spending this month</div> : (
+      {rows.length === 0 ? <div style={{ fontSize: 13, color: t.textTertiary, marginTop: 12 }}>{unsorted > 0 ? 'Nothing sorted this month' : 'No spending this month'}</div> : (
         <>
           <div style={{ display: 'flex', height: 14, borderRadius: 7, overflow: 'hidden', gap: 2, marginTop: 12 }}>
-            {rows.map((r, k) => (
-              <div key={r.name} title={`${capitalize(r.name.replace(/_/g, ' '))} ${formatCurrency(r.amount)}`} style={{ width: `${r.share * 100}%`, background: SPEND_COLORS[k] }} />
+            {rows.map((r) => (
+              <div key={r.name} title={`${r.name} ${formatCurrency(r.amount)}`} style={{ width: `${r.share * 100}%`, background: r.color }} />
             ))}
           </div>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '8px 16px', marginTop: 12 }}>
-            {rows.map((r, k) => (
+            {rows.map((r) => (
               <div key={r.name} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12 }}>
-                <span style={{ width: 8, height: 8, borderRadius: 2, background: SPEND_COLORS[k], flexShrink: 0 }} />
-                <span style={{ color: t.text }}>{capitalize(r.name.replace(/_/g, ' '))}</span>
+                <span style={{ width: 8, height: 8, borderRadius: 2, background: r.color, flexShrink: 0 }} />
+                <span style={{ color: t.text }}>{r.name}</span>
                 <span style={{ marginLeft: 'auto', color: t.textSecondary, fontVariantNumeric: 'tabular-nums' }}>{Math.round(r.share * 100)}%</span>
               </div>
             ))}
           </div>
         </>
+      )}
+      {unsorted > 0 && <div style={{ fontSize: 12, color: t.textTertiary, marginTop: 12 }}>{formatCurrency(unsorted)} not sorted yet, left out of the shares above</div>}
+    </Card>
+  );
+}
+
+// Six months of spending by group, newest first. One month opens at a time; older months wait behind a button.
+function SpendingMonthsCard({ months, dark, t, labelStyle }) {
+  const [all, setAll] = useState(false);
+  const [open, setOpen] = useState(null);
+  if (!months.length) return null;
+  const shown = all ? months : months.slice(0, 6);
+  return (
+    <Card dark={dark} t={t} style={{ marginBottom: 16, padding: 20 }}>
+      <div style={labelStyle}>By Month</div>
+      <StackedBarChart spending={[...shown].reverse()} t={t} />
+      <div style={{ marginTop: 12 }}>
+        {shown.map((entry) => {
+          const { rows, unsorted } = groupSpending(entry.categories);
+          const isOpen = open === entry.month;
+          return (
+            <div key={entry.month} style={{ borderTop: `1px solid ${t.border}` }}>
+              <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : entry.month)}
+                style={{ display: 'flex', justifyContent: 'space-between', width: '100%', minHeight: 44, alignItems: 'center', background: 'none', border: 'none', padding: 0, color: t.text, font: 'inherit', fontSize: 14, fontWeight: 600, cursor: 'pointer' }}>
+                <span>{entry.month}</span>
+                <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(entry.total)}</span>
+              </button>
+              {isOpen && (
+                <div style={{ paddingBottom: 12 }}>
+                  {[...rows, ...(unsorted > 0 ? [{ name: 'Not sorted yet', amount: unsorted }] : [])].map((row) => (
+                    <div key={row.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: t.textSecondary, padding: '3px 0' }}>
+                      <span>{row.name}</span>
+                      <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(row.amount)}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      {months.length > 6 && (
+        <button type="button" onClick={() => setAll(!all)} style={{ background: 'none', border: 'none', color: '#0071e3', fontSize: 13, minHeight: 44, padding: 0, cursor: 'pointer' }}>
+          {all ? 'Show six months' : `Show all ${months.length} months`}
+        </button>
       )}
     </Card>
   );
@@ -669,7 +710,6 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
   const [isEditingPortfolio, setIsEditingPortfolio] = useState(false);
   const [portfolioDraft, setPortfolioDraft] = useState(null);
   const [activeScenarios, setActiveScenarios] = useState([]);
-  const [selectedSpendingMonth, setSelectedSpendingMonth] = useState(null);
   const fileInputRef = useRef(null);
   const statementInputRef = useRef(null);
 
@@ -1656,8 +1696,8 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
 
         {tab === 'spending' && (
           <>
+            {spendingRecentFirst.length > 0 && <TopSpendingCard months={spendingRecentFirst} dark={dark} t={t} labelStyle={labelStyle} />}
             <MoneyGlance recurring={recurring} cashflow={cashflow} insights={insights} income={income} cash={cashValue} dark={dark} t={t} />
-            <ReviewQueue statements={statementFiles} onChanged={refreshStatements} t={t} />
             {(() => {
               const e = earnedThisYear(statementFiles);
               if (e.dividends <= 0 && e.interest <= 0) return null;
@@ -1722,7 +1762,7 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
                         </div>
                         <div style={{ fontSize: 11, color: t.textTertiary }}>
                           {new Date(`${txn.date}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
-                          {txn.category && txn.category !== 'uncategorized' ? ` · ${capitalize(txn.category.replace(/_/g, ' '))}` : ''}
+                          {spendGroup(txn.category) ? ` · ${spendGroup(txn.category)}` : ''}
                         </div>
                       </div>
                       <div style={{ fontWeight: 600, fontSize: 14, fontVariantNumeric: 'tabular-nums', color: txn.amount >= 0 ? t.green : t.text, flexShrink: 0, marginLeft: 12 }}>
@@ -1761,10 +1801,11 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
                     <li>See your spending, recurring charges and budget vs actual.</li>
                   </ol>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-                    <div style={{ fontSize: 12, color: t.green }}>
-                      Saved {statementFiles.length} statement{statementFiles.length === 1 ? '' : 's'} to this account.
-                    </div>
+                  <details>
+                    <summary style={{ fontSize: 13, color: t.textSecondary, cursor: 'pointer' }}>
+                      {statementFiles.length} saved statement{statementFiles.length === 1 ? '' : 's'}
+                    </summary>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
                     {statementFilesRecentFirst.map((statement) => (
                       <div key={statement.filename} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: t.glass, border: `1px solid ${t.border}` }}>
                         <div>
@@ -1773,10 +1814,10 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
                             {statement.filename} · {formatCurrency(statement.spendingMonth.total, 'CAD')}
                           </div>
                         </div>
-                        <div style={{ fontSize: 11, color: t.textTertiary }}>In account</div>
                       </div>
                     ))}
-                  </div>
+                    </div>
+                  </details>
                 )}
             </Card>
 
@@ -1821,7 +1862,6 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
               <SpendingChart spending={spendingChronological} t={t} totalIncome={totalIncome} totalExpenses={totalExpenses} activeScenarios={activeScenarios} />
             </Card>
 
-            {spendingRecentFirst.length > 0 && <TopSpendingCard months={spendingRecentFirst} dark={dark} t={t} labelStyle={labelStyle} />}
             {(() => {
               const race = spendRace(statementFiles);
               if (!race) return null;
@@ -1854,11 +1894,11 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
                 <Card dark={dark} t={t} style={{ marginBottom: 16, padding: 20 }}>
                   <div style={labelStyle}>So Far This Year</div>
                   <div style={{ fontSize: 15, fontWeight: 600, marginBottom: 8 }}>
-                    {formatCurrency(ytd.rows[0].amount)} on {capitalize(ytd.rows[0].name.replace(/_/g, ' '))} across {ytd.months} {ytd.months === 1 ? 'statement' : 'statements'}
+                    {formatCurrency(ytd.rows[0].amount)} on {ytd.rows[0].name} across {ytd.months} {ytd.months === 1 ? 'statement' : 'statements'}
                   </div>
                   {ytd.rows.slice(1).map((r) => (
                     <div key={r.name} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 13, color: t.textSecondary, padding: '2px 0' }}>
-                      <span>{capitalize(r.name.replace(/_/g, ' '))}</span>
+                      <span>{r.name}</span>
                       <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(r.amount)}</span>
                     </div>
                   ))}
@@ -1866,50 +1906,8 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
               );
             })()}
 
-            <Card dark={dark} t={t} style={{ marginBottom: 16, padding: 20 }}>
-              <div style={labelStyle}>Category Breakdown</div>
-              <StackedBarChart spending={spendingChronological} t={t} />
-            </Card>
-
-            <Card dark={dark} t={t} style={{ marginBottom: 16 }}>
-              <div style={sectionStyle}>
-                <div style={labelStyle}>Monthly Breakdown</div>
-                {spendingRecentFirst.map((entry, index) => {
-                  const isExpanded = selectedSpendingMonth === entry.month;
-                  const sortedCats = Object.entries(entry.categories).sort((a, b) => b[1] - a[1]);
-                  return (
-                    <div key={`${entry.month}-${index}`} style={{ marginBottom: 16 }}>
-                      <div
-                        onClick={() => setSelectedSpendingMonth(isExpanded ? null : entry.month)}
-                        style={{ display: 'flex', justifyContent: 'space-between', fontWeight: 600, marginBottom: 6, cursor: 'pointer', userSelect: 'none' }}
-                      >
-                        <span>{isExpanded ? '- ' : '+ '}{entry.month}</span>
-                        <span style={{ fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(entry.total)}</span>
-                      </div>
-                      {isExpanded && sortedCats.map(([category, amount]) => (
-                        <div key={category} style={{ marginBottom: 6 }}>
-                          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: t.textSecondary, marginBottom: 2 }}>
-                            <span>{capitalize(category)}</span>
-                            <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-                              {formatCurrency(amount)} ({entry.total > 0 ? Math.round(amount / entry.total * 100) : 0}%)
-                            </span>
-                          </div>
-                          <ProgressBar value={amount} max={entry.total} color={CAT_COLORS[category] || '#888'} t={t} />
-                        </div>
-                      ))}
-                      {!isExpanded && sortedCats.slice(0, 3).map(([category, amount]) => (
-                        <div key={category} style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: t.textSecondary, padding: '2px 0' }}>
-                          <span>{capitalize(category)}</span>
-                          <span style={{ fontVariantNumeric: 'tabular-nums' }}>
-                            {formatCurrency(amount)} ({entry.total > 0 ? Math.round(amount / entry.total * 100) : 0}%)
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
+            <SpendingMonthsCard months={spendingRecentFirst} dark={dark} t={t} labelStyle={labelStyle} />
+            <ReviewQueue statements={statementFiles} onChanged={refreshStatements} t={t} />
           </>
         )}
 

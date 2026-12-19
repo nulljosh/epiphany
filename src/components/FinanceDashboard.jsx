@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Card } from './ui';
+import { groupSpending, SPEND_GROUPS, GROUP_COLORS } from '../utils/spendGroups';
 import { formatCurrency, compactCurrency, capitalize, CAT_COLORS, SYSTEM_FONT } from '../utils/formatting';
 import {
   BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer,
@@ -426,10 +427,11 @@ export default function FinanceDashboard({ dark, t, spending, totalIncome, debt:
 
       {/* Existing: Monthly Spending by Category (if spending data exists) */}
       {spending && spending.length > 0 && (() => {
-        const allCategories = [...new Set(spending.flatMap(e => Object.keys(e.categories || {})))].sort();
-        const chartData = spending.map((entry) => {
+        const grouped = spending.map((e) => Object.fromEntries(groupSpending(e.categories).rows.map((g) => [g.name, g.amount])));
+        const allCategories = SPEND_GROUPS.map((g) => g.key).filter((key) => grouped.some((g) => g[key] > 0));
+        const chartData = spending.map((entry, i) => {
           const row = { month: entry.month, total: entry.total };
-          for (const cat of allCategories) row[cat] = entry.categories?.[cat] || 0;
+          for (const cat of allCategories) row[cat] = grouped[i][cat] || 0;
           return row;
         });
         return (
@@ -441,15 +443,15 @@ export default function FinanceDashboard({ dark, t, spending, totalIncome, debt:
                 <YAxis tick={axisTickStyle(t)} axisLine={false} tickLine={false} tickFormatter={yTickFormatter} />
                 <Tooltip content={<CustomTooltip t={t} />} />
                 {allCategories.map((cat) => (
-                  <Bar key={cat} dataKey={cat} stackId="spend" fill={CAT_COLORS[cat] || '#888'} radius={0} name={capitalize(cat)} />
+                  <Bar key={cat} dataKey={cat} stackId="spend" fill={GROUP_COLORS[cat]} radius={0} name={cat} />
                 ))}
               </BarChart>
             </ResponsiveContainer>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 8 }}>
               {allCategories.map((cat) => (
                 <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10 }}>
-                  <div style={{ width: 8, height: 8, borderRadius: 2, background: CAT_COLORS[cat] || '#888' }} />
-                  <span style={{ color: t.textSecondary }}>{capitalize(cat)}</span>
+                  <div style={{ width: 8, height: 8, borderRadius: 2, background: GROUP_COLORS[cat] }} />
+                  <span style={{ color: t.textSecondary }}>{cat}</span>
                 </div>
               ))}
             </div>
@@ -465,9 +467,7 @@ export default function FinanceDashboard({ dark, t, spending, totalIncome, debt:
             totalsByCat[cat] = (totalsByCat[cat] || 0) + (amt || 0);
           }
         }
-        const totalsPieData = Object.entries(totalsByCat)
-          .filter(([, v]) => v > 0)
-          .map(([name, value]) => ({ name: capitalize(name), key: name, value: Math.round(value) }));
+        const totalsPieData = groupSpending(totalsByCat).rows.map((g) => ({ name: g.name, key: g.name, value: Math.round(g.amount), color: g.color }));
 
         const discretionaryCats = ['vape', 'starbucks', 'liquor', 'weed', 'cannabis'];
         const trendData = spending.map(m => {
@@ -509,8 +509,8 @@ export default function FinanceDashboard({ dark, t, spending, totalIncome, debt:
               <ResponsiveContainer width="100%" height={260}>
                 <PieChart>
                   <Pie data={totalsPieData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={55} outerRadius={95} paddingAngle={2} stroke="none">
-                    {totalsPieData.map((d, i) => (
-                      <Cell key={d.key} fill={CAT_COLORS[d.key] || DONUT_COLORS[i % DONUT_COLORS.length]} />
+                    {totalsPieData.map((d) => (
+                      <Cell key={d.key} fill={d.color} />
                     ))}
                   </Pie>
                   <Tooltip content={<CustomTooltip t={t} />} />

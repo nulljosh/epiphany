@@ -1,3 +1,5 @@
+import { groupSpending } from './spendGroups';
+
 // Cash for the next `days` days: today's cash, minus each bill on its day, plus each payday.
 // Statements lag, so a nextDate in the past rolls forward by its cadence until it lands on or after today.
 // Mirrors CashProjection in Shared/CashProjection.swift.
@@ -69,18 +71,6 @@ export function leftThisMonth(cashflow = [], now = new Date()) {
   return { title, left: m.in - m.out, in: m.in, out: m.out };
 }
 
-// One month's spending as its top `n` categories plus Other, with shares, biggest first. Mirrors MoneyGlance.topSpending.
-export const SPEND_COLORS = ['#0071e3', '#30D158', '#FF9F0A', '#FF453A', '#8E8E93'];
-export function topSpending(categories = {}, n = 4) {
-  const rows = Object.entries(categories).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
-  const total = rows.reduce((s, [, v]) => s + v, 0);
-  if (!total) return [];
-  const top = rows.slice(0, n).map(([name, amount]) => ({ name, amount }));
-  const rest = rows.slice(n).reduce((s, [, v]) => s + v, 0);
-  if (rest > 0) top.push({ name: 'other', amount: rest });
-  return top.map((r) => ({ ...r, share: r.amount / total }));
-}
-
 // Bill history grid: the last `n` statement months and, per bill, whether it was paid in each.
 // The months end at the newest month any bill was paid, since statements lag the clock. Mirrors BillHistory.grid.
 export function billHistory(recurring = [], n = 6) {
@@ -110,7 +100,7 @@ export function restOfMonth(bills = [], income = [], today = new Date()) {
 // "+$954", "-$1.2K": short enough to sit under a bar. Mirrors MoneyGlance.compactSigned.
 export const compactSigned = (n) => `${n < 0 ? '-' : '+'}${Math.abs(n) >= 1000 ? `$${(Math.abs(n) / 1000).toFixed(1)}K` : `$${Math.round(Math.abs(n))}`}`;
 
-// This year's spending per category across statement months, biggest first, leaving out uncategorized.
+// This year's spending per group across statement months, biggest first, leaving out what is not sorted yet.
 // Mirrors TopSpending.yearToDate.
 export function yearToDate(months = [], year = new Date().getFullYear(), n = 3) {
   const sums = {};
@@ -118,9 +108,7 @@ export function yearToDate(months = [], year = new Date().getFullYear(), n = 3) 
   for (const m of months) {
     if (!String(m.sortKey || '').startsWith(`${year}-`)) continue;
     count++;
-    for (const [name, v] of Object.entries(m.categories || {})) {
-      if (v > 0 && name !== 'uncategorized') sums[name] = (sums[name] || 0) + v;
-    }
+    for (const r of groupSpending(m.categories).rows) sums[r.name] = (sums[r.name] || 0) + r.amount;
   }
   const rows = Object.entries(sums).sort((a, b) => b[1] - a[1]).slice(0, n).map(([name, amount]) => ({ name, amount }));
   return { months: count, rows };
