@@ -87,11 +87,12 @@ const styles = {
   },
 };
 
-const KINDS = [['price', 'Price'], ['move', 'Moves %'], ['high52', '52W high'], ['low52', '52W low'], ['earnings', 'Earnings'], ['digest', 'Weekly']];
+const KINDS = [['price', 'Price'], ['move', 'Moves %'], ['high52', '52W high'], ['low52', '52W low'], ['earnings', 'Earnings'], ['results', 'Results'], ['digest', 'Weekly']];
 
 function describeAlert(a) {
   const target = `$${Number(a.targetPrice ?? a.target_price).toFixed(2)}`;
   if (a.kind === 'earnings') return 'earnings day';
+  if (a.kind === 'results') return 'earnings results';
   if (a.kind === 'move') return `moves ${Number(a.targetPrice ?? a.target_price)}% in a day`;
   if (a.kind === 'digest') return 'Sunday email: what reports this week';
   if (a.kind === 'high52') return `new 52 week high, past ${target}`;

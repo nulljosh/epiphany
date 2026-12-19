@@ -32,7 +32,7 @@ enum AlertWatcher {
 
         var fired = Set(UserDefaults.standard.stringArray(forKey: firedKey) ?? [])
         // Earnings alerts need the report date, so only the server's email check fires them.
-        for alert in active where !fired.contains(alert.id) && alert.kind != "earnings" && alert.kind != "digest" {
+        for alert in active where !fired.contains(alert.id) && alert.kind != "earnings" && alert.kind != "results" && alert.kind != "digest" {
             guard let price = prices[alert.symbol] else { continue }
             // A move alert's target is a percent: fire on a day's move that big, up or down.
             guard alert.kind == "move" ? abs(moves[alert.symbol] ?? 0) >= alert.targetPrice : crossed(alert, price) else { continue }
@@ -55,13 +55,14 @@ enum AlertWatcher {
 }
 
 extension PriceAlert {
-    static let kinds: [(id: String, label: String)] = [("price", "Price"), ("move", "Moves %"), ("high52", "52W High"), ("low52", "52W Low"), ("earnings", "Earnings"), ("digest", "Weekly")]
+    static let kinds: [(id: String, label: String)] = [("price", "Price"), ("move", "Moves %"), ("high52", "52W High"), ("low52", "52W Low"), ("earnings", "Earnings"), ("results", "Results"), ("digest", "Weekly")]
 
     /// One line for lists and banners, for every kind.
     var summary: String {
         let target = CurrencyFormatter.formatPrice(targetPrice)
         switch kind {
         case "earnings": return "earnings day"
+        case "results": return "earnings results"
         case "move": return "moves \(targetPrice.formatted())% in a day"
         case "digest": return "Sunday email: what reports this week"
         case "high52": return "new 52 week high, past \(target)"

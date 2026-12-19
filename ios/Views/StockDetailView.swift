@@ -422,7 +422,8 @@ struct StockDetailView: View {
     }
 
     private var stockAlerts: [PriceAlert] {
-        appState.activeAlerts.filter { $0.symbol == stock.symbol }
+        // A results alert's target is a report time, not a price to draw.
+        appState.activeAlerts.filter { $0.symbol == stock.symbol && $0.kind != "results" }
     }
 
     // ponytail: pulled out of a ternary in chartView; the mixed flatMap/keypath

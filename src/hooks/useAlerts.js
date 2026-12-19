@@ -52,7 +52,7 @@ export function useAlerts(authUser) {
   const checkAlerts = useCallback((stocks) => {
     if (!stocks || alerts.length === 0) return;
     setAlerts(prev => prev.map(alert => {
-      if (alert.triggered || alert.kind === 'earnings') return alert; // the server emails earnings
+      if (alert.triggered || alert.kind === 'earnings' || alert.kind === 'results') return alert; // the server emails earnings
       const stock = stocks[alert.symbol];
       if (!stock) return alert;
       const price = stock.price;

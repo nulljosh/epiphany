@@ -9,6 +9,7 @@ vi.mock('../../server/api/stocks-free.js', () => ({
 }));
 
 const { default: handler, pickFired, alertEmail, alertLine } = await import('../../server/api/alerts-check.js');
+const { resultFor } = await import('../../server/api/earnings-history.js');
 
 const a = (id, symbol, direction, target_price, user_email = 'me@x.com') => ({ id, symbol, direction, target_price, user_email });
 const res = () => { const r = { code: 0, body: null }; r.status = (c) => { r.code = c; return r; }; r.json = (b) => { r.body = b; return r; }; return r; };
@@ -29,6 +30,14 @@ describe('kinds', () => {
     expect(pickFired([e], [{ symbol: 'AAPL', price: 300, nextEarnings: now / 1000 + 3600 }], now)).toHaveLength(1);
     expect(pickFired([e], [{ symbol: 'AAPL', price: 300, nextEarnings: now / 1000 + 3 * 86400 }], now)).toHaveLength(0);
     expect(pickFired([e], [{ symbol: 'AAPL', price: 300 }], now)).toHaveLength(0);
+  });
+  it('emails results only for the quarter behind the awaited report', () => {
+    const json = (end) => ({ quoteSummary: { result: [{ earningsHistory: { history: [{ quarter: { raw: end / 1000 }, epsActual: { raw: 1.5 }, epsEstimate: { raw: 1.25 } }] } }] } });
+    expect(resultFor(json(Date.UTC(2026, 5, 30)), now / 1000)).toBeNull();
+    const r = { ...a('8', 'AAPL', 'above', now / 1000), kind: 'results', result: resultFor(json(Date.UTC(2026, 8, 30)), now / 1000) };
+    const [out] = pickFired([r], [{ symbol: 'AAPL', price: 300 }]);
+    expect(alertLine(out)).toBe('AAPL beat estimates for Q3 2026: EPS $1.50 against $1.25 expected. Now $300.00.');
+    expect(alertEmail([out]).subject).toBe('AAPL beat estimates for Q3 2026');
   });
   it('fires a 52 week high as a crossing of the pinned high and says so', () => {
     const h = { ...a('6', 'AAPL', 'above', 299), kind: 'high52' };
