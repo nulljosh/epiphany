@@ -173,7 +173,7 @@ async function fetchWikipediaSingle(lat, lon) {
 // commonly mapped as areas, so query nodes, ways, and relations alike.
 async function fetchOSMVenues(lat, lon) {
   const events = [];
-  const delta = 0.08;
+  const delta = 0.1; // the 0.1 degree cache square plus half a square past each edge
   const bb = `${lat - delta},${lon - delta},${lat + delta},${lon + delta}`;
   const tags = [
     '["amenity"~"^(community_centre|theatre|cinema|library|arts_centre|marketplace|school|university|college|grave_yard)$"]',
@@ -308,6 +308,13 @@ async function reverseGeocode(lat, lon) {
 const SOURCE_CAP_MS = 6000;
 const capped = (p) => Promise.race([p.catch(() => []), new Promise(r => setTimeout(() => r([]), SOURCE_CAP_MS))]);
 
+// Places don't expire. When a source times out, keep what it said last time instead of
+// overwriting a full area with a thin one for a day.
+function keepMissingSources(events, previous) {
+  const answered = new Set(events.map(e => e.source));
+  return events.concat(previous.filter(e => e.kind === 'place' && !answered.has(e.source)));
+}
+
 async function computeEvents(lat, lon, radius, cacheKey) {
   const apiKey = process.env.PREDICTHQ_API_KEY;
   const fetchers = [];
@@ -330,7 +337,7 @@ async function computeEvents(lat, lon, radius, cacheKey) {
   fetchers.push(capped(reverseGeocode(lat, lon).then(city => (city ? fetchEventNews(city) : []))));
 
   const results = await Promise.all(fetchers);
-  const events = results.flat();
+  const events = keepMissingSources(results.flat(), cache.get(cacheKey)?.data || []);
 
   // Deduplicate by title similarity
   const seen = new Set();
@@ -351,8 +358,8 @@ async function computeEvents(lat, lon, radius, cacheKey) {
 }
 
 export default async function handler(req, res) {
-  const lat = parseFloat(req.query.lat);
-  const lon = parseFloat(req.query.lon);
+  let lat = parseFloat(req.query.lat);
+  let lon = parseFloat(req.query.lon);
   const radius = req.query.radius || '50km';
 
   if (isNaN(lat) || isNaN(lon)) {
@@ -361,6 +368,8 @@ export default async function handler(req, res) {
 
   // 0.1 deg (~11km) key: both sources search a 50km radius, and per-1km keys missed on every pan
   const cacheKey = `${lat.toFixed(1)},${lon.toFixed(1)}`;
+  // Search from the middle of the square, not from whoever asked first, or the far side has no places.
+  [lat, lon] = cacheKey.split(',').map(Number);
   let cached = cache.get(cacheKey);
   // The in-isolate Map dies with the isolate; a cold request took 23s. KV carries it across.
   if (!cached) {
