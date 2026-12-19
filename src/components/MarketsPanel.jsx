@@ -10,12 +10,13 @@ import { upcomingEvents, todayEvents } from '../utils/upcoming';
 import { storedHoldings } from '../hooks/usePortfolio';
 import { marketStatus } from '../utils/marketStatus.js';
 
-const ASSET_DIMENSIONS = [
-  { key: 'all', label: 'All' },
-  { key: 'stocks', label: 'Stocks' },
-  { key: 'commodities', label: 'Commodities' },
+// Now is your stocks and the whole market. Macro is the indexes, the dollar, the 10-year yield, metals, energy and the Fed.
+const VIEWS = [
+  { key: 'now', label: 'Now' },
+  { key: 'macro', label: 'Macro' },
   { key: 'crypto', label: 'Crypto' },
 ];
+const MORE_COINS = 'SOL-USD,XRP-USD,BNB-USD,DOGE-USD,ADA-USD';
 
 const SORT_OPTIONS = [
   { key: 'momentum', label: 'Hot' },
@@ -119,6 +120,9 @@ function SignalBadge({ signal }) {
   );
 }
 
+// No dollar sign, like iOS Stocks. A coin under a dollar gets four decimals, or Dogecoin reads 0.05 all day.
+const rowPrice = (price) => (price > 0 && price < 1 ? price.toFixed(4) : formatCurrency(price).replace('$', ''));
+
 function MarketRow({ symbol, name, price, changePercent, isWatchlisted, onToggle, canToggle, t, onClick }) {
   const [signal, setSignal] = useState(null);
   // Stable identity: SparklineChart's effect deps include this callback, an
@@ -134,12 +138,12 @@ function MarketRow({ symbol, name, price, changePercent, isWatchlisted, onToggle
     if (prevPrice.current === price) return;
     const up = price > prevPrice.current;
     setFlash(up ? 'rgba(48,209,88,0.15)' : 'rgba(255,69,58,0.15)');
-    setTick({ prev: formatCurrency(prevPrice.current).replace('$', ''), color: up ? '#30d158' : '#ff453a' });
+    setTick({ prev: rowPrice(prevPrice.current), color: up ? '#30d158' : '#ff453a' });
     prevPrice.current = price;
     const id = setTimeout(() => { setFlash(null); setTick(null); }, 1200);
     return () => clearTimeout(id);
   }, [price]);
-  const priceText = formatCurrency(price).replace('$', '');
+  const priceText = rowPrice(price);
   let same = 0;
   if (tick) while (same < priceText.length && priceText[same] === tick.prev[same]) same++;
   return (
@@ -172,7 +176,7 @@ function MarketRow({ symbol, name, price, changePercent, isWatchlisted, onToggle
         <span style={{ width: 14 }} />
       )}
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{ fontWeight: 700, fontSize: 17, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{symbol}</div>
+        <div style={{ fontWeight: 700, fontSize: 17, color: t.text, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{symbol.replace(/-USD$/, '')}</div>
         <div style={{ fontSize: 15, color: t.textSecondary, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', marginTop: 2 }}>{name}</div>
       </div>
       <SparklineChart symbol={symbol} changePercent={changePercent} t={t} onSignal={handleSignal} />
@@ -258,7 +262,7 @@ function SectorGroups({ filtered, watchlist, toggleSymbol, isAuthenticated, t, g
   });
 }
 
-function SortPanel({ sortKey, setSortKey, sortAsc, setSortAsc, assetDimension, setAssetDimension, t, onClose }) {
+function SortPanel({ sortKey, setSortKey, sortAsc, setSortAsc, t, onClose }) {
   return (
     <div style={{
       position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
@@ -274,28 +278,7 @@ function SortPanel({ sortKey, setSortKey, sortAsc, setSortAsc, assetDimension, s
       }}
       onClick={e => e.stopPropagation()}
       >
-        <div style={{ fontSize: 18, fontWeight: 700, color: t.text }}>Sort & Filter</div>
-
-        <div>
-          <div style={{ fontSize: 12, fontWeight: 600, color: t.textSecondary, marginBottom: 8, textTransform: 'uppercase' }}>Asset Type</div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {ASSET_DIMENSIONS.map(dim => (
-              <button
-                key={dim.key}
-                onClick={() => setAssetDimension(dim.key)}
-                style={{
-                  padding: '10px 12px', borderRadius: 8, border: 'none',
-                  background: assetDimension === dim.key ? '#0071e3' : t.border,
-                  color: assetDimension === dim.key ? '#fff' : t.text,
-                  fontSize: 13, fontWeight: 600, cursor: 'pointer',
-                  transition: 'all 0.2s',
-                }}
-              >
-                {dim.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <div style={{ fontSize: 18, fontWeight: 700, color: t.text }}>Sort</div>
 
         <div>
           <div style={{ fontSize: 12, fontWeight: 600, color: t.textSecondary, marginBottom: 8, textTransform: 'uppercase' }}>Sort By</div>
@@ -348,7 +331,7 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
   const [showSearch, setShowSearch] = useState(false);
   const [sortKey, setSortKey] = useState('changePercent');
   const [sortAsc, setSortAsc] = useState(false);
-  const [assetDimension, setAssetDimension] = useState('all');
+  const [view, setView] = useState('now');
   const [selectedStock, setSelectedStock] = useState(null);
   const [showSortPanel, setShowSortPanel] = useState(false);
   const [showNewsDrawer, setShowNewsDrawer] = useState(false);
@@ -450,6 +433,16 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
     } catch { /* keep the last quotes */ }
   }, 60000);
 
+  // Bitcoin and Ethereum come with the market data; the next five coins load when Crypto is opened.
+  const [coins, setCoins] = useState([]);
+  useVisibilityPolling(async () => {
+    if (view !== 'crypto') return;
+    try {
+      const res = await fetch(`/api/stocks-free?symbols=${MORE_COINS}`);
+      if (res.ok) setCoins((await res.json()).map(q => ({ ...q, name: (q.shortName || q.symbol).replace(/ USD$/, ''), kind: 'crypto' })));
+    } catch { /* keep the last quotes */ }
+  }, 60000, [view]);
+
   const watchlistSet = useMemo(() => new Set(watchlist || []), [watchlist]);
 
   // Named lists beyond the main watchlist, saved per account (server/api/watchlist-lists.js).
@@ -475,15 +468,13 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
       .sort((a, b) => compareItems(a, b, sortKey, sortAsc));
   }, [allItems, watchlistSet, shownList, sortKey, sortAsc]);
 
+  const shownView = search ? 'now' : view;
   const filtered = useMemo(() => {
-    let list = allItems.filter(item => {
-      if (watchlistSet.has(item.symbol)) return false;
-
-      if (assetDimension !== 'all') {
-        if (assetDimension === 'stocks' && item.kind !== 'stock') return false;
-        if (assetDimension === 'commodities' && item.kind !== 'commodity') return false;
-        if (assetDimension === 'crypto' && item.kind !== 'crypto') return false;
-      }
+    let list = (shownView === 'crypto' ? [...allItems, ...coins] : allItems).filter(item => {
+      // The watchlist has its own card, in Now only. A search looks through everything.
+      if (shownView === 'now' && watchlistSet.has(item.symbol)) return false;
+      if (shownView === 'macro' && item.kind !== 'commodity') return false;
+      if (shownView === 'crypto' && item.kind !== 'crypto') return false;
 
       if (!search) return true;
       const q = search.toLowerCase();
@@ -491,11 +482,11 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
     });
     list.sort((a, b) => compareItems(a, b, sortKey, sortAsc));
     return list;
-  }, [allItems, search, sortKey, sortAsc, watchlistSet, assetDimension]);
+  }, [allItems, search, sortKey, sortAsc, watchlistSet, shownView, coins]);
 
   // Paging walks the list in screen order: watchlist first, then the rest.
   // Paging only `filtered` left watchlist stocks at "0 / N".
-  const pagerItems = useMemo(() => [...watchlistItems, ...filtered], [watchlistItems, filtered]);
+  const pagerItems = useMemo(() => [...(shownView === 'now' ? watchlistItems : []), ...filtered], [watchlistItems, filtered, shownView]);
 
   const topMovers = useMemo(() => {
     if (filtered.length === 0) return [];
@@ -515,6 +506,7 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
     () => upcomingEvents(Object.values(stocks || {}), [...(watchlist || []), ...storedHoldings().map(h => h.symbol)]).slice(0, 8),
     [stocks, watchlist],
   );
+  const shownUpcoming = view === 'now' ? upcoming : []; // Macro keeps only the Fed
   const today = useMemo(
     () => todayEvents(Object.values(stocks || {}), [...(watchlist || []), ...storedHoldings().map(h => h.symbol)]),
     [stocks, watchlist],
@@ -623,17 +615,24 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
           setSortKey={setSortKey}
           sortAsc={sortAsc}
           setSortAsc={setSortAsc}
-          assetDimension={assetDimension}
-          setAssetDimension={setAssetDimension}
           t={t}
           onClose={() => setShowSortPanel(false)}
         />
       )}
 
-      <FearGreedBanner score={fgScore} rating={fgRating} source={fgSource} t={t} />
+      <div role="tablist" aria-label="Market view" style={{ display: 'flex', gap: 8, marginBottom: 12 }}>
+        {VIEWS.map(v => (
+          <button key={v.key} type="button" role="tab" aria-selected={view === v.key} onClick={() => setView(v.key)}
+            style={{ height: 34, padding: '0 16px', borderRadius: 17, border: `1px solid ${view === v.key ? 'transparent' : t.border}`, cursor: 'pointer', font: 'inherit', fontSize: 13, fontWeight: 600, background: view === v.key ? '#0071e3' : 'transparent', color: view === v.key ? '#fff' : t.text }}>
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view !== 'crypto' && <FearGreedBanner score={fgScore} rating={fgRating} source={fgSource} t={t} />}
 
       {/* The three big indexes, as their ETFs, from their own quotes above. */}
-      {!search && (() => {
+      {!search && view !== 'crypto' && (() => {
         const bySym = new Map(indexQuotes.map(i => [i.symbol, i]));
         const cards = [['SPY', 'S&P 500'], ['QQQ', 'Nasdaq 100'], ['DIA', 'Dow']].filter(([sym]) => bySym.has(sym));
         if (!cards.length) return null;
@@ -656,7 +655,7 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
       })()}
 
       {/* Watchlist */}
-      {(watchlistItems.length > 0 || lists.length > 0 || (watchlist || []).length > 0) && (
+      {shownView === 'now' && (watchlistItems.length > 0 || lists.length > 0 || (watchlist || []).length > 0) && (
         <div style={{ ...glass, padding: 14, marginBottom: 12 }}>
           {isAuthenticated ? (
             <div style={{ display: 'flex', gap: 6, overflowX: 'auto', marginBottom: 8, alignItems: 'center' }}>
@@ -715,7 +714,7 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
       )}
 
       {/* Today: big moves and 52-week highs or lows in your watchlist and holdings */}
-      {today.length > 0 && !search && (
+      {today.length > 0 && !search && view === 'now' && (
         <div style={{ ...glass, padding: 14, marginBottom: 12 }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: t.textSecondary, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
             Today in your stocks
@@ -731,12 +730,12 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
       )}
 
       {/* Upcoming: earnings and dividend dates for your watchlist and holdings, next 14 days */}
-      {(upcoming.length > 0 || nextFed) && !search && (
+      {(shownUpcoming.length > 0 || nextFed) && !search && view !== 'crypto' && (
         <div style={{ ...glass, padding: 14, marginBottom: 12 }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: t.textSecondary, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
             Upcoming
           </div>
-          {upcoming.map(e => (
+          {shownUpcoming.map(e => (
             <button key={`${e.symbol}-${e.kind}`} onClick={() => { const item = allItems.find(i => i.symbol === e.symbol); if (item) setSelectedStock(item); }}
               style={{ display: 'flex', width: '100%', alignItems: 'center', gap: 10, padding: '7px 0', background: 'none', border: 'none', cursor: 'pointer', textAlign: 'left', font: 'inherit' }}>
               <span style={{ width: 52, fontSize: 12, color: t.textSecondary, fontVariantNumeric: 'tabular-nums' }}>
@@ -747,7 +746,7 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
             </button>
           ))}
           {nextFed && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderTop: upcoming.length ? `1px solid ${t.border}` : 'none', marginTop: upcoming.length ? 4 : 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, padding: '7px 0', borderTop: shownUpcoming.length ? `1px solid ${t.border}` : 'none', marginTop: shownUpcoming.length ? 4 : 0 }}>
               <span style={{ width: 52, fontSize: 12, color: t.textSecondary, fontVariantNumeric: 'tabular-nums' }}>
                 {new Date(`${nextFed}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
               </span>
@@ -759,7 +758,7 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
       )}
 
       {/* Sector heat map: one tile per sector, coloured by today's average move */}
-      {sectors.length > 1 && !search && (
+      {sectors.length > 1 && !search && view === 'now' && (
         <div style={{ ...glass, padding: 14, marginBottom: 12 }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: t.textSecondary, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
             Sectors
@@ -779,7 +778,7 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
       )}
 
       {/* Top Movers */}
-      {filtered.length > 0 && !search && (
+      {filtered.length > 0 && !search && view === 'now' && (
         <div style={{ ...glass, padding: 14, marginBottom: 12 }}>
           <div style={{ fontSize: 11, fontWeight: 600, color: t.textSecondary, textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 8 }}>
             Top Movers
@@ -815,7 +814,7 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
             onMouseEnter={e => e.currentTarget.style.transform = 'scale(1.05)'}
             onMouseLeave={e => e.currentTarget.style.transform = 'scale(1)'}
           >
-            Sort & Filter
+            Sort
           </button>
         </div>
       )}
@@ -830,6 +829,19 @@ export default function MarketsPanel({ dark, t, stocks, liveAssets, watchlist, t
             </div>
           </div>
         )
+      ) : shownView !== 'now' ? (
+        <div style={{ ...glass, padding: 14, marginBottom: 12 }}>
+          {filtered.map(item => (
+            <MarketRow
+              key={`${shownView}-${item.symbol}`}
+              symbol={item.symbol} name={item.name} price={item.price}
+              changePercent={item.changePercent}
+              isWatchlisted={watchlistSet.has(item.symbol)}
+              onToggle={toggleSymbol} canToggle={isAuthenticated} t={t}
+              onClick={() => setSelectedStock(item)}
+            />
+          ))}
+        </div>
       ) : (
         <SectorGroups filtered={filtered} watchlist={watchlist} toggleSymbol={toggleSymbol}
           isAuthenticated={isAuthenticated} t={t} glass={glass} search={search}

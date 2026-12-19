@@ -7,6 +7,7 @@ import { position, valuationLine, isCrypto } from '../utils/allocation';
 import { storedHoldings } from '../hooks/usePortfolio';
 import { usePremium, showPricing, PREMIUM_INDICATORS } from '../context/PremiumContext.js';
 import { marketStatus } from '../utils/marketStatus.js';
+import { visitStock, newsSince } from '../utils/stockSeen.js';
 
 // Unix seconds from Yahoo, as 'Oct 28'.
 function formatEventDate(ts) {
@@ -311,6 +312,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
   const [hoveredDate, setHoveredDate] = useState(null);
   const [hoverBar, setHoverBar] = useState(null); // the bar under the crosshair; the header follows it
   const newsRef = useRef(null);
+  const [lastSeen, setLastSeen] = useState(0); // when this stock was last opened, 0 the first time
   const [showSignalWhy, setShowSignalWhy] = useState(false);
   const [fullChart, setFullChart] = useState(false);
   const [activeIndicators, setActiveIndicators] = useState(() => loadIndicators());
@@ -417,14 +419,22 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
     return () => controller.abort();
   }, [symbol]);
 
-  // Lazy-load news only once the Related News section scrolls near the viewport.
+  // Lazy-load news only once the Related News section scrolls near the viewport. A stock you have opened before loads
+  // it right away, to say how many stories came out since.
   // Client-side timeout: 12s (server allows ~8s for GDELT/Google, plus network overhead)
   useEffect(() => {
     setNews([]);
+    const last = visitStock(symbol);
+    setLastSeen(last);
     const el = newsRef.current;
     if (!el) return;
     const controller = new AbortController();
     let timeout;
+    if (last > 0) {
+      timeout = setTimeout(() => controller.abort(), 12000);
+      fetchNews(controller.signal).finally(() => clearTimeout(timeout));
+      return () => { controller.abort(); clearTimeout(timeout); };
+    }
     const obs = new IntersectionObserver((entries) => {
       if (entries.some(e => e.isIntersecting)) {
         obs.disconnect();
@@ -851,6 +861,8 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
     return filtered.length > 0 ? filtered : news;
   }, [news, hoveredDate, range]);
 
+  const fresh = useMemo(() => new Set(newsSince(news, lastSeen)), [news, lastSeen]);
+
   if (!stock) return null;
 
   const glass = {
@@ -986,6 +998,12 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
               </div>
             );
           })()}
+          {fresh.size > 0 && (
+            <button type="button" onClick={() => newsRef.current?.scrollIntoView({ behavior: 'smooth' })}
+              style={{ marginTop: 8, padding: '5px 12px', borderRadius: 100, border: 'none', cursor: 'pointer', fontFamily: 'inherit', fontSize: 12, fontWeight: 600, background: dark ? 'rgba(10,132,255,0.2)' : 'rgba(0,113,227,0.1)', color: dark ? '#4da3ff' : '#0066cc' }}>
+              {fresh.size === 1 ? '1 new story' : `${fresh.size} new stories`} since you last looked ({relativeTime(new Date(lastSeen).toISOString())})
+            </button>
+          )}
         </div>
 
         {tradeSignal && showSignalWhy && (
@@ -1473,6 +1491,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
                         {article.title}
                       </div>
                       <div style={{ fontSize: 10, color: t.textTertiary || t.textSecondary }}>
+                        {fresh.has(article) && <span style={{ color: '#0071e3', fontWeight: 700 }}>New · </span>}
                         {article.publishedAt ? `${relativeTime(article.publishedAt)} · ${new Date(article.publishedAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}` : ''}
                       </div>
                     </div>
