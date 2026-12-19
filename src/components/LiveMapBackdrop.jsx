@@ -1,6 +1,7 @@
 import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
 import Supercluster from 'supercluster';
 import { routeHTML } from '../utils/flightRoute';
+import { currentFix, retarget, step } from '../utils/flightMotion';
 import { SYSTEM_FONT } from '../utils/formatting';
 import { inWindow } from '../utils/mapWindow';
 import { BIG_CITIES } from '../utils/cities';
@@ -721,6 +722,7 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
               weatherAlerts: merge(weather, 'alerts', prev.weatherAlerts),
               wildfires: merge(fires, 'fires', prev.wildfires),
               flights: merge(fl, 'states', prev.flights),
+              flightsAt: fl == null ? prev.flightsAt : Date.now() - (fl.meta?.cacheAgeMs || 0),
               noFlights: fl == null ? prev.noFlights : (fl.noFlights === true),
               aqiReadings: merge(aqi, 'readings', prev.aqiReadings),
               emergencyIncidents: merge(emerg, 'incidents', prev.emergencyIncidents),
@@ -741,7 +743,7 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
   const userMarkersRef = useRef([]);
   const prevPayloadRef = useRef('');
   const maplibreRef = useRef(null);
-  // Each entry: { marker, el, lat, lon, velocity (knots), heading (deg), anchorTs }
+  // Each entry: { marker, el, flight, lat, lon, velocity, heading, blend }; see utils/flightMotion
   const flightMarkersRef = useRef([]);
 
   // maplibreRef is set during map init effect above
@@ -1037,33 +1039,24 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
 
     // Flights — markers stored in flightMarkersRef for dead-reckoning animation
     if (mapLayers.flights !== false && Array.isArray(payload.flights)) {
+      const flightAge = (Date.now() - (payload.flightsAt ?? Date.now())) / 1000;
       payload.flights.slice(0, 120).forEach((fl) => {
         if (fl.lat == null || fl.lon == null || mapLayers[flightKey(fl.kind)] === false) return;
         const id = fl.icao24 || fl.callsign;
         const retained = id && staleFlights.get(id);
         if (retained) {
           staleFlights.delete(id);
-          if (retained.sourceLat !== fl.lat || retained.sourceLon !== fl.lon) {
-            retained.targetLat = fl.lat;
-            retained.targetLon = fl.lon;
-            retained.correctionSeconds = 8;
-            retained.sourceLat = fl.lat;
-            retained.sourceLon = fl.lon;
-          }
-          retained.velocity = fl.velocity || 0;
-          retained.heading = fl.heading || 0;
+          if (retained.flight.lat !== fl.lat || retained.flight.lon !== fl.lon) retarget(retained, fl, flightAge);
           retained.flight = fl;
-          retained.el.style.transform = `rotate(${retained.heading - 45}deg)`;
+          retained.marker.setRotation((fl.heading ?? 45) - 45);
           flightMarkersRef.current.push(retained);
           return;
         }
         const cs = (fl.callsign || '').trim();
         const el = document.createElement('div');
-        el.style.cssText = `width:20px;height:20px;background:transparent;font-size:16px;line-height:20px;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:transform 0.05s linear;`;
-        // The emoji plane points northeast, so it turns by heading minus 45.
+        el.style.cssText = `width:20px;height:20px;background:transparent;font-size:16px;line-height:20px;text-align:center;display:flex;align-items:center;justify-content:center;cursor:pointer;`;
         el.textContent = '✈️';
         el._layerType = 'flights';
-        if (fl.heading != null) el.style.transform = `rotate(${fl.heading - 45}deg)`;
         const hoverTitle = `${cs || fl.icao24 || 'Aircraft'} | ${fl.altitude ? fl.altitude + 'ft' : '?ft'} | ${fl.velocity || '?'}kts | Hdg: ${fl.heading || '?'}°`;
         el.title = hoverTitle;
         let entry;
@@ -1089,22 +1082,21 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
               .catch(() => {});
           }
         });
-        const mapMarker = new maplibreRef.current.Marker({ element: el }).setLngLat([fl.lon, fl.lat]).addTo(mapInstanceRef.current);
+        const at = currentFix(fl, flightAge);
+        // The emoji plane points northeast, so it turns by heading minus 45. The marker does the turning: it owns the
+        // element's transform. Subpixel, because a plane covers less than a pixel a frame and whole pixels look like hops.
+        const mapMarker = new maplibreRef.current.Marker({ element: el, rotation: (fl.heading ?? 45) - 45, rotationAlignment: 'map', subpixelPositioning: true })
+          .setLngLat([at.lon, at.lat]).addTo(mapInstanceRef.current);
         entry = {
           id,
           flight: fl,
           marker: mapMarker,
           el,
-          lat: fl.lat,
-          lon: fl.lon,
-          sourceLat: fl.lat,
-          sourceLon: fl.lon,
-          targetLat: fl.lat,
-          targetLon: fl.lon,
-          correctionSeconds: 0,
-          velocity: fl.velocity || 0,   // knots
-          heading: fl.heading || 0,      // degrees
-          anchorTs: Date.now(),
+          lat: at.lat,
+          lon: at.lon,
+          velocity: fl.velocity,   // knots
+          heading: fl.heading,     // degrees
+          blend: 0,
         };
         flightMarkersRef.current.push(entry);
       });
@@ -1166,36 +1158,19 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
     staleFlights.forEach(entry => entry.marker.remove());
   }, [center.lat, center.lon, payload, mapLoaded, mapLayers, zoomTick, windowHours]);
 
-  // Dead-reckoning animation — moves flight markers between 60s polls
-  // 1 knot ≈ 0.000008467 degrees lat/sec (= 1.852 km/hr / 111.32 km/deg / 3600 sec)
-  // Lon correction: divide by cos(lat) to account for meridian convergence
+  // Moves the planes between polls.
   useEffect(() => {
     let rafId;
     let lastTs = performance.now();
 
     const tick = (now) => {
-      const elapsed = (now - lastTs) / 1000; // seconds
+      const elapsed = Math.max(0, now - lastTs) / 1000;
       lastTs = now;
-
       for (const entry of flightMarkersRef.current) {
-        if (entry.velocity <= 0) continue;
-        const headingRad = (entry.heading * Math.PI) / 180;
-        const knotsToDegreesPerSec = 0.000008467;
-        const speedDegSec = entry.velocity * knotsToDegreesPerSec;
-        const latCos = Math.cos((entry.lat * Math.PI) / 180);
-        entry.lat += speedDegSec * Math.cos(headingRad) * elapsed;
-        entry.lon += speedDegSec * Math.sin(headingRad) * elapsed / (latCos || 1);
-        if (entry.correctionSeconds > 0) {
-          entry.targetLat += speedDegSec * Math.cos(headingRad) * elapsed;
-          entry.targetLon += speedDegSec * Math.sin(headingRad) * elapsed / (latCos || 1);
-          const fraction = Math.min(1, elapsed / entry.correctionSeconds);
-          entry.lat += (entry.targetLat - entry.lat) * fraction;
-          entry.lon += (entry.targetLon - entry.lon) * fraction;
-          entry.correctionSeconds = Math.max(0, entry.correctionSeconds - elapsed);
-        }
+        if (!(entry.velocity > 0) && !(entry.blend > 0)) continue;
+        step(entry, elapsed);
         entry.marker.setLngLat([entry.lon, entry.lat]);
       }
-
       rafId = requestAnimationFrame(tick);
     };
 
