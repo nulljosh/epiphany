@@ -295,7 +295,7 @@ struct SituationView: View {
                     case .traffic(let incident):
                         Annotation(incident.title ?? "Traffic", coordinate: cluster.coordinate) {
                             Button { selectedEvent = .trafficIncident(incident) } label: {
-                                mapPin(color: Palette.warningAmber, symbol: "car.fill", size: 15)
+                                mapPin(color: incident.isResolved ? .green : Palette.warningAmber, symbol: incident.isResolved ? "checkmark" : "car.fill", size: 15)
                             }
                             .buttonStyle(.plain)
                         }
@@ -1231,6 +1231,9 @@ private struct SituationEventDetailView: View {
             return result.isEmpty ? [("Info", "No details available")] : result
         case .trafficIncident(let incident):
             var result: [(label: String, value: String)] = []
+            if let status = incident.status {
+                result.append(("Status", status.capitalized))
+            }
             if let severity = incident.severity {
                 result.append(("Severity", severity.capitalized))
             }

@@ -630,12 +630,14 @@ struct TrafficData: Codable {
         let latitude: Double?
         let longitude: Double?
         let severity: String?
+        let status: String?
         private let _stableId: String
 
         var id: String { _stableId }
+        var isResolved: Bool { status == "resolved" }
 
         enum CodingKeys: String, CodingKey {
-            case id, title, severity, latitude, longitude, lat, lon
+            case id, title, severity, status, latitude, longitude, lat, lon
         }
 
         private enum StableIdCodingKey: String, CodingKey {
@@ -647,6 +649,7 @@ struct TrafficData: Codable {
             rawId = try? container.decodeIfPresent(String.self, forKey: .id)
             title = try? container.decodeIfPresent(String.self, forKey: .title)
             severity = try? container.decodeIfPresent(String.self, forKey: .severity)
+            status = try? container.decodeIfPresent(String.self, forKey: .status)
             latitude = container.lossyDouble(forKey: .latitude)
                 ?? container.lossyDouble(forKey: .lat)
             longitude = container.lossyDouble(forKey: .longitude)
@@ -667,6 +670,7 @@ struct TrafficData: Codable {
             try container.encodeIfPresent(rawId, forKey: .id)
             try container.encodeIfPresent(title, forKey: .title)
             try container.encodeIfPresent(severity, forKey: .severity)
+            try container.encodeIfPresent(status, forKey: .status)
             try container.encodeIfPresent(latitude, forKey: .latitude)
             try container.encodeIfPresent(longitude, forKey: .longitude)
             var idContainer = encoder.container(keyedBy: StableIdCodingKey.self)

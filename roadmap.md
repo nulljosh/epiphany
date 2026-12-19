@@ -51,7 +51,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 
 ## Map
 - [ ] Incidents like a local gas line fire: find a feed that carries them.
-- [ ] Incident status on pins (active or resolved): needs a status field in the feeds.
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
 - [ ] Map overlay UI from the design kit, with the settings moved into Settings.
 - [ ] Mac map: a go-to-my-location button like iOS; search bar in the app font and bigger; filters at the top by search, not the bottom; event sheets close on a click outside, not only Escape; a better map sources panel.

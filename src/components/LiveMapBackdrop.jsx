@@ -690,7 +690,7 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
         };
         const [inc, traffic, eq, ev, mk, news, crime, localEv, weather, fires, fl, aqi, emerg, st] = await Promise.all([
           safeFetch(apiPath(`/api/incidents?lat=${center.lat}&lon=${center.lon}&${bboxQ}`)),
-          safeFetch(apiPath(`/api/traffic?lat=${center.lat}&lon=${center.lon}&${bboxQ}`)),
+          safeFetch(apiPath(`/api/traffic?lat=${center.lat}&lon=${center.lon}&${bboxQ}&resolved=1`)),
           safeFetch(apiPath(`/api/earthquakes?lat=${center.lat}&lon=${center.lon}&radius=500`)),
           safeFetch(apiPath(`/api/events?lat=${center.lat}&lon=${center.lon}`)),
           safeFetch(apiPath('/api/markets')),
@@ -804,6 +804,7 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
     const payloadKey = JSON.stringify({
       i: payload.incidents.length,
       t: payload.trafficIncidents.length,
+      tr: payload.trafficIncidents.filter(t => t.status === 'resolved').map(t => t.id).join('|'),
       e: payload.earthquakes.length,
       ev: payload.events.length,
       m: payload.markets.length,
@@ -896,8 +897,8 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
       addMarker(
         EMOJI_CSS,
         inc.description || inc.type || 'traffic incident',
-        { type: 'traffic', title: (inc.type || 'traffic').toUpperCase(), detail: inc.description || 'Traffic incident', level: 'local', source: inc.source || 'Traffic feed', link: inc.url || mapsLink(p.lat, p.lon), linkLabel: inc.url ? 'Open source' : 'Get Directions' },
-        p.lon, p.lat, 'traffic', '🚗'
+        { type: 'traffic', title: [(inc.type || 'traffic'), inc.status].filter(Boolean).join(' · ').toUpperCase(), detail: inc.description || 'Traffic incident', level: 'local', source: inc.source || 'Traffic feed', link: inc.url || mapsLink(p.lat, p.lon), linkLabel: inc.url ? 'Open source' : 'Get Directions' },
+        p.lon, p.lat, 'traffic', inc.status === 'resolved' ? '✅' : '🚗'
       );
     });
 
@@ -1190,7 +1191,7 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
     };
 
     payload.incidents.forEach(i => addPoint(i.lat, i.lon, 0.6));
-    payload.trafficIncidents.forEach(i => addPoint(i.position?.lat, i.position?.lon, 0.5));
+    payload.trafficIncidents.filter(i => i.status !== 'resolved').forEach(i => addPoint(i.position?.lat, i.position?.lon, 0.5));
     payload.earthquakes.forEach(e => addPoint(e.lat, e.lon, Math.min((e.mag || 1) / 5, 1)));
     payload.events.forEach(ev => {
       const kw = geoKeywordMatch(ev.title);
@@ -1496,7 +1497,7 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
               )}
               <div style={{ fontSize: 11, color: P.sub, margin: '6px 0 2px' }}>Saved places</div>
               {savedPlaces.map((sp) => {
-                const n = nearbyCount(sp, [...payload.incidents, ...payload.crimeIncidents, ...payload.trafficIncidents.map((t) => t.position || {})]);
+                const n = nearbyCount(sp, [...payload.incidents, ...payload.crimeIncidents, ...payload.trafficIncidents.filter((t) => t.status !== 'resolved').map((t) => t.position || {})]);
                 return (
                   <div key={sp.id} style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 28 }}>
                     <button type="button" onClick={() => doFlyTo({ center: [sp.lon, sp.lat], zoom: 14 })} style={{ flex: 1, textAlign: 'left', background: 'none', border: 0, color: P.ink, font: 'inherit', cursor: 'pointer', padding: 0 }}>

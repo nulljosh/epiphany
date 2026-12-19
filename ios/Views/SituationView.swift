@@ -301,7 +301,7 @@ struct SituationView: View {
                             Haptics.impact(.light)
                             selectedEvent = .trafficIncident(incident)
                         } label: {
-                            eventPin("car.fill", .orange, label: incident.title ?? "Traffic")
+                            eventPin(incident.isResolved ? "checkmark" : "car.fill", incident.isResolved ? .green : .orange, label: incident.title ?? "Traffic")
                         }
                         .buttonStyle(.plain)
                     }
@@ -603,7 +603,7 @@ struct SituationView: View {
     private var totalEventCount: Int {
         earthquakes.count + flights.count + incidents.count + weatherAlerts.count
         + crimeIncidents.count + locatableLocalEvents.count
-        + (trafficData?.incidents?.count ?? 0) + wildfires.count + aqiReadings.count
+        + (trafficData?.incidents?.filter { !$0.isResolved }.count ?? 0) + wildfires.count + aqiReadings.count
     }
 
     private var allSourcesDisabled: Bool {
@@ -1868,6 +1868,7 @@ private struct SituationEventDetailView: View {
             return result.isEmpty ? [("Info", "No details available")] : result
         case .trafficIncident(let incident):
             var result: [(label: String, value: String)] = []
+            if let status = incident.status { result.append(("Status", status.capitalized)) }
             if let sev = incident.severity { result.append(("Severity", sev.capitalized)) }
             if let lat = incident.latitude { result.append(("Latitude", String(format: "%.4f", lat))) }
             if let lon = incident.longitude { result.append(("Longitude", String(format: "%.4f", lon))) }
