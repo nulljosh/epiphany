@@ -141,14 +141,16 @@ struct SituationView: View {
 
     var body: some View {
         mapView
-        .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { now in
+        .onReceive(Timer.publish(every: Flight.tick, on: .main, in: .common).autoconnect()) { now in
             let elapsed = min(now.timeIntervalSince(lastFlightTick), 1)
             lastFlightTick = now
             guard appState.situationFlightsEnabled, !flights.isEmpty, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
-            flights = flights.map { flight in
-                var updated = flight
-                updated.advance(seconds: elapsed)
-                return updated
+            withAnimation(.linear(duration: Flight.tick)) {
+                flights = flights.map { flight in
+                    var updated = flight
+                    updated.advance(seconds: elapsed)
+                    return updated
+                }
             }
         }
         // Live layers go stale; reload the visible area every 5 minutes while the map is open, as on iOS.
@@ -811,7 +813,7 @@ struct SituationView: View {
             earthquakes = earthquakeResult.value
         }
         if flightResult.error == nil || !flightResult.value.isEmpty {
-            flights = flightResult.value
+            withAnimation(.easeInOut(duration: 2)) { flights = flightResult.value } // slide over to the new fix
         }
         if incidentResult.error == nil || !incidentResult.value.isEmpty {
             incidents = incidentResult.value

@@ -177,7 +177,7 @@ struct SituationView: View {
             flightAnimationTimer?.invalidate()
             flightAnimationTimer = nil
         }
-        .onReceive(Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()) { now in
+        .onReceive(Timer.publish(every: Flight.tick, on: .main, in: .common).autoconnect()) { now in
             let elapsed = min(now.timeIntervalSince(lastFlightTick), 1)
             lastFlightTick = now
             guard showFlights, !flights.isEmpty, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
@@ -1017,7 +1017,7 @@ struct SituationView: View {
             guard showFlights else { flights = []; return }
             let r = await loadFlights(lamin: flightLamin, lomin: flightLomin, lamax: flightLamax, lomax: flightLomax)
             guard loadRegionId == regionId else { return }
-            if r.error == nil || !r.value.isEmpty { flights = r.value }
+            if r.error == nil || !r.value.isEmpty { withAnimation(.easeInOut(duration: 2)) { flights = r.value } } // slide over to the new fix
             flightStatusMessage = r.error
         }
 
@@ -1208,10 +1208,12 @@ struct SituationView: View {
     }
 
     private func updateFlightPositions(seconds: TimeInterval) {
-        flights = flights.map { flight in
-            var updated = flight
-            updated.advance(seconds: seconds)
-            return updated
+        withAnimation(.linear(duration: Flight.tick)) {
+            flights = flights.map { flight in
+                var updated = flight
+                updated.advance(seconds: seconds)
+                return updated
+            }
         }
     }
 
