@@ -64,12 +64,10 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Map overlay UI from the design kit, with the settings moved into Settings.
 - [ ] Mac map: a go-to-my-location button like iOS; search bar in the app font and bigger; filters at the top by search, not the bottom; event sheets close on a click outside, not only Escape; a better map sources panel.
 - [ ] Mac 6.3.3 QA (2026-11-25): filter chips sit on the Apple Maps logo and Legal link; the selected tab label is blue on blue, hard to read.
-- [ ] Places of interest: one tap to the busiest cities (Tokyo, New York, Los Angeles, London, Paris, Milan, Hong Kong).
 
 ## Apps and settings
 - [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price.
 - [ ] Mac Settings: Appearance at the bottom (iOS done 6.8.0); profile block spacing, it sits all to the right.
-- [ ] People: better examples than Taylor Swift, and a real photo per person instead of the default icon.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
 
 ## QA (2026-12-07)

@@ -3,6 +3,7 @@ import Supercluster from 'supercluster';
 import { routeHTML } from '../utils/flightRoute';
 import { SYSTEM_FONT } from '../utils/formatting';
 import { inWindow } from '../utils/mapWindow';
+import { BIG_CITIES } from '../utils/cities';
 import { useVisibilityPolling } from '../hooks/useVisibilityPolling';
 import { alertHere } from '../utils/alertHere';
 
@@ -300,6 +301,7 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
   const [retryKey, setRetryKey] = useState(0);
   const [search, setSearch] = useState('');
   const [searchError, setSearchError] = useState(false);
+  const [searchFocused, setSearchFocused] = useState(false);
   const [suggestions, setSuggestions] = useState([]);
   const [showPlaces, setShowPlaces] = useState(false);
   // How far back timed layers (incidents, crime, quakes) reach. 0 = any time. Same choices as the apps.
@@ -1420,6 +1422,8 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
                 if (suggestions.some(s => s.display_name === e.target.value)) e.target.form.requestSubmit();
               }}
               onKeyDown={e => { if (e.key === 'Escape') { setSearch(''); e.currentTarget.blur(); } }}
+              onFocus={() => setSearchFocused(true)}
+              onBlur={() => setSearchFocused(false)}
               placeholder="Search here"
               aria-label="Search map location"
               list="epiphany-map-search-options"
@@ -1431,6 +1435,18 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
             </datalist>
             <button type="submit" aria-label="Go" style={{ height: 40, width: 40, border: `1px solid ${P.line}`, borderRadius: 20, background: P.panel, color: P.sub, font: `700 16px ${SYSTEM_FONT}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>→</button>
           </form>
+          {searchFocused && !search && (
+            <div role="group" aria-label="Big cities" style={{ display: 'flex', gap: 8, overflowX: 'auto', pointerEvents: 'auto', scrollbarWidth: 'none' }}>
+              {BIG_CITIES.map((city) => (
+                // mousedown comes before the input's blur, which would take this row away before a click lands.
+                <button key={city.label} type="button"
+                  onMouseDown={(e) => { e.preventDefault(); mapInstanceRef.current?.flyTo({ center: [city.lon, city.lat], zoom: 11, duration: 900 }); document.activeElement?.blur(); }}
+                  style={{ height: 36, padding: '0 14px', border: `1px solid ${P.line}`, borderRadius: 18, background: P.panel, color: P.ink, font: `13px ${SYSTEM_FONT}`, cursor: 'pointer', whiteSpace: 'nowrap', backdropFilter: 'blur(12px)', flexShrink: 0 }}>
+                  {city.label}
+                </button>
+              ))}
+            </div>
+          )}
           <div style={{ display: 'flex', gap: 8, overflowX: 'auto', scrollBehavior: 'smooth', pointerEvents: 'auto', paddingBottom: 4, scrollbarWidth: 'none', msOverflowStyle: 'none' }}>
             <button
               onClick={() => setShowFilter((v) => !v)}
