@@ -167,6 +167,9 @@ async function providerJson(response, label) {
   }
 }
 
+// __Host- makes the browser insist on Secure, Path=/ and this exact host, so no other subdomain can set it.
+const GOOGLE_NONCE = '__Host-epiphany_gnonce';
+
 export default async function handler(req, res) {
   try {
     const kv = await getKv();
@@ -268,7 +271,7 @@ export default async function handler(req, res) {
     // callback to hand the session back to epiphany:// instead of the web app.
     if (req.query.native === '1') params.set('state', 'native');
     // SameSite=None: Google's form_post is a cross-site POST, and Lax cookies are not sent on those.
-    res.setHeader('Set-Cookie', [`epiphany_gnonce=${nonce}; HttpOnly; Secure; SameSite=None; Path=/api/auth; Max-Age=600`]);
+    res.setHeader('Set-Cookie', [`${GOOGLE_NONCE}=${nonce}; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=600`]);
     res.writeHead(302, { Location: `https://accounts.google.com/o/oauth2/v2/auth?${params}` });
     return res.end();
   }
@@ -277,18 +280,24 @@ export default async function handler(req, res) {
   if (req.method === 'POST' && action === 'google-callback') {
     const { id_token: idToken, error: googleError, state } = req.body || {};
     const base = getBaseUrl();
-    const fail = (code) => { res.writeHead(302, { Location: `${base}/?auth_error=${code}` }); return res.end(); };
+    const native = state === 'native';
+    const clearNonce = `${GOOGLE_NONCE}=; HttpOnly; Secure; SameSite=None; Path=/; Max-Age=0`;
+    // The apps wait for an epiphany:// address; sending them to the website left the sign-in sheet open on a web page.
+    const fail = (code) => {
+      res.setHeader('Set-Cookie', [clearNonce]);
+      res.writeHead(302, { Location: native ? `epiphany://auth?error=${code}` : `${base}/?auth_error=${code}` });
+      return res.end();
+    };
     if (googleError || !idToken) return fail('google_denied');
     if (!process.env.GOOGLE_CLIENT_ID) return fail('google_config');
     try {
       // Google checks the signature and expiry; we check it was minted for us, for this browser.
       const infoRes = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
       const gUser = await providerJson(infoRes, 'google/tokeninfo');
-      const nonce = parseCookies(req).epiphany_gnonce;
+      const nonce = parseCookies(req)[GOOGLE_NONCE];
       if (gUser.aud !== process.env.GOOGLE_CLIENT_ID || !['accounts.google.com', 'https://accounts.google.com'].includes(gUser.iss)) return fail('google_token');
       if (!nonce || gUser.nonce !== nonce) return fail('google_token');
       if (!gUser.email || String(gUser.email_verified) !== 'true') return fail('google_email');
-      req.query.state = state;   // the native hand-off below reads it from the query, as before
       const googleId = String(gUser.sub);
       const normalizedEmail = gUser.email.toLowerCase();
 
@@ -311,20 +320,20 @@ export default async function handler(req, res) {
 
       const sessionToken = generateToken();
       await kv.set(`session:${sessionToken}`, { userId: user.id, email: user.email, tier: user.tier || 'free', expiresAt: Date.now() + SESSION_TTL * 1000 }, { ex: SESSION_TTL });
-      if (req.query.state === 'native') {
+      if (native) {
         // ponytail: token rides the custom-scheme redirect. ASWebAuthenticationSession
         // returns it only to the app that opened the session; swap for a one-time code
         // if a non-ASWeb client ever uses this path.
+        res.setHeader('Set-Cookie', [clearNonce]);
         res.writeHead(302, { Location: `epiphany://auth?token=${encodeURIComponent(sessionToken)}` });
         return res.end();
       }
-      setSessionCookie(res, sessionToken, ['epiphany_gnonce=; HttpOnly; Secure; SameSite=None; Path=/api/auth; Max-Age=0']);
+      setSessionCookie(res, sessionToken, [clearNonce]);
       res.writeHead(302, { Location: base });
       return res.end();
     } catch (err) {
       console.error('[AUTH] Google callback error:', err.message);
-      res.writeHead(302, { Location: `${base}/?auth_error=google_error` });
-      return res.end();
+      return fail('google_error');
     }
   }
 
