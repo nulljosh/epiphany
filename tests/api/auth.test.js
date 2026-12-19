@@ -307,7 +307,7 @@ describe('Auth API', () => {
 
     describe('Google ID-token sign-in (no client secret)', () => {
       const info = (over = {}) => ({ aud: 'gid', iss: 'https://accounts.google.com', nonce: 'n1', email: 'New@X.com', email_verified: 'true', sub: 'g1', name: 'New', ...over });
-      const callback = async (tokenInfo, { cookie = 'epiphany_gnonce=n1', body = { id_token: 'a.b.c' } } = {}) => {
+      const callback = async (tokenInfo, { cookie = '__Host-epiphany_gnonce=n1', body = { id_token: 'a.b.c' } } = {}) => {
         process.env.GOOGLE_CLIENT_ID = 'gid';
         const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: true, json: async () => tokenInfo });
         const { req, res } = createReqRes({ method: 'POST', action: 'google-callback', cookie, body });
@@ -327,13 +327,14 @@ describe('Auth API', () => {
         expect(loc.searchParams.get('response_mode')).toBe('form_post');
         const nonce = loc.searchParams.get('nonce');
         expect(nonce).toBeTruthy();
-        expect(res.headers['Set-Cookie'][0]).toContain(`epiphany_gnonce=${nonce};`);
+        expect(res.headers['Set-Cookie'][0]).toContain(`__Host-epiphany_gnonce=${nonce};`);
+        expect(res.headers['Set-Cookie'][0]).toMatch(/Secure;.* Path=\/;/);   // browsers drop a __Host- cookie without both
       });
 
       it('signs in a verified Google account and clears the nonce', async () => {
         const res = await callback(info());
         expect(res.writeHeadHeaders.Location).not.toContain('auth_error');
-        expect(res.headers['Set-Cookie'].join(' ')).toMatch(/epiphany_session=.*epiphany_gnonce=;/);
+        expect(res.headers['Set-Cookie'].join(' ')).toMatch(/epiphany_session=.*__Host-epiphany_gnonce=;/);
         expect(getTestKVStore().get('user:new@x.com')).toMatchObject({ googleId: 'g1', verified: true });
       });
 
@@ -348,6 +349,20 @@ describe('Auth API', () => {
 
       it('refuses an unverified email', async () => {
         expect((await callback(info({ email_verified: 'false' }))).writeHeadHeaders.Location).toContain('auth_error=google_email');
+      });
+
+      it('hands the session back to the apps and clears the nonce', async () => {
+        const res = await callback(info(), { body: { id_token: 'a.b.c', state: 'native' } });
+        expect(res.writeHeadHeaders.Location).toMatch(/^epiphany:\/\/auth\?token=/);
+        expect(res.headers['Set-Cookie'].join(' ')).toContain('__Host-epiphany_gnonce=;');
+      });
+
+      it('sends a failed sign-in back to the apps, not to the website', async () => {
+        const denied = await callback(info(), { body: { error: 'access_denied', state: 'native' } });
+        expect(denied.writeHeadHeaders.Location).toBe('epiphany://auth?error=google_denied');
+        expect(denied.headers['Set-Cookie'].join(' ')).toContain('__Host-epiphany_gnonce=;');
+        const bad = await callback(info({ nonce: 'other' }), { body: { id_token: 'a.b.c', state: 'native' } });
+        expect(bad.writeHeadHeaders.Location).toBe('epiphany://auth?error=google_token');
       });
 
       it('treats a cancelled Google screen as denied', async () => {

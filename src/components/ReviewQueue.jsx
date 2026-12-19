@@ -1,5 +1,7 @@
 // The review queue: statement rows nothing could categorize. Picking a category teaches the merchant
 // for every statement (the server learns a rule); "Mark all reviewed" waves the rest through.
+// One closed line until you open it: two hundred rows of homework is not what the page is for.
+import { useState } from 'react';
 import { formatCurrency } from '../utils/formatting';
 import { suggestCategories } from '../utils/reviewSuggest';
 
@@ -23,6 +25,7 @@ async function patch(action, body) {
 }
 
 export default function ReviewQueue({ statements = [], onChanged, t }) {
+  const [open, setOpen] = useState(false);
   const queue = statements.flatMap((statement) => (statement.transactions || []).filter(needsReview).map((txn) => ({ statement, txn })));
   if (!queue.length) return null;
   const run = (action, body) => patch(action, body).then(onChanged).catch(() => {});
@@ -30,13 +33,15 @@ export default function ReviewQueue({ statements = [], onChanged, t }) {
 
   return (
     <div style={{ marginBottom: 16, border: `0.5px solid ${t.border}`, borderRadius: 12, padding: '12px 16px' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-        <span style={{ fontSize: 14, fontWeight: 600 }}>{queue.length} to review</span>
-        <button onClick={() => run('mark-reviewed', {})} style={{ border: 'none', background: 'transparent', color: t.textSecondary, fontSize: 12, cursor: 'pointer', padding: 0 }}>
-          Mark all reviewed
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', }}>
+        <button aria-expanded={open} onClick={() => setOpen(!open)} style={{ border: 'none', background: 'transparent', color: t.text, fontSize: 14, fontWeight: 600, cursor: 'pointer', padding: 0, minHeight: 32 }}>
+          {open ? '▾' : '▸'} {queue.length} to review
         </button>
+        {open && <button onClick={() => run('mark-reviewed', {})} style={{ border: 'none', background: 'transparent', color: t.textSecondary, fontSize: 12, cursor: 'pointer', padding: 0 }}>
+          Mark all reviewed
+        </button>}
       </div>
-      {queue.slice(0, 5).map(({ statement, txn }) => (
+      {open && queue.slice(0, 5).map(({ statement, txn }) => (
         <div key={`${statement.id}-${transactionId(txn)}`} style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '8px 0', borderTop: `0.5px solid ${t.border}`, fontSize: 12 }}>
           <span style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{txn.description}</span>
           <span style={{ color: t.textSecondary, fontVariantNumeric: 'tabular-nums' }}>{formatCurrency(Math.abs(txn.amount))}</span>
@@ -56,7 +61,7 @@ export default function ReviewQueue({ statements = [], onChanged, t }) {
           </select>
         </div>
       ))}
-      <div style={{ fontSize: 11, color: t.textTertiary, marginTop: 4 }}>A category you pick applies to that merchant in every statement.</div>
+      {open && <div style={{ fontSize: 11, color: t.textTertiary, marginTop: 4 }}>A category you pick applies to that merchant in every statement.</div>}
     </div>
   );
 }

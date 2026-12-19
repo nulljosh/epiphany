@@ -38,6 +38,7 @@ const CITIES = [
   { label: 'Mumbai', lat: 19.0760, lon: 72.8777 },
   { label: 'Seoul', lat: 37.5665, lon: 126.9780 },
   { label: 'Montreal', lat: 45.5017, lon: -73.5673 },
+  { label: 'Milan', lat: 45.4642, lon: 9.1900 },
   { label: 'Dallas', lat: 32.7767, lon: -96.7970 },
   { label: 'Denver', lat: 39.7392, lon: -104.9903 },
   { label: 'Houston', lat: 29.7604, lon: -95.3698 },

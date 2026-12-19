@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectCash, topSpending, billHistory, restOfMonth, billsByMonth, compactSigned, yearToDate, recentActivity, earnedThisYear, greeting, sinceLastVisit, dueLabel, spendRace, recurringKey, biggestExpense, lastSevenDays, monthlyPay } from './moneyGlance';
+import { projectCash, billHistory, restOfMonth, billsByMonth, compactSigned, yearToDate, recentActivity, earnedThisYear, greeting, sinceLastVisit, dueLabel, spendRace, recurringKey, biggestExpense, lastSevenDays, monthlyPay } from './moneyGlance';
 
 describe('projectCash', () => {
   const today = new Date(2026, 9, 29);
@@ -19,16 +19,6 @@ describe('projectCash', () => {
     const { points, events } = projectCash(50, [], [], today);
     expect(points.every((p) => p.balance === 50)).toBe(true);
     expect(events).toBe(0);
-  });
-});
-
-describe('topSpending', () => {
-  it('keeps the top four and folds the rest into other', () => {
-    const rows = topSpending({ food: 300, rent: 500, fun: 100, gas: 50, gym: 30, tea: 20, zero: 0 });
-    expect(rows.map((r) => r.name)).toEqual(['rent', 'food', 'fun', 'gas', 'other']);
-    expect(rows[0].share).toBe(0.5);
-    expect(rows[4].amount).toBe(50);
-    expect(topSpending({})).toEqual([]);
   });
 });
 
@@ -78,13 +68,13 @@ describe('compactSigned', () => {
 });
 
 describe('yearToDate', () => {
-  it('sums this year by category, skipping uncategorized and other years', () => {
+  it('sums this year by group, skipping unsorted money and other years', () => {
     const months = [
       { sortKey: '2025-12', categories: { food: 999 } },
-      { sortKey: '2026-07', categories: { food: 300, rent: 1500, uncategorized: 5000 } },
-      { sortKey: '2026-08', categories: { food: 200, fun: 50 } },
+      { sortKey: '2026-07', categories: { food: 260, coffee: 40, housing: 1500, uncategorized: 5000 } },
+      { sortKey: '2026-08', categories: { food: 200, vape: 50 } },
     ];
-    expect(yearToDate(months, 2026)).toEqual({ months: 2, rows: [{ name: 'rent', amount: 1500 }, { name: 'food', amount: 500 }, { name: 'fun', amount: 50 }] });
+    expect(yearToDate(months, 2026)).toEqual({ months: 2, rows: [{ name: 'Housing', amount: 1500 }, { name: 'Food', amount: 500 }, { name: 'Fun', amount: 50 }] });
   });
 });
 

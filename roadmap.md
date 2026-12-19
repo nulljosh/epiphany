@@ -6,7 +6,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Needs Joshua (an account, a key or a decision)
 - [ ] **Web Pro checkout and Google sign-in follow-ups** (2026-11-30): web checkout, Google sign-in and a first real subscription were verified end to end. Open: device QA of Google sign-in on iPhone and Mac (the native=1 route); the pricing copy now says the trial and renewal terms (8d03c0d); stale Stripe webhooks for the hikko, intake and bookrank hosts should be removed; Joshua to decide whether Stripe payouts switch from manual to automatic.
 - [ ] **Native Pro purchase** (2026-11-30): the App Store Pro subscriptions are MISSING_METADATA (only the review screenshot is missing), and the iPhone and Mac apps have no StoreKit purchase code. US users get a link to web checkout. Add StoreKit purchase for Pro on iOS and macOS, and review screenshots for both subscriptions. Mac 6.11.0 is IN_REVIEW; no native build was submitted for 6.11.1 because native code did not change.
-- [ ] **Native sign-in hardening** (code review, 2026-11-30): the native sign-in error path should redirect to epiphany://auth?error=; clear the nonce cookie on the native success path; use a __Host- prefix for the nonce cookie.
 - [ ] **Stripe payouts**: Joshua to decide whether payouts move from manual to automatic.
 - [ ] **Free app + Stripe Pro in app** (Joshua, 2026-11-25): Apple allows a Stripe link-out only on the US storefront; elsewhere Pro needs a StoreKit subscription (no subscription group exists in ASC yet). 6.11.0 adds a Get Pro link to Stripe on the US storefront (iPhone and Mac Settings, lands on /?pro=1). Next: ship 6.11 when the week gate opens (2026-11-29), and once it is approved set the price to $0 and EPIPHANY_FREE_SINCE. Other storefronts show no purchase button until a StoreKit subscription exists.
 - [ ] **Trading:** IBKR Canada login lost (application started 2026-09-06, approval never recorded). The 2FA SMS codes go to a phone Joshua no longer has, and he will not call support. Path: open IBKR's free trial paper account, log into IB Gateway (`~/Applications/IB Gateway 10.50`), then start the Mac runner `scripts/ibkr-live.py`, which now reports to epiphany.jaybulb.com. Then write `server/api/broker/ibkr.js` like `alpaca.js` and swap it into `morning-run.js:runLive()`. Alpaca rejects Canadians; SnapTrade and Wealthsimple stay read only.
@@ -64,11 +63,9 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Map overlay UI from the design kit, with the settings moved into Settings.
 - [ ] Mac map: a go-to-my-location button like iOS; search bar in the app font and bigger; filters at the top by search, not the bottom; event sheets close on a click outside, not only Escape; a better map sources panel.
 - [ ] Mac 6.3.3 QA (2026-11-25): filter chips sit on the Apple Maps logo and Legal link.
-- [ ] Places of interest: one tap to the busiest cities (Tokyo, New York, Los Angeles, London, Paris, Milan, Hong Kong).
 
 ## Apps and settings
 - [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price.
-- [ ] People: better examples than Taylor Swift, and a real photo per person instead of the default icon.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
 
 ## QA (2026-12-07)

@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import { PEOPLE_EXAMPLES, fetchPeoplePhotos } from '../utils/peopleExamples';
 import { usePeopleIndex } from '../hooks/usePeopleIndex';
 import { personToOntology } from '../lib/ontology';
 import { useOntology } from '../hooks/useOntology';
@@ -170,13 +171,6 @@ function getCacheEntry(query) {
   return entry;
 }
 
-const SUGGESTION_POOL = [
-  'Elon Musk', 'Taylor Swift', 'Justin Trudeau',
-  'Mark Zuckerberg', 'Beyonce', 'Sam Altman',
-  'Tim Cook', 'Rihanna', 'Jensen Huang',
-  'LeBron James', 'Drake', 'Satya Nadella',
-  'Oprah Winfrey', 'Jeff Bezos', 'Alexandria Ocasio-Cortez',
-];
 
 function formatTimestamp(iso) {
   if (!iso) return '';
@@ -1530,15 +1524,18 @@ export default function PeoplePanel({ dark, t, isAuthenticated, isPro = false })
 
   useEffect(() => {
     const interval = setInterval(() => {
-      setSuggestionIndex(prev => (prev + 1) % SUGGESTION_POOL.length);
+      setSuggestionIndex(prev => (prev + 1) % PEOPLE_EXAMPLES.length);
     }, 3000);
     return () => clearInterval(interval);
   }, []);
 
+  const [photos, setPhotos] = useState({});
+  useEffect(() => { fetchPeoplePhotos().then(setPhotos).catch(() => {}); }, []);
+
   const currentSuggestions = (0, () => {
     const out = [];
     for (let i = 0; i < 4; i++) {
-      out.push(SUGGESTION_POOL[(suggestionIndex + i) % SUGGESTION_POOL.length]);
+      out.push(PEOPLE_EXAMPLES[(suggestionIndex + i) % PEOPLE_EXAMPLES.length]);
     }
     return out;
   })();
@@ -2097,7 +2094,8 @@ export default function PeoplePanel({ dark, t, isAuthenticated, isPro = false })
                         key={name}
                         onClick={() => { setSearch(name); fetchPerson(name); }}
                         style={{
-                          padding: '6px 14px', borderRadius: 100,
+                          display: 'flex', alignItems: 'center', gap: 8, minHeight: 36,
+                          padding: photos[name] ? '4px 14px 4px 4px' : '6px 14px', borderRadius: 100,
                           border: `1px solid ${t.cardBorder || t.border}`,
                           background: t.glass,
                           backdropFilter: 'blur(20px)',
@@ -2115,6 +2113,7 @@ export default function PeoplePanel({ dark, t, isAuthenticated, isPro = false })
                           e.currentTarget.style.background = t.glass;
                         }}
                       >
+                        {photos[name] && <img src={photos[name]} alt="" width="28" height="28" style={{ borderRadius: '50%', objectFit: 'cover', objectPosition: 'top' }} />}
                         {name}
                       </button>
                     ))}
