@@ -8,6 +8,21 @@ private struct TickerDisplayItem: Identifiable {
     let sparklineData: [Double]?
 }
 
+/// The glide after a swipe, with the same slowdown as an iOS scroll view (0.998 per millisecond).
+struct TickerGlide {
+    static let timeConstant = 0.5
+    let velocity: CGFloat
+    let start: Date
+
+    func distance(at date: Date) -> CGFloat {
+        velocity * CGFloat(Self.timeConstant * (1 - exp(-max(date.timeIntervalSince(start), 0) / Self.timeConstant)))
+    }
+
+    func isMoving(at date: Date) -> Bool {
+        abs(velocity) * CGFloat(exp(-max(date.timeIntervalSince(start), 0) / Self.timeConstant)) > 40
+    }
+}
+
 struct TickerBarView: View {
     let appState: AppState
     var onSelectStock: ((Stock) -> Void)? = nil
@@ -15,9 +30,12 @@ struct TickerBarView: View {
     var height: CGFloat = 32
 
     @State private var contentWidth: CGFloat = 0
-    // Swipe support: a drag pauses the auto-scroll and moves the strip by hand; on release the
-    // marquee carries on from where the finger left it.
+    // Swipe support: a drag pauses the auto-scroll and moves the strip by hand; on release it glides
+    // to a stop and the marquee carries on from there.
     @GestureState private var drag: CGFloat = 0
+    @GestureState private var isDragging = false
+    @State private var glide: TickerGlide?
+    @State private var lastDragEnd = Date.distantPast
     @State private var manualShift: CGFloat = 0
     @State private var pausedAt: Date?
     @State private var pausedTotal: TimeInterval = 0
@@ -30,7 +48,7 @@ struct TickerBarView: View {
     @State private var items: [TickerDisplayItem]
 
     private let itemSpacing: CGFloat = 18
-    private var scrollSpeed: CGFloat { showSparklines ? 14 : 30 }
+    private var scrollSpeed: CGFloat { showSparklines ? 14 : 22 }
 
     init(appState: AppState, onSelectStock: ((Stock) -> Void)? = nil, showSparklines: Bool = false, height: CGFloat = 32) {
         self.appState = appState
@@ -50,6 +68,7 @@ struct TickerBarView: View {
                     HStack(spacing: itemSpacing) {
                         ForEach(items) { item in
                             Button {
+                                guard !endedAsScroll() else { return }
                                 if let stock = appState.stocks.first(where: { $0.symbol == item.symbol }) {
                                     onSelectStock?(stock)
                                 }
@@ -77,13 +96,20 @@ struct TickerBarView: View {
                 .simultaneousGesture(
                     DragGesture(minimumDistance: 8)
                         .updating($drag) { value, state, _ in state = value.translation.width }
-                        .onChanged { _ in if pausedAt == nil { pausedAt = Date() } }
+                        .updating($isDragging) { _, state, _ in state = true }
+                        .onChanged { _ in
+                            guard pausedAt == nil else { return }
+                            stopGlide()
+                            pausedAt = Date()
+                        }
                         .onEnded { value in
                             manualShift -= value.translation.width
-                            if let pausedAt { pausedTotal += Date().timeIntervalSince(pausedAt) }
-                            pausedAt = nil
+                            glide = TickerGlide(velocity: -value.velocity.width, start: Date())
+                            resume()
                         }
                 )
+                // A drag the system takes over never reaches onEnded; without this the tape stays frozen.
+                .onChange(of: isDragging) { _, dragging in if !dragging { resume() } }
                 .frame(height: height)
                 .clipped()
                 .background(.thinMaterial)
@@ -110,10 +136,31 @@ struct TickerBarView: View {
         }
     }
 
+    private func resume() {
+        guard let pausedAt else { return }
+        pausedTotal += Date().timeIntervalSince(pausedAt)
+        self.pausedAt = nil
+        lastDragEnd = Date()
+    }
+
+    private func stopGlide() {
+        guard let glide else { return }
+        manualShift += glide.distance(at: Date())
+        self.glide = nil
+    }
+
+    /// True when the touch was a scroll, not a tap: a drag that just ended, or a touch that stops the glide.
+    private func endedAsScroll() -> Bool {
+        if pausedAt != nil || Date().timeIntervalSince(lastDragEnd) < 0.25 { return true }
+        guard let glide, glide.isMoving(at: Date()) else { return false }
+        stopGlide()
+        return true
+    }
+
     private func scrollOffset(at date: Date) -> CGFloat {
         guard contentWidth > 50 else { return 0 }
         let clock = (pausedAt ?? date).timeIntervalSinceReferenceDate - pausedTotal
-        let distance = CGFloat(clock) * scrollSpeed + manualShift - drag
+        let distance = CGFloat(clock) * scrollSpeed + manualShift + (glide?.distance(at: date) ?? 0) - drag
         let wrapped = distance.truncatingRemainder(dividingBy: contentWidth)
         return wrapped < 0 ? wrapped + contentWidth : wrapped
     }

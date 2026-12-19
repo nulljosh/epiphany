@@ -36,7 +36,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Gain chart toggles (value, invested, cost basis): needs a value history.
 
 ## Markets and stocks
-- [ ] Ticker bar: iOS scroll physics; a scroll should not open a stock. Slower, tappable, Wall Street tape look (dotted font).
+- [ ] Ticker bar: Wall Street tape look (dotted font).
 - [ ] Mac Markets: drop the portfolio section (it lives in Portfolio); Liquid Glass and a Mobbin pass on the Mac markets UI.
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
 - [ ] Earnings results alert for stocks you follow (reuse the alerts email).
