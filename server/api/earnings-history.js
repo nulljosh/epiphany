@@ -71,9 +71,15 @@ export function parseOwnership(json) {
   };
 }
 
-export default async function handler(req, res) {
-  const symbol = String(req.query?.symbol || '').toUpperCase().trim();
-  if (!/^[A-Z0-9.\-^=]{1,15}$/.test(symbol)) return errorResponse(res, 400, 'symbol required');
+/** The reported quarter behind the report due at `reportTs` (Unix seconds), or null while Yahoo doesn't have it yet. */
+export function resultFor(json, reportTs) {
+  // A quarter ends under 90 days before its report; the one before it ends further back than that.
+  const history = (json?.quoteSummary?.result?.[0]?.earningsHistory?.history || []).filter((r) => r?.quarter?.raw >= reportTs - 90 * 86400);
+  return parseEarningsHistory({ quoteSummary: { result: [{ earningsHistory: { history } }] } }).at(-1) ?? null;
+}
+
+/** Yahoo's quoteSummary JSON for the modules above, or null when neither host answers. */
+export async function fetchSummary(symbol) {
   for (const base of BASES) {
     for (let attempt = 0; attempt < 2; attempt += 1) {
       const session = await getYahooCrumb({ force: attempt > 0 });
@@ -83,13 +89,20 @@ export default async function handler(req, res) {
           { headers: session.cookie ? { ...YAHOO_HEADERS, Cookie: session.cookie } : YAHOO_HEADERS, signal: AbortSignal.timeout(8000) });
         if (r.status === 401 && attempt === 0) continue;
         if (!r.ok) break;
-        res.setHeader('Cache-Control', 'public, max-age=3600');
-        const json = await r.json();
-        return res.status(200).json({ symbol, quarters: parseEarningsHistory(json), analysts: parseAnalysts(json), insiders: parseInsiders(json), ownership: parseOwnership(json) });
+        return await r.json();
       } catch {
         break;
       }
     }
   }
-  return errorResponse(res, 502, 'Earnings history unavailable');
+  return null;
+}
+
+export default async function handler(req, res) {
+  const symbol = String(req.query?.symbol || '').toUpperCase().trim();
+  if (!/^[A-Z0-9.\-^=]{1,15}$/.test(symbol)) return errorResponse(res, 400, 'symbol required');
+  const json = await fetchSummary(symbol);
+  if (!json) return errorResponse(res, 502, 'Earnings history unavailable');
+  res.setHeader('Cache-Control', 'public, max-age=3600');
+  return res.status(200).json({ symbol, quarters: parseEarningsHistory(json), analysts: parseAnalysts(json), insiders: parseInsiders(json), ownership: parseOwnership(json) });
 }

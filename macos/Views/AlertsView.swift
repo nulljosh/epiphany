@@ -112,7 +112,7 @@ struct AlertsView: View {
             }
             Spacer()
             VStack(alignment: .trailing, spacing: 2) {
-                if alert.kind != "earnings" && alert.kind != "digest" {
+                if alert.kind != "earnings" && alert.kind != "results" && alert.kind != "digest" {
                     Text(CurrencyFormatter.formatPrice(alert.targetPrice))
                         .font(.body.monospaced())
                 }
@@ -159,7 +159,7 @@ struct CreateAlertSheet: View {
                     Text("Kind")
                 } footer: {
                     if kind != "price" && kind != "move" {
-                        Text(kind == "digest" ? "Every Sunday, one email with the stocks on your watchlists that report that week." : kind == "earnings" ? "Emails you the day before the report." : "Uses today's 52 week range. We email you when it hits, even with Epiphany closed.")
+                        Text(kind == "digest" ? "Every Sunday, one email with the stocks on your watchlists that report that week." : kind == "earnings" ? "Emails you the day before the report." : kind == "results" ? "Emails you the results once the company reports." : "Uses today's 52 week range. We email you when it hits, even with Epiphany closed.")
                     }
                 }
 

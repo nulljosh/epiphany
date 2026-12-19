@@ -2,7 +2,7 @@ import { sparkRequest, sparkConfigured } from './spark.js';
 import { getSessionUser, errorResponse } from './auth-helpers.js';
 import { fetchYahooBatch } from './stocks-free.js';
 
-export const KINDS = ['price', 'move', 'high52', 'low52', 'earnings', 'digest'];
+export const KINDS = ['price', 'move', 'high52', 'low52', 'earnings', 'results', 'digest'];
 
 /** The stored target and direction for a kind. 52 week alerts are price alerts pinned to today's high or low. */
 export function alertTarget(kind, quote, body) {
@@ -12,6 +12,8 @@ export function alertTarget(kind, quote, body) {
   if (kind === 'high52') return quote?.fiftyTwoWeekHigh ? { target_price: quote.fiftyTwoWeekHigh, direction: 'above' } : null;
   if (kind === 'low52') return quote?.fiftyTwoWeekLow ? { target_price: quote.fiftyTwoWeekLow, direction: 'below' } : null;
   if (kind === 'digest') return { target_price: 0, direction: 'above' };
+  // A results alert keeps the report time in target_price, so the cron knows which quarter to wait for.
+  if (kind === 'results') return quote?.nextEarnings ? { target_price: quote.nextEarnings, direction: 'above' } : null;
   return quote?.nextEarnings ? { target_price: 0, direction: 'above' } : null;
 }
 
@@ -44,7 +46,7 @@ export default async function handler(req, res) {
 
     const quote = kind === 'price' || kind === 'move' || kind === 'digest' ? null : (await fetchYahooBatch([symbol]))?.[0];
     const target = alertTarget(kind, quote, body);
-    if (!target) return res.status(400).json({ error: kind === 'earnings' ? `No earnings date for ${symbol}` : `No 52 week range for ${symbol}` });
+    if (!target) return res.status(400).json({ error: kind === 'earnings' || kind === 'results' ? `No earnings date for ${symbol}` : `No 52 week range for ${symbol}` });
 
     const rows = await sparkRequest('alerts', {
       method: 'POST',
