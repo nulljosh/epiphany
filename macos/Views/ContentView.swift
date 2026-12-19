@@ -141,6 +141,7 @@ private struct BottomTabBar: View {
                 .font(.system(size: 14, weight: .semibold))
             Text(section.rawValue)
                 .font(.system(.caption, weight: .semibold))
+                .foregroundStyle(selected ? Color.primary : Color.secondary)
                 .lineLimit(1)
         }
         .frame(maxWidth: .infinity, minHeight: 44)
@@ -149,7 +150,7 @@ private struct BottomTabBar: View {
         .foregroundStyle(selected ? Color.accentColor : Color.secondary)
         .background(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .fill(Color.primary.opacity(selected ? 0.08 : 0))
+                .fill(Color.primary.opacity(selected ? 0.12 : 0))
         )
         .background(shortcutBridge(for: section))
         .contentShape(Rectangle())

@@ -1,26 +1,12 @@
 import SwiftUI
 
-/// One month's spending as its top categories plus Other, with shares. Mirrors topSpending in moneyGlance.js.
 enum TopSpending {
-    struct Row: Equatable { let name: String; let amount: Double; let share: Double }
-    static let colors: [Color] = [Palette.appleBlue, Palette.successGreen, Palette.warningAmber, Palette.dangerRed, Color(white: 0.56)]
-
-    static func rows(_ categories: [String: Double], top n: Int = 4) -> [Row] {
-        let sorted = categories.filter { $0.value > 0 }.sorted { $0.value > $1.value }
-        let total = sorted.reduce(0) { $0 + $1.value }
-        guard total > 0 else { return [] }
-        var rows = sorted.prefix(n).map { (name: $0.key, amount: $0.value) }
-        let rest = sorted.dropFirst(n).reduce(0) { $0 + $1.value }
-        if rest > 0 { rows.append((name: "other", amount: rest)) }
-        return rows.map { Row(name: $0.name, amount: $0.amount, share: $0.amount / total) }
-    }
-
-    /// This year's spending per category across statement months, biggest first, leaving out uncategorized.
+    /// This year's spending per group across statement months, biggest first, leaving out what is not sorted yet.
     /// Mirrors yearToDate in moneyGlance.js.
     static func yearToDate(_ months: [FinanceData.SpendingMonth], year: Int = Calendar.current.component(.year, from: .now), top n: Int = 3) -> (months: Int, rows: [(name: String, amount: Double)]) {
         let these = months.filter { $0.sortKey.hasPrefix("\(year)-") }
         var sums: [String: Double] = [:]
-        for m in these { for (k, v) in m.categories where v > 0 && k != "uncategorized" { sums[k, default: 0] += v } }
+        for m in these { for r in SpendGroup.rows(m.categories) { sums[r.group.rawValue, default: 0] += r.amount } }
         return (these.count, sums.sorted { $0.value > $1.value }.prefix(n).map { (name: $0.key, amount: $0.value) })
     }
 }
@@ -34,11 +20,11 @@ struct YearToDateCard: View {
         if let first = ytd.rows.first {
             VStack(alignment: .leading, spacing: 6) {
                 Text("So Far This Year").font(.headline)
-                Text("\(CurrencyFormatter.formatPrice(first.amount)) on \(Self.label(first.name)) across \(ytd.months) \(ytd.months == 1 ? "statement" : "statements")")
+                Text("\(CurrencyFormatter.formatPrice(first.amount)) on \(first.name) across \(ytd.months) \(ytd.months == 1 ? "statement" : "statements")")
                     .font(.subheadline.weight(.semibold))
                 ForEach(ytd.rows.dropFirst(), id: \.name) { r in
                     HStack {
-                        Text(Self.label(r.name))
+                        Text(r.name)
                         Spacer()
                         Text(CurrencyFormatter.formatPrice(r.amount)).monospacedDigit()
                     }
@@ -51,11 +37,9 @@ struct YearToDateCard: View {
             .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
         }
     }
-
-    private static func label(_ name: String) -> String { name.replacingOccurrences(of: "_", with: " ").capitalized }
 }
 
-/// "Top spending" for one statement month: one stacked bar and a legend with each share, with arrows to step back
+/// "Top spending" for one statement month: one stacked bar of groups and a legend with each share, with arrows to step back
 /// through older months. `months` is newest first.
 struct TopSpendingBar: View {
     let months: [FinanceData.SpendingMonth]
@@ -64,7 +48,8 @@ struct TopSpendingBar: View {
     var body: some View {
         if !months.isEmpty {
             let month = months[min(index, months.count - 1)]
-            let rows = TopSpending.rows(month.categories)
+            let rows = SpendGroup.rows(month.categories)
+            let unsorted = SpendGroup.unsorted(month.categories)
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
                     Text("Top Spending, \(month.month)").font(.headline)
@@ -76,28 +61,32 @@ struct TopSpendingBar: View {
                 }
                 .buttonStyle(.borderless)
                 if rows.isEmpty {
-                    Text("No spending this month").font(.caption).foregroundStyle(.secondary)
+                    Text(unsorted > 0 ? "Nothing sorted this month" : "No spending this month").font(.caption).foregroundStyle(.secondary)
                 } else {
                     GeometryReader { g in
                         HStack(spacing: 2) {
-                            ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
-                                TopSpending.colors[i].frame(width: max(0, (g.size.width - CGFloat(rows.count - 1) * 2) * r.share))
+                            ForEach(rows) { r in
+                                r.group.color.frame(width: max(0, (g.size.width - CGFloat(rows.count - 1) * 2) * r.share))
                             }
                         }
                     }
                     .frame(height: 14)
                     .clipShape(Capsule())
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], alignment: .leading, spacing: 8) {
-                        ForEach(Array(rows.enumerated()), id: \.offset) { i, r in
+                        ForEach(rows) { r in
                             HStack(spacing: 6) {
-                                RoundedRectangle(cornerRadius: 2).fill(TopSpending.colors[i]).frame(width: 8, height: 8)
-                                Text(r.name.replacingOccurrences(of: "_", with: " ").capitalized)
+                                RoundedRectangle(cornerRadius: 2).fill(r.group.color).frame(width: 8, height: 8)
+                                Text(r.group.rawValue)
                                 Spacer()
                                 Text("\(Int((r.share * 100).rounded()))%").foregroundStyle(.secondary).monospacedDigit()
                             }
                             .font(.caption)
                         }
                     }
+                }
+                if unsorted > 0 {
+                    Text("\(CurrencyFormatter.formatPrice(unsorted)) not sorted yet, left out of the shares above")
+                        .font(.caption).foregroundStyle(.secondary)
                 }
             }
             .padding()

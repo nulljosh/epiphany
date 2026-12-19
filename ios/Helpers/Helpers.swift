@@ -86,7 +86,7 @@ enum CurrencyFormatter {
     /// Dollars with thousands separators, the way the web app shows them: $1,234.56. Fixed to en_US so it
     /// reads "$", not "US$", on a Canadian phone.
     static func formatPrice(_ value: Double, decimals: Int = 2) -> String {
-        "$" + value.formatted(.number.precision(.fractionLength(decimals)).locale(Locale(identifier: "en_US")))
+        (value < 0 ? "-$" : "$") + abs(value).formatted(.number.precision(.fractionLength(decimals)).locale(Locale(identifier: "en_US")))
     }
 
     /// A change in dollars with its sign in front: +$1,234.56 or -$1,234.56.

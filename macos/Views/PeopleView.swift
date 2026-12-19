@@ -13,13 +13,8 @@ struct PeopleView: View {
     @State private var selectedPerson: IndexedPerson?
 
     private let recentsKey = "people.recentSearches"
-    private let suggestionPool = [
-        "Elon Musk", "Taylor Swift", "Justin Trudeau",
-        "Mark Zuckerberg", "Beyonce", "Sam Altman",
-        "Tim Cook", "Rihanna", "Jensen Huang",
-        "LeBron James", "Drake", "Satya Nadella",
-        "Oprah Winfrey", "Jeff Bezos", "Alexandria Ocasio-Cortez"
-    ]
+    private let suggestionPool = PeopleExamples.names
+    @State private var examplePhotos: [String: URL] = [:]
 
     private var currentSuggestions: [String] {
         let count = suggestionPool.count
@@ -354,16 +349,24 @@ struct PeopleView: View {
                                     query = name
                                     performSearch()
                                 } label: {
-                                    Text(name)
-                                        .font(.caption.weight(.medium))
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 6)
-                                        .background(.ultraThinMaterial, in: Capsule())
+                                    HStack(spacing: 8) {
+                                        if let photo = examplePhotos[name] {
+                                            AsyncImage(url: photo) { $0.resizable().scaledToFill() } placeholder: { Color.secondary.opacity(0.1) }
+                                                .frame(width: 28, height: 28)
+                                                .clipShape(Circle())
+                                        }
+                                        Text(name).font(.caption.weight(.medium)).lineLimit(1)
+                                    }
+                                    .padding(.leading, examplePhotos[name] == nil ? 12 : 4)
+                                    .padding(.trailing, 12)
+                                    .frame(minHeight: 36)
+                                    .background(.ultraThinMaterial, in: Capsule())
                                 }
                                 .buttonStyle(.plain)
                             }
                         }
                         .animation(.easeInOut, value: suggestionIndex)
+                        .task { if examplePhotos.isEmpty { examplePhotos = await PeopleExamples.photos() } }
                         .onAppear {
                             Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { _ in
                                 Task { @MainActor in

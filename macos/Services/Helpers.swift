@@ -64,7 +64,7 @@ enum CurrencyFormatter {
     /// Dollars with thousands separators, the way the web app shows them: $1,234.56. Fixed to en_US so it
     /// reads "$", not "US$", on a Canadian phone.
     static func formatPrice(_ value: Double, decimals: Int = 2) -> String {
-        "$" + value.formatted(.number.precision(.fractionLength(decimals)).locale(Locale(identifier: "en_US")))
+        (value < 0 ? "-$" : "$") + abs(value).formatted(.number.precision(.fractionLength(decimals)).locale(Locale(identifier: "en_US")))
     }
 
     /// A change in dollars with its sign in front: +$1,234.56 or -$1,234.56.
@@ -77,77 +77,6 @@ enum CurrencyFormatter {
         value.formatted(.number.precision(.fractionLength(0...4)).locale(Locale(identifier: "en_US")))
     }
 }
-
-// MARK: - Timeline Chip
-
-struct TimelineChip: View {
-    let icon: String
-    let label: String
-    let detail: String
-    let color: Color
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: icon)
-                .font(.body.weight(.semibold))
-                .foregroundStyle(color)
-            Text(label)
-                .font(.caption2.weight(.medium))
-                .foregroundStyle(.primary)
-                .lineLimit(1)
-            Text(detail)
-                .font(.caption.weight(.bold))
-                .foregroundStyle(color)
-        }
-        .frame(width: 76, height: 76)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(.ultraThinMaterial)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12)
-                        .stroke(color.opacity(0.2), lineWidth: 1)
-                )
-        )
-    }
-}
-
-// MARK: - Debt Calculations
-
-enum DebtCalc {
-    static func monthsToPayoff(item: FinanceData.DebtItem) -> Double {
-        guard item.balance > 0 else { return 0 }
-        let payment = item.minPayment
-        guard payment > 0 else { return Double.infinity }
-        if item.balance <= payment { return 0 }
-        let monthlyRate = item.rate / 100.0 / 12.0
-        if monthlyRate <= 0 { return item.balance / payment }
-        let ratio = item.balance * monthlyRate / payment
-        if ratio >= 1.0 { return Double.infinity }
-        return -log(1.0 - ratio) / log(1.0 + monthlyRate)
-    }
-
-    static func payoffLabel(_ months: Double) -> String {
-        if months.isInfinite { return "n/a" }
-        if months < 0.1 { return "now" }
-        let days = months * 30.44
-        if days < 30 { return "\(Int(round(days)))d" }
-        return "\(Int(round(months)))mo"
-    }
-
-    static func icon(for name: String) -> String {
-        let lower = name.lowercased()
-        if lower.contains("bell") { return "phone.connection" }
-        if lower.contains("telus") { return "antenna.radiowaves.left.and.right" }
-        if lower.contains("rogers") { return "wifi" }
-        if lower.contains("visa") || lower.contains("mastercard") { return "creditcard" }
-        if lower.contains("loan") { return "building.columns" }
-        if lower.contains("mom") || lower.contains("family") { return "heart" }
-        return "dollarsign.circle"
-    }
-}
-
-// MARK: - Upcoming Payments
-
 
 // MARK: - Keychain
 

@@ -123,7 +123,7 @@ struct RecentActivityCard: View {
                                 }
                             }
                             Text((ISO8601DateFormatter.dateOnly(t.date)?.formatted(.dateTime.month(.abbreviated).day()) ?? t.date)
-                                 + (t.category.flatMap { $0 == "uncategorized" ? nil : " · " + $0.replacingOccurrences(of: "_", with: " ").capitalized } ?? ""))
+                                 + (SpendGroup.of(t.category).map { " · " + $0.rawValue } ?? ""))
                                 .font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer(minLength: 12)

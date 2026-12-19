@@ -48,35 +48,6 @@ enum HoldingSort: String, CaseIterable, Identifiable {
     }
 }
 
-let categoryColors: [String: Color] = [
-    "housing": Palette.appleBlue,
-    "food": Palette.successGreen,
-    "transport": Palette.warningAmber,
-    "transit": Palette.warningAmber,
-    "utilities": Palette.slate,
-    "entertainment": Palette.dangerRed,
-    "health": Palette.paleBlue,
-    "shopping": Palette.pink,
-    "other": Palette.yellow,
-    "insurance": Palette.brown,
-    "subscriptions": Palette.sand,
-    "apps": Palette.sand,
-    "transfers": Palette.appleBlue.opacity(0.6),
-    "inter_account": Palette.appleBlue.opacity(0.6),
-    "etransfer_friends": Palette.appleBlue.opacity(0.4),
-    "atm_withdrawals": Palette.appleBlue.opacity(0.25),
-    "vape": Palette.warningAmber,
-    "alcohol": Palette.slate,
-    "liquor": Palette.slate,
-    "starbucks": Palette.brown,
-    "fitness": Palette.paleBlue,
-    "uncategorized": Palette.overlay.opacity(0.25),
-    "tech": Palette.appleBlue,
-    "groceries": Palette.successGreen.opacity(0.7),
-    "pharmacy": Palette.paleBlue.opacity(0.7),
-    "coffee": Palette.brown.opacity(0.7),
-]
-
 struct PortfolioView: View {
     @Environment(AppState.self) private var appState
     @Environment(\.scenePhase) private var scenePhase
@@ -87,7 +58,6 @@ struct PortfolioView: View {
     @State private var activeScenarios: Set<IncomeScenario> = []
     @State private var expandedSpendingMonth: String?
     @State private var selectedStatementMonth: String?
-    @State private var selectedCategory: String?
     @State private var isEditingDebt = false
     @State private var isEditingGoals = false
     @State private var editingDebtItems: [FinanceData.DebtItem] = []
@@ -191,13 +161,11 @@ struct PortfolioView: View {
                                 .padding(.horizontal)
 
 
-                            ReviewQueueCard()
-
-                                .padding(.horizontal)
-
                             EarnedThisYearCard(statements: appState.statements)
                                 .padding(.horizontal)
                             RecentActivityCard(statements: appState.statements, recurring: appState.recurring)
+                                .padding(.horizontal)
+                            ReviewQueueCard()
                                 .padding(.horizontal)
 
                             if let portfolio = resolvedPortfolio, !portfolio.holdings.isEmpty {
@@ -356,13 +324,6 @@ struct PortfolioView: View {
         }
     }
 
-
-    /// "AMAZON.CA*2K3 ONLINE" -> "Amazon.ca". First word, trimmed of card noise.
-    private func merchantName(_ description: String) -> String {
-        let cleaned = description.replacingOccurrences(of: #"[*#][^\s]*|\d{3,}"#, with: "", options: .regularExpression)
-        let first = cleaned.split(separator: " ").first.map(String.init) ?? "Other"
-        return first.isEmpty ? "Other" : first.capitalized
-    }
 
     private var averageMonthlySpending: Double {
         let months = spendingMonths
@@ -533,7 +494,7 @@ struct PortfolioView: View {
             statementsChart
 
             if !spendingMonthsDescending.isEmpty {
-                stackedCategoryChart(months: spendingMonths)
+                spendingByMonthChart(months: Array(spendingMonths.suffix(6)))
                     .padding(.horizontal)
 
                 Button("Upload or Manage Statements", systemImage: "doc.badge.plus") {
@@ -637,32 +598,6 @@ struct PortfolioView: View {
             displayLabel = "this month"
         }
 
-        let categorySource: (month: String, total: Double, transactions: [Transaction], predicted: Bool)?
-        if let selected = selectedData, !selected.transactions.isEmpty {
-            categorySource = selected
-        } else {
-            categorySource = actuals.last
-        }
-        let categoryTransactions = categorySource?.transactions ?? []
-        // ponytail: nil category buckets by merchant instead of one fat "Other";
-        // top 6 slices, the rest roll into Other.
-        let ranked = Dictionary(grouping: categoryTransactions) { $0.category ?? merchantName($0.description) }
-            .map { (name: $0.key, total: $0.value.reduce(0) { $0 + abs($1.amount) }) }
-            .sorted { $0.total > $1.total }
-        var baseCategories = Array(ranked.prefix(6))
-        let rest = ranked.dropFirst(6).reduce(0) { $0 + $1.total }
-        if rest > 0 { baseCategories.append((name: "Other", total: rest)) }
-
-        // Scale category distribution to forecast total when a forecast month is selected
-        let categories: [(name: String, total: Double)]
-        if let selected = selectedData, selected.predicted, !baseCategories.isEmpty {
-            let baseTotal = baseCategories.reduce(0) { $0 + $1.total }
-            let scale = baseTotal > 0 ? selected.total / baseTotal : 1.0
-            categories = baseCategories.map { (name: $0.name, total: $0.total * scale) }
-        } else {
-            categories = baseCategories
-        }
-
         let monthNames = ["", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
         let forecast = spendingForecast
@@ -764,49 +699,6 @@ struct PortfolioView: View {
                 }
                 .frame(height: 200)
                 .padding(.horizontal)
-
-                if !categories.isEmpty {
-                    Divider().padding(.horizontal)
-
-                    TappablePieChart(
-                        categories: Array(categories.prefix(5)),
-                        selectedCategory: $selectedCategory
-                    )
-                    .frame(height: 200)
-                    .padding(.horizontal)
-
-                    let catTotal = categories.reduce(0.0) { $0 + $1.total }
-                    VStack(spacing: 8) {
-                        ForEach(categories.prefix(5), id: \.name) { cat in
-                            let pct = catTotal > 0 ? cat.total / catTotal : 0
-                            Button {
-                                withAnimation(.spring(response: 0.35, dampingFraction: 0.7)) {
-                                    selectedCategory = selectedCategory == cat.name ? nil : cat.name
-                                }
-                            } label: {
-                                HStack(spacing: 8) {
-                                    RoundedRectangle(cornerRadius: 3)
-                                        .fill(categoryColors[cat.name.lowercased()] ?? Color.gray)
-                                        .frame(width: 12, height: 12)
-                                    Text(cat.name)
-                                        .font(.caption)
-                                        .foregroundStyle(selectedCategory == cat.name ? .primary : .secondary)
-                                    Spacer()
-                                    Text(String(format: "%.0f%%", pct * 100))
-                                        .font(.caption.monospacedDigit())
-                                        .foregroundStyle(.secondary)
-                                    Text(cat.total, format: .currency(code: currencyCode).precision(.fractionLength(0)))
-                                        .font(.caption.weight(.semibold).monospacedDigit())
-                                }
-                            }
-                            .buttonStyle(BounceButtonStyle())
-                            .padding(.vertical, 4)
-                            .padding(.horizontal, 8)
-                            .background(selectedCategory == cat.name ? Palette.overlay.opacity(0.06) : .clear, in: RoundedRectangle(cornerRadius: 8))
-                        }
-                    }
-                    .padding(.horizontal)
-                }
             }
         }
         .padding(.vertical, 16)
@@ -1214,9 +1106,9 @@ struct PortfolioView: View {
         }
     }
 
-    private func stackedCategoryChart(months: [FinanceData.SpendingMonth]) -> some View {
-        return VStack(alignment: .leading, spacing: 12) {
-            Text("Category Breakdown")
+    private func spendingByMonthChart(months: [FinanceData.SpendingMonth]) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("By Month")
                 .font(.headline)
 
             if months.isEmpty {
@@ -1226,19 +1118,15 @@ struct PortfolioView: View {
             } else {
                 Chart {
                     ForEach(months) { month in
-                        ForEach(month.sortedCategories, id: \.key) { category in
+                        ForEach(SpendGroup.rows(month.categories)) { row in
                             BarMark(
                                 x: .value("Month", month.month),
-                                y: .value("Amount", category.value)
+                                y: .value("Amount", row.amount)
                             )
-                            .foregroundStyle(by: .value("Category", category.key))
+                            .foregroundStyle(row.group.color)
                         }
                     }
                 }
-                .chartForegroundStyleScale(mapping: { (cat: String) in
-                    categoryColors[cat.lowercased()] ?? Color.gray
-                })
-                .chartLegend(position: .bottom, spacing: 8)
                 .frame(height: 200)
                 .chartPlotStyle { plot in
                     plot
@@ -1274,6 +1162,7 @@ struct PortfolioView: View {
                         }
                     }
                 }
+                SpendGroupLegend(months: months)
             }
         }
         .padding(Spacing.smPlus)
