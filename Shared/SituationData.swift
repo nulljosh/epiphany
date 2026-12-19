@@ -159,6 +159,9 @@ struct Flight: Codable, Identifiable {
             (111_320 * max(abs(cos(latitude * .pi / 180)), 0.01))
     }
 
+    /// How often the maps move the planes. The move is drawn over the same time, so they glide instead of hopping.
+    static let tick: TimeInterval = 0.5
+
     enum CodingKeys: String, CodingKey {
         case id, callsign, origin, destination, latitude, longitude, status, kind
         case icao24, lat, lon, altitude, velocity, heading
