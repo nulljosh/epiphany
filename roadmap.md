@@ -27,7 +27,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Sync statements from Wealthsimple instead of uploading PDFs.
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] Verify an iOS statement upload with a real PDF.
-- [ ] Spending flow (Sankey) from income to categories.
+- [ ] iPhone and Mac: the money flow drawing, the Now, Macro and Crypto chips, and the "new stories" count the web has.
 - [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots.
 - [ ] Gain chart toggles (value, invested, cost basis): needs a value history.
 
@@ -36,8 +36,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
 - [ ] Earnings results alert for stocks you follow (reuse the alerts email).
-- [ ] "N recent updates" on a stock page: news since you last opened it.
-- [ ] Markets chips: Now, Macro, Crypto.
 - [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
 - [ ] Menu bar P&L second by second: needs IB's streaming P&L feed.
 - [ ] Untangle `ASSETS` in `src/App.jsx` and the watchlist from the 978-line trading simulator (own session).

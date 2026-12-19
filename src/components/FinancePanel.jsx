@@ -20,6 +20,8 @@ import { groupSpending, spendGroup, SPEND_GROUPS, GROUP_COLORS } from '../utils/
 import { AutopilotCard } from './TradeWorkflow';
 import PilotsCard from './PilotsCard';
 import MoneyGlance from './MoneyGlance';
+import MoneyFlow from './MoneyFlow';
+import { moneyInFor } from '../utils/moneyFlow';
 import { budgetActual, perDayLeft, coverPlan, moveBudget, budgetLeft, monthPace, projectedSpend } from '../utils/budgetActual';
 
 // Six leaf views merged under three top-level pills; a secondary pill row
@@ -230,11 +232,13 @@ function ShareBars({ title, rows, dark, t, labelStyle }) {
   );
 }
 
-// One month's top spending as a stacked bar, with arrows to step back through older statements.
-function TopSpendingCard({ months, dark, t, labelStyle }) {
+// One month from what came in to where it went, with arrows to step back through older statements. A month with no
+// money in on file falls back to a stacked bar of the spending alone.
+function TopSpendingCard({ months, cashflow, dark, t, labelStyle }) {
   const [i, setI] = useState(0);
   const month = months[Math.min(i, months.length - 1)];
   const { rows, unsorted } = groupSpending(month.categories);
+  const moneyIn = moneyInFor(month.month, cashflow);
   const arrow = (label, disabled, onClick, glyph) => (
     <button type="button" aria-label={label} disabled={disabled} onClick={onClick}
       style={{ background: 'none', border: 'none', color: disabled ? t.textTertiary : t.text, fontSize: 18, cursor: disabled ? 'default' : 'pointer', padding: '0 6px' }}>{glyph}</button>
@@ -242,13 +246,13 @@ function TopSpendingCard({ months, dark, t, labelStyle }) {
   return (
     <Card dark={dark} t={t} style={{ marginBottom: 16, padding: 20 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-        <div style={{ ...labelStyle, marginBottom: 0 }}>Top Spending, {month.month}</div>
+        <div style={{ ...labelStyle, marginBottom: 0 }}>{moneyIn > 0 ? 'Where it went' : 'Top Spending'}, {month.month}</div>
         <div>
           {arrow('Older month', i >= months.length - 1, () => setI(i + 1), '‹')}
           {arrow('Newer month', i === 0, () => setI(i - 1), '›')}
         </div>
       </div>
-      {rows.length === 0 ? <div style={{ fontSize: 13, color: t.textTertiary, marginTop: 12 }}>{unsorted > 0 ? 'Nothing sorted this month' : 'No spending this month'}</div> : (
+      {moneyIn > 0 ? <MoneyFlow moneyIn={moneyIn} grouped={{ rows, unsorted }} t={t} /> : rows.length === 0 ? <div style={{ fontSize: 13, color: t.textTertiary, marginTop: 12 }}>{unsorted > 0 ? 'Nothing sorted this month' : 'No spending this month'}</div> : (
         <>
           <div style={{ display: 'flex', height: 14, borderRadius: 7, overflow: 'hidden', gap: 2, marginTop: 12 }}>
             {rows.map((r) => (
@@ -266,7 +270,7 @@ function TopSpendingCard({ months, dark, t, labelStyle }) {
           </div>
         </>
       )}
-      {unsorted > 0 && <div style={{ fontSize: 12, color: t.textTertiary, marginTop: 12 }}>{formatCurrency(unsorted)} not sorted yet, left out of the shares above</div>}
+      {unsorted > 0 && !moneyIn && <div style={{ fontSize: 12, color: t.textTertiary, marginTop: 12 }}>{formatCurrency(unsorted)} not sorted yet, left out of the shares above</div>}
     </Card>
   );
 }
@@ -1696,7 +1700,7 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
 
         {tab === 'spending' && (
           <>
-            {spendingRecentFirst.length > 0 && <TopSpendingCard months={spendingRecentFirst} dark={dark} t={t} labelStyle={labelStyle} />}
+            {spendingRecentFirst.length > 0 && <TopSpendingCard months={spendingRecentFirst} cashflow={cashflow} dark={dark} t={t} labelStyle={labelStyle} />}
             <MoneyGlance recurring={recurring} cashflow={cashflow} insights={insights} income={income} cash={cashValue} dark={dark} t={t} />
             {(() => {
               const e = earnedThisYear(statementFiles);
