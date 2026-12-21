@@ -93,7 +93,7 @@ struct SettingsView: View {
     }
 
     private var brokerageCard: some View {
-        settingsCard("Brokerage", subtitle: "Connect a brokerage through SnapTrade to sync holdings and cash.") {
+        settingsCard("Brokerage", subtitle: "Connect a brokerage through SnapTrade to sync holdings and cash. RBC is not on SnapTrade: use Bank statements below.") {
             VStack(alignment: .leading, spacing: 10) {
                 if appState.brokerLinked {
                     if let stale = staleBroker {
