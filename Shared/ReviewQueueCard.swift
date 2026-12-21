@@ -7,7 +7,7 @@ struct ReviewQueueCard: View {
     @State private var isOpen = false
 
     static let categories = ["food", "groceries", "coffee", "pharmacy", "shopping", "tech", "apps", "transit", "gas",
-                             "pets", "fitness", "entertainment", "auto", "services", "transfers", "alcohol", "cannabis",
+                             "pets", "laundry", "fitness", "entertainment", "auto", "services", "transfers", "vape", "alcohol", "cannabis",
                              "housing", "utilities", "health", "insurance", "subscriptions", "other"]
 
     var body: some View {
