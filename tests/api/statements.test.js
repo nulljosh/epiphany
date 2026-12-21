@@ -13,6 +13,7 @@ const kvMock = {
   set: vi.fn((key, value) => { store.set(key, value); return Promise.resolve('OK'); }),
   del: vi.fn((key) => { store.delete(key); return Promise.resolve(1); }),
 };
+kvMock.getStrict = kvMock.get;
 vi.mock('../../server/api/_kv.js', () => ({ getKv: vi.fn().mockResolvedValue(kvMock) }));
 
 // Statement PDFs live in the blob store, apart from the user record, which only holds the

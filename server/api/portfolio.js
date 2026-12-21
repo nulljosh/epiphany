@@ -1,7 +1,7 @@
 import { getKv } from './_kv.js';
 import { getSessionUser, errorResponse } from './auth-helpers.js';
 import { checkRateLimit } from './_ratelimit.js';
-import { refreshBank, withBankOverlay } from './bank.js';
+import { refreshBank, withBankOverlay, withoutBankRows } from './bank.js';
 import { paidDown } from '../../src/utils/debtPayoff.js';
 
 const ARRAY_FIELDS = ['holdings', 'accounts', 'debt', 'goals', 'spending', 'giving', 'incomePhases', 'subscriptions', 'bills', 'credits'];
@@ -156,7 +156,7 @@ export default async function handler(req, res) {
       return hasIncoming ? incoming : current;
     };
 
-    const payload = scrubRemovedDebts({
+    const payload = withoutBankRows(scrubRemovedDebts({
       holdings: mergeField('holdings'),
       accounts: mergeField('accounts'),
       budget: mergeBudget(),
@@ -170,7 +170,7 @@ export default async function handler(req, res) {
       credits: mergeField('credits'),
       telecom: body.telecom ?? existing.telecom ?? null,
       updatedAt: new Date().toISOString(),
-    });
+    }), await kv.get(`bank:${session.userId}`));
 
     // A save that drops everything typed in by hand keeps the last good copy next to it.
     if (hasTypedRows(stored) && !hasTypedRows(payload)) await kv.setStrict(`portfolio-backup:${session.userId}`, stored);

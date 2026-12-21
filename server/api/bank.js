@@ -9,8 +9,8 @@
 //   { action: 'disconnect', itemId }  revokes the link at Plaid and drops its balances
 //
 // Everything lives in one KV record, bank:<userId>: { items, pending, accounts, syncedAt }.
-import crypto from 'node:crypto';
 import { getKv } from './_kv.js';
+import { seal, unseal } from './_seal.js';
 import { checkRateLimit } from './_ratelimit.js';
 import { getSessionUser, errorResponse } from './auth-helpers.js';
 import { isAdmin } from './gates.js';
@@ -22,20 +22,8 @@ const bankKey = (userId) => `bank:${userId}`;
 
 export const bankConfigured = () => Boolean(process.env.PLAID_CLIENT_ID && process.env.PLAID_SECRET && process.env.PLAID_TOKEN_KEY);
 
-// A Plaid access token reads someone's bank account, so it is never stored in the clear.
-const tokenKey = () => crypto.createHash('sha256').update(process.env.PLAID_TOKEN_KEY).digest();
-export function seal(text) {
-  const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', tokenKey(), iv);
-  const body = Buffer.concat([c.update(text, 'utf8'), c.final()]);
-  return Buffer.concat([iv, c.getAuthTag(), body]).toString('base64');
-}
-export function unseal(sealed) {
-  const raw = Buffer.from(sealed, 'base64');
-  const d = crypto.createDecipheriv('aes-256-gcm', tokenKey(), raw.subarray(0, 12));
-  d.setAuthTag(raw.subarray(12, 28));
-  return Buffer.concat([d.update(raw.subarray(28)), d.final()]).toString('utf8');
-}
+// A Plaid access token reads someone's bank account, so it is sealed on its own, inside a record that is sealed too.
+export { seal, unseal };
 
 async function plaid(path, body) {
   const res = await fetch(`https://${process.env.PLAID_ENV || 'production'}.plaid.com${path}`, {
@@ -255,6 +243,18 @@ export function withBankOverlay(data, record) {
     ...rows.map(({ name, type, balance }) => ({ name, type, balance, source: 'bank' })),
   ];
   return data;
+}
+
+// A native app saves the whole portfolio back, linked bank rows included. They live in the bank record only,
+// which is sealed, so they are taken out before a save.
+export function withoutBankRows(data, record) {
+  const names = new Set((record?.accounts || []).map((a) => a.name));
+  const mine = (source, name) => source !== 'bank' && !names.has(name);
+  return {
+    ...data,
+    ...(Array.isArray(data.accounts) && { accounts: data.accounts.filter((a) => mine(a.source, a.name)) }),
+    ...(Array.isArray(data.holdings) && { holdings: data.holdings.filter((h) => mine(h.source, h.account)) }),
+  };
 }
 
 // Account deletion: revoke every link at Plaid, then forget it.

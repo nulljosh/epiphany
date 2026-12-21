@@ -197,7 +197,7 @@ export default async function handler(req, res) {
       );
       const spendingMonth = summary?.spendingMonth || summarizeTransactions([], filename);
       const transactions = summary?.transactions;
-      const statements = await kv.get(statementsKey);
+      const statements = await kv.getStrict(statementsKey); // strict: an outage read as "none" would be saved over the list
       const recordId = `${session.userId}:${Date.now()}:${safeName(filename)}`;
 
       let blobUrl;
@@ -230,7 +230,7 @@ export default async function handler(req, res) {
       const id = typeof req.query?.id === 'string' ? req.query.id : '';
       if (!id) return errorResponse(res, 400, 'id is required');
 
-      const statements = await kv.get(statementsKey);
+      const statements = await kv.getStrict(statementsKey);
       const existing = (Array.isArray(statements) ? statements : []).find((item) => item?.id === id);
       const nextStatements = (Array.isArray(statements) ? statements : []).filter((item) => item?.id !== id);
       await kv.set(statementsKey, nextStatements);
@@ -245,7 +245,7 @@ export default async function handler(req, res) {
 
     // Mark all reviewed: every row still in the review queue leaves it as is.
     if (req.method === 'PATCH' && action === 'mark-reviewed') {
-      const statements = await kv.get(statementsKey);
+      const statements = await kv.getStrict(statementsKey);
       const list = Array.isArray(statements) ? statements : [];
       const nextStatements = list.map((item) => (item?.transactions || []).some(needsReview)
         ? { ...item, transactions: item.transactions.map((txn) => (needsReview(txn) ? { ...txn, reviewed: true } : txn)) }
@@ -262,7 +262,7 @@ export default async function handler(req, res) {
         return errorResponse(res, 400, 'id, transactionId and category are required');
       }
 
-      const statements = await kv.get(statementsKey);
+      const statements = await kv.getStrict(statementsKey);
       const list = Array.isArray(statements) ? statements : [];
       const index = list.findIndex((item) => item?.id === id);
       if (index === -1) return errorResponse(res, 404, 'Statement not found');

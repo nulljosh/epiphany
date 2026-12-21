@@ -1,4 +1,5 @@
 import { Redis } from '@upstash/redis';
+import { toStored, fromStored } from './_seal.js';
 
 let _kv = null;
 let _loaded = false;
@@ -39,12 +40,15 @@ export async function getKv() {
         catch (err) { console.error(`[KV] ${name} error:`, err.message); return null; }
       };
 
+      const read = async (k) => fromStored(k, await redis.get(k));
+      const write = (k, v, ...rest) => redis.set(k, toStored(k, v), ...rest);
+
       _kv = {
         // Payment handlers must distinguish a storage outage from a missing key.
-        getStrict: (...args) => redis.get(...args),
-        setStrict: (...args) => redis.set(...args),
-        get: wrap('get', (...args) => redis.get(...args)),
-        set: wrap('set', (...args) => redis.set(...args)),
+        getStrict: read,
+        setStrict: write,
+        get: wrap('get', read),
+        set: wrap('set', write),
         del: wrap('del', (...args) => redis.del(...args)),
         keys: wrap('keys', (...args) => redis.keys(...args)),
         incr: wrap('incr', (...args) => redis.incr(...args)),
