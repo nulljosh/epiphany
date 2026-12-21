@@ -26,7 +26,7 @@ struct MarketsView: View {
     ]
     @State private var sortField: MarketSortField = .change
     @State private var sortAscending = false
-    @State private var marketFilter: MarketFilter = .all
+    @State private var marketFilter: MarketFilter = .now
 
     private var allItems: [MarketItem] {
         var items: [MarketItem] = []
@@ -59,10 +59,11 @@ struct MarketsView: View {
         if let name = activeList, let list = appState.watchlistLists.first(where: { $0.name == name }) {
             items = items.filter { list.symbols.contains($0.symbol) }
         }
-        switch marketFilter {
-        case .all: break
-        case .stocks: items = items.filter { if case .stock = $0.kind { return true }; return false }
-        case .commodities: items = items.filter { if case .commodity = $0.kind { return true }; return false }
+        // A search or a saved list looks everywhere, whichever chip is on.
+        switch searchText.isEmpty && activeList == nil ? marketFilter : nil {
+        case nil: break
+        case .now: items = items.filter { if case .stock = $0.kind { return true }; return false }
+        case .macro: items = items.filter { if case .commodity = $0.kind { return true }; return false }
         case .crypto: items = items.filter { if case .crypto = $0.kind { return true }; return false }
         }
         // Same Long/Hold/Short read as the stock page, from today's sparkline closes.
@@ -680,12 +681,9 @@ private struct MarketItem: Identifiable {
     }
 }
 
+/// Now is stocks. Macro is the indexes, the dollar, the 10-year yield, metals and energy. Same three as the website.
 private enum MarketFilter: String, CaseIterable, Identifiable {
-    case all = "All"
-    case stocks = "Stocks"
-    case commodities = "Commodities"
-    case crypto = "Crypto"
-
+    case now = "Now", macro = "Macro", crypto = "Crypto"
     var id: String { rawValue }
 }
 

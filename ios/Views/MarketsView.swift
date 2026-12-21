@@ -14,7 +14,7 @@ struct MarketsView: View {
     @State private var sortField: MarketSortField = .changePercent
     @AppStorage("watchlist_sort") private var watchlistSort: WatchlistSort = .manual
     @State private var sortAscending = false
-    @State private var marketFilter: MarketFilter = .all
+    @State private var marketFilter: MarketFilter = .now
     @State private var gainersOnly = false
     @State private var signalFilter: Indicators.TradeSignal?
     @State private var selectedMarketItem: MarketItem?
@@ -96,10 +96,11 @@ struct MarketsView: View {
                 return true
             }
         }
-        switch marketFilter {
-        case .all: break
-        case .stocks: items = items.filter { if case .stock = $0.kind { return true }; return false }
-        case .commodities: items = items.filter { if case .commodity = $0.kind { return true }; return false }
+        // A search looks everywhere, whichever chip is on.
+        switch searchText.isEmpty ? marketFilter : nil {
+        case nil: break
+        case .now: items = items.filter { if case .stock = $0.kind { return true }; return false }
+        case .macro: items = items.filter { if case .commodity = $0.kind { return true }; return false }
         case .crypto: items = items.filter { if case .crypto = $0.kind { return true }; return false }
         }
         if gainersOnly { items = items.filter { $0.changePercent > 0 } }
@@ -237,13 +238,6 @@ struct MarketsView: View {
                     }
                     ToolbarItemGroup(placement: .topBarTrailing) {
                     Menu {
-                        Picker("Asset Type", selection: $marketFilter) {
-                            ForEach(MarketFilter.allCases) { filter in
-                                Text(filter.label).tag(filter)
-                            }
-                        }
-                        .pickerStyle(.menu)
-
                         Picker("Sort By", selection: $sortField) {
                             ForEach(MarketSortField.allCases) { field in
                                 Text(field.label).tag(field)
@@ -455,7 +449,16 @@ struct MarketsView: View {
                 }
             }
 
-            if !isSearching, !appState.stocks.isEmpty {
+            if !isSearching {
+                Picker("Show", selection: $marketFilter) {
+                    ForEach(MarketFilter.allCases) { Text($0.rawValue).tag($0) }
+                }
+                .pickerStyle(.segmented)
+                .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
+            }
+
+            if !isSearching, marketFilter == .now, !appState.stocks.isEmpty {
                 MarketPulse(stocks: appState.stocks, sparklines: appState.sparklineCache) { selectedStock = $0 }
                     .listRowInsets(EdgeInsets())
                     .listRowBackground(Color.clear)
@@ -463,7 +466,7 @@ struct MarketsView: View {
             }
 
             // While a query is typed the watchlist steps aside; matches from it still show in the list below.
-            if !isSearching || searchText.isEmpty, !appState.watchlistStocks.isEmpty || !appState.watchlistLists.isEmpty {
+            if isSearching || marketFilter == .now, searchText.isEmpty, !appState.watchlistStocks.isEmpty || !appState.watchlistLists.isEmpty {
                 Section {
                     ForEach(shownListStocks) { stock in
                         Button {
@@ -720,19 +723,10 @@ private extension MarketsView {
 
 // MARK: - Filter
 
+/// Now is stocks. Macro is the indexes, the dollar, the 10-year yield, metals and energy. Same three as the website.
 private enum MarketFilter: String, CaseIterable, Identifiable {
-    case all, stocks, commodities, crypto
-
+    case now = "Now", macro = "Macro", crypto = "Crypto"
     var id: String { rawValue }
-
-    var label: String {
-        switch self {
-        case .all: return "All"
-        case .stocks: return "Stocks"
-        case .commodities: return "Commodities"
-        case .crypto: return "Crypto"
-        }
-    }
 }
 
 // MARK: - Sort

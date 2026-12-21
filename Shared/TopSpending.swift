@@ -39,10 +39,11 @@ struct YearToDateCard: View {
     }
 }
 
-/// "Top spending" for one statement month: one stacked bar of groups and a legend with each share, with arrows to step back
+/// One statement month from what came in to where it went. A month with no money in on file falls back to one stacked bar of groups and a legend with each share, with arrows to step back
 /// through older months. `months` is newest first.
 struct TopSpendingBar: View {
     let months: [FinanceData.SpendingMonth]
+    var cashflow: [CashflowMonth] = []
     @State private var index = 0
 
     var body: some View {
@@ -50,9 +51,10 @@ struct TopSpendingBar: View {
             let month = months[min(index, months.count - 1)]
             let rows = SpendGroup.rows(month.categories)
             let unsorted = SpendGroup.unsorted(month.categories)
+            let moneyIn = MoneyFlow.moneyIn(month.sortKey, cashflow)
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
-                    Text("Top Spending, \(month.month)").font(.headline)
+                    Text("\(moneyIn > 0 ? "Where It Went" : "Top Spending"), \(month.month)").font(.headline)
                     Spacer()
                     Button { index += 1 } label: { Image(systemName: "chevron.left") }
                         .disabled(index >= months.count - 1).accessibilityLabel("Older month")
@@ -60,7 +62,9 @@ struct TopSpendingBar: View {
                         .disabled(index == 0).accessibilityLabel("Newer month")
                 }
                 .buttonStyle(.borderless)
-                if rows.isEmpty {
+                if moneyIn > 0, let flow = MoneyFlow(moneyIn: moneyIn, rows: rows, unsorted: unsorted) {
+                    MoneyFlowView(flow: flow)
+                } else if rows.isEmpty {
                     Text(unsorted > 0 ? "Nothing sorted this month" : "No spending this month").font(.caption).foregroundStyle(.secondary)
                 } else {
                     GeometryReader { g in
@@ -84,7 +88,7 @@ struct TopSpendingBar: View {
                         }
                     }
                 }
-                if unsorted > 0 {
+                if unsorted > 0, moneyIn == 0 {
                     Text("\(CurrencyFormatter.formatPrice(unsorted)) not sorted yet, left out of the shares above")
                         .font(.caption).foregroundStyle(.secondary)
                 }

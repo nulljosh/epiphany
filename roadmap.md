@@ -26,7 +26,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Sync statements from Wealthsimple instead of uploading PDFs.
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] Verify an iOS statement upload with a real PDF.
-- [ ] iPhone and Mac: the money flow drawing, the Now, Macro and Crypto chips, and the "new stories" count the web has.
 - [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots.
 - [ ] Gain chart toggles (value, invested, cost basis): needs a value history.
 

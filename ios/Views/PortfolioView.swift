@@ -608,7 +608,7 @@ struct PortfolioView: View {
             if actuals.isEmpty {
                 emptyState("No transaction data")
             } else {
-                TopSpendingBar(months: spendingMonths.reversed()).padding(.horizontal)
+                TopSpendingBar(months: spendingMonths.reversed(), cashflow: appState.cashflow).padding(.horizontal)
                 SpendRaceCard(statements: appState.statements).padding(.horizontal)
                 YearToDateCard(months: spendingMonths).padding(.horizontal)
                 VStack(alignment: .leading, spacing: 4) {

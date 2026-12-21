@@ -23,6 +23,7 @@ struct StockDetailView: View {
     @State private var error: String?
     @State private var priceHistory: [PriceHistory.DataPoint] = []
     @State private var relatedNews: [NewsArticle] = []
+    @State private var lastSeen: Date? // when this stock was last opened, nil the first time
     @State private var newsError = false
     @State private var scrubPrice: (date: Date, price: Double)?
     @State private var tallChart = false
@@ -71,6 +72,7 @@ struct StockDetailView: View {
                             .background(signalColor(sig).opacity(0.18), in: Capsule())
                             .foregroundStyle(signalColor(sig))
                     }
+                    newStories
                 }
                 .padding(.top, 8)
 
@@ -156,9 +158,11 @@ struct StockDetailView: View {
                 EarningsHistoryCard(symbol: stock.symbol, price: stock.price)
 
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Related News")
-                        .font(.headline)
-                        .padding(.horizontal)
+                    HStack(alignment: .firstTextBaseline) {
+                        Text("Related News").font(.headline)
+                        newStories
+                    }
+                    .padding(.horizontal)
 
                     if newsError {
                         Text("News unavailable")
@@ -511,6 +515,16 @@ struct StockDetailView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// "3 new stories since you last looked", or nothing.
+    @ViewBuilder private var newStories: some View {
+        let fresh = StockSeen.fresh(relatedNews, since: lastSeen).count
+        if fresh > 0 {
+            Text("\(StockSeen.label(fresh)) since you last looked")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(Color.accentColor)
+        }
+    }
+
     private func compactNewsRow(_ article: NewsArticle) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(article.title)
@@ -535,6 +549,7 @@ struct StockDetailView: View {
 
     private func loadRelatedNews() async {
         newsError = false
+        if lastSeen == nil { lastSeen = StockSeen.visit(stock.symbol) }
         do {
             relatedNews = try await EpiphanyAPI.shared.fetchStockNews(query: stock.symbol)
         } catch {

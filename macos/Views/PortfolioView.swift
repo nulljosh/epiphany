@@ -588,7 +588,7 @@ struct PortfolioView: View {
                 emptyState("No spending data available")
             } else {
                 VStack(spacing: 16) {
-                    TopSpendingBar(months: months).padding(.horizontal)
+                    TopSpendingBar(months: months, cashflow: appState.cashflow).padding(.horizontal)
                     MoneyGlance(recurring: appState.recurring, cashflow: appState.cashflow, insights: appState.insights,
                                         income: EpiphanyAPI.shared.lastIncome,
                                         cash: (appState.financeData?.accounts ?? []).reduce(0) { $0 + ($1.cash ?? ($1.type == "investment" ? 0 : $1.balance)) })

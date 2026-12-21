@@ -28,6 +28,7 @@ struct StockDetailView: View {
     @State private var error: String?
     @State private var priceHistory: [PriceHistory.DataPoint] = []
     @State private var relatedNews: [NewsArticle] = []
+    @State private var lastSeen: Date? // when this stock was last opened, nil the first time
     @State private var newsError = false
     @State private var isLoadingNews = true
     @State private var scrubPrice: (date: Date, price: Double)?
@@ -207,9 +208,10 @@ struct StockDetailView: View {
                                 ProgressView()
                                     .controlSize(.small)
                             } else {
-                                Text("\(relatedNews.count)")
-                                    .font(.caption)
-                                    .foregroundStyle(.secondary)
+                                let fresh = StockSeen.fresh(relatedNews, since: lastSeen).count
+                                Text(fresh > 0 ? "\(StockSeen.label(fresh)) since you last looked" : "\(relatedNews.count)")
+                                    .font(.caption.weight(fresh > 0 ? .semibold : .regular))
+                                    .foregroundStyle(fresh > 0 ? Color.accentColor : .secondary)
                                 Image(systemName: "chevron.up")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(.secondary)
@@ -846,6 +848,7 @@ struct StockDetailView: View {
         isLoadingNews = true
         defer { isLoadingNews = false }
         newsError = false
+        if lastSeen == nil { lastSeen = StockSeen.visit(stock.symbol) }
         do {
             relatedNews = try await EpiphanyAPI.shared.fetchStockNews(query: stock.symbol)
         } catch {
