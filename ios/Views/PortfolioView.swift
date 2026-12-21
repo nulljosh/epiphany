@@ -150,27 +150,23 @@ struct PortfolioView: View {
                                 accountsBreakdown(accounts)
                             }
 
+                            // Money you own first, then where it went; the rest sits below.
+                            if let portfolio = resolvedPortfolio, !portfolio.holdings.isEmpty {
+                                holdingsContent(portfolio)
+                            }
+
                             combinedSpendingCard
+                            ReviewQueueCard()
+                                .padding(.horizontal)
 
                             MoneyGlance(recurring: appState.recurring, cashflow: appState.cashflow, insights: appState.insights,
                                         income: EpiphanyAPI.shared.lastIncome,
                                         cash: (appState.financeData?.accounts ?? []).reduce(0) { $0 + ($1.cash ?? ($1.type == "investment" ? 0 : $1.balance)) })
                                 .padding(.horizontal)
-
-                            BillHistoryCard(recurring: appState.recurring)
-                                .padding(.horizontal)
-
-
-                            EarnedThisYearCard(statements: appState.statements)
-                                .padding(.horizontal)
                             RecentActivityCard(statements: appState.statements, recurring: appState.recurring)
                                 .padding(.horizontal)
-                            ReviewQueueCard()
+                            BillHistoryCard(recurring: appState.recurring)
                                 .padding(.horizontal)
-
-                            if let portfolio = resolvedPortfolio, !portfolio.holdings.isEmpty {
-                                holdingsContent(portfolio)
-                            }
 
                             planningCard
 

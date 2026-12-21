@@ -11,6 +11,8 @@ struct SettingsView: View {
     @State private var avatarError: String?
     @State private var showChangeName = false
     @State private var brokerConnecting = false
+    @State private var bankLink = BankLink()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var brokerStatus: String?
     @State private var brokerLinkURL: URL?
     // A broker whose login expired: SnapTrade marks it disabled and its old numbers stay up looking current.
@@ -29,6 +31,8 @@ struct SettingsView: View {
             appState.loadAvatar()
             appState.restoreBrokerageSelection()
         }
+        // Back from the Plaid sign-in in the browser: status finishes the link and pulls new months.
+        .task(id: scenePhase) { if scenePhase == .active, appState.isLoggedIn { _ = await bankLink.run("status", appState: appState) } }
         .task {
             guard appState.brokerLinked, let r = try? await EpiphanyAPI.shared.syncBroker() else { return }
             staleBroker = r.connections?.first { $0.disabled == true }?.brokerName
@@ -126,19 +130,6 @@ struct SettingsView: View {
                             Label(appState.brokerName, systemImage: "checkmark.circle.fill")
                                 .foregroundStyle(.secondary)
                         }
-                        Button {
-                            Task { await connectBrokerage() }
-                        } label: {
-                            HStack {
-                                Label("Re-sync brokerage", systemImage: "link")
-                                Spacer()
-                                if brokerConnecting {
-                                    ProgressView()
-                                        .controlSize(.small)
-                                }
-                            }
-                        }
-                        .disabled(brokerConnecting)
                         Button(role: .destructive) {
                             Task { await disconnectBrokerage() }
                         } label: {
@@ -173,6 +164,10 @@ struct SettingsView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
+                }
+
+                if bankLink.configured {
+                    Section { BankRows(link: bankLink) } header: { Text("Bank statements") } footer: { Text(BankLink.footer) }
                 }
 
                 Section("Map") {
@@ -335,10 +330,9 @@ struct SettingsView: View {
         isUploadingAvatar = false
     }
 
-    // 9 Epiphany glyphs x 12 duotones at the old file names, the same files the web app serves.
+    // 18 Wall Street still lifes, the same files the web app serves.
     private static func randomGodAvatarURL() -> URL {
-        let gods = ["aphrodite", "ares", "artemis", "athena", "demeter", "dionysus", "hera", "hermes", "zeus"]
-        return URL(string: "https://epiphany.jaybulb.com/avatars/gods/\(gods.randomElement()!)-\(Int.random(in: 0..<12)).jpg")!
+        URL(string: "https://epiphany.jaybulb.com/avatars/street/\(Int.random(in: 0..<18)).jpg")!
     }
 
 }

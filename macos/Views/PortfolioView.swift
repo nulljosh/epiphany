@@ -597,8 +597,6 @@ struct PortfolioView: View {
                     BillHistoryCard(recurring: appState.recurring)
                         .padding(.horizontal)
 
-                    EarnedThisYearCard(statements: appState.statements)
-                        .padding(.horizontal)
                     RecentActivityCard(statements: appState.statements, recurring: appState.recurring)
                         .padding(.horizontal)
 

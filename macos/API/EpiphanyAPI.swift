@@ -308,12 +308,11 @@ final class EpiphanyAPI {
     }
 
     func fetchFearGreed() async throws -> FearGreedResponse {
+        // CNN blocks the Worker's IPs, so the server answers with its own two-signal gauge, which
+        // sat near 51 while CNN read 40. The device can reach CNN, so the real index comes first.
+        if let cnn = try? await fetchFearGreedFromCNN() { return cnn }
         let url = try makeURL("/api/fear-greed")
-        let request = URLRequest(url: url)
-        let data = try await perform(request)
-        if let server = try? decode(FearGreedResponse.self, from: data) { return server }
-        // CNN blocks the Worker's IPs, so the server often has nothing. The device can ask CNN itself.
-        return try await fetchFearGreedFromCNN()
+        return try decode(FearGreedResponse.self, from: try await perform(URLRequest(url: url)))
     }
 
     private func fetchFearGreedFromCNN() async throws -> FearGreedResponse {
@@ -423,6 +422,25 @@ final class EpiphanyAPI {
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         _ = try await perform(request)
+    }
+
+    struct BankResponse: Decodable {
+        struct Bank: Decodable, Identifiable { let itemId: String; let name: String; let stopped: Bool?; var id: String { itemId } }
+        let configured: Bool?
+        let banks: [Bank]?
+        let linkUrl: String?
+        let syncedAt: String?
+    }
+
+    /// POST /api/bank: Plaid link for RBC, Wealthsimple and other Canadian banks. "status" also pulls
+    /// new transactions into one statement per month. Owner only on the server.
+    func bank(action: String, itemId: String? = nil) async throws -> BankResponse {
+        var request = URLRequest(url: try makeURL("/api/bank"))
+        request.httpMethod = "POST"
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(["action": action, "itemId": itemId].compactMapValues { $0 })
+        return try decode(BankResponse.self, from: try await perform(request))
     }
 
     // MARK: - Portfolio

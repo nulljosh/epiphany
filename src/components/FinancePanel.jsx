@@ -13,7 +13,7 @@ import EpiphanyFinance from './EpiphanyFinance';
 import ReviewQueue from './ReviewQueue';
 import { vsMarket, holdingFilters, filterHoldings, yearlyDividends, unrealizedGain, dividendCalendar, earningsDates, earningsIcs, todayGain, groupAccounts, holdingsByCountry, concentration } from '../utils/allocation';
 import { holdingsBySector } from '../utils/sectors';
-import { yearToDate, recentActivity, earnedThisYear, sinceLastVisit, billsByMonth, spendRace, recurringKey, biggestExpense, lastSevenDays, monthlyPay } from '../utils/moneyGlance';
+import { yearToDate, recentActivity, sinceLastVisit, billsByMonth, spendRace, recurringKey, biggestExpense, lastSevenDays, monthlyPay } from '../utils/moneyGlance';
 import { groupSpending, spendGroup, SPEND_GROUPS, GROUP_COLORS } from '../utils/spendGroups';
 // The Trade tab shows Autopilot only (paper by default, live capped). The manual recommend-and-review flow in
 // TradeWorkflow stays off: it adds USD trade values to CAD cash and needs the same currency conversion first.
@@ -1702,23 +1702,6 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
           <>
             {spendingRecentFirst.length > 0 && <TopSpendingCard months={spendingRecentFirst} cashflow={cashflow} dark={dark} t={t} labelStyle={labelStyle} />}
             <MoneyGlance recurring={recurring} cashflow={cashflow} insights={insights} income={income} cash={cashValue} dark={dark} t={t} />
-            {(() => {
-              const e = earnedThisYear(statementFiles);
-              if (e.dividends <= 0 && e.interest <= 0) return null;
-              return (
-                <Card dark={dark} t={t} style={{ marginBottom: 16 }}>
-                  <div style={sectionStyle}>
-                    <div style={labelStyle}>Earned This Year</div>
-                    {[['Dividends', e.dividends], ['Interest', e.interest]].filter(([, v]) => v > 0).map(([label, v], i, arr) => (
-                      <div key={label} style={{ ...rowStyle, ...(i === arr.length - 1 ? { borderBottom: 'none' } : {}) }}>
-                        <span style={{ fontSize: 14 }}>{label}</span>
-                        <span style={{ fontWeight: 600, fontSize: 14, color: t.green, fontVariantNumeric: 'tabular-nums' }}>+{formatCurrency(v)}</span>
-                      </div>
-                    ))}
-                  </div>
-                </Card>
-              );
-            })()}
             {recentActivity(statementFiles).length > 0 && (
               <Card dark={dark} t={t} style={{ marginBottom: 16 }}>
                 <div style={sectionStyle}>

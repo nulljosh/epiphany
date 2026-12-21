@@ -13,6 +13,8 @@ struct SettingsView: View {
     @State private var showChangePassword = false
     @State private var showDeleteAccount = false
     @State private var brokerConnecting = false
+    @State private var bankLink = BankLink()
+    @Environment(\.scenePhase) private var scenePhase
     @State private var brokerStatus: String?
     @State private var staleBroker: String?
 
@@ -25,6 +27,8 @@ struct SettingsView: View {
             appState.loadAvatar()
             appState.restoreBrokerageSelection()
         }
+        // Back from the Plaid sign-in in the browser: status finishes the link and pulls new months.
+        .task(id: scenePhase) { if scenePhase == .active, appState.isLoggedIn { _ = await bankLink.run("status", appState: appState) } }
         .task { await checkStaleBroker() }
         // The reconnect portal runs in the browser; coming back to the app is the cue to look again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -135,6 +139,7 @@ struct SettingsView: View {
                     if appState.user?.tier != "pro" { proCard }
                     accountCard
                     brokerageCard
+                    if bankLink.configured { settingsCard("Bank statements", subtitle: BankLink.footer) { BankRows(link: bankLink) } }
                     mapSourcesCard
                     appearanceCard
                     signOutCard
@@ -395,9 +400,8 @@ struct SettingsView: View {
         guard !isUploadingAvatar else { return }
         isUploadingAvatar = true
         defer { isUploadingAvatar = false }
-        // 9 Epiphany glyphs x 12 duotones (old file names), the same files the iPhone and web pick from.
-        let gods = ["aphrodite", "ares", "artemis", "athena", "demeter", "dionysus", "hera", "hermes", "zeus"]
-        guard let url = URL(string: "https://epiphany.jaybulb.com/avatars/gods/\(gods.randomElement()!)-\(Int.random(in: 0..<12)).jpg"),
+        // 18 Wall Street still lifes, the same files the iPhone and web pick from.
+        guard let url = URL(string: "https://epiphany.jaybulb.com/avatars/street/\(Int.random(in: 0..<18)).jpg"),
               let (data, _) = try? await URLSession.shared.data(from: url), NSImage(data: data) != nil else { return }
         appState.saveAvatarData(data)
         try? await EpiphanyAPI.shared.uploadAvatar(imageData: data)
