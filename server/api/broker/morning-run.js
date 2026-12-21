@@ -12,8 +12,8 @@
 // average the target is SSO (2x S&P 500), below it BIL (T-bills). Each user is sized to the target and the
 // other side is sold, so a switch only happens when the side changes. Paper mode logs simulated
 // fills against a KV position book. Live mode (real orders through the user's
-// linked SnapTrade brokerage) exists below but is unreachable -- autopilot.js
-// forces mode to 'paper' until live execution is vetted further.
+// linked SnapTrade brokerage) is opt-in: autopilot.js defaults to 'paper' and accepts
+// mode 'live' from the web and Mac apps. The caps below bound it.
 import { getKv } from '../_kv.js';
 import { YAHOO_HEADERS } from '../stocks-shared.js';
 import { verifyCronSecret } from '../_shared-secret.js';

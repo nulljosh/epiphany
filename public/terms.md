@@ -2,7 +2,7 @@
 
 **Epiphany** — Portfolio Intelligence Platform
 
-**Last Updated:** June 15, 2026
+**Last Updated:** December 21, 2026
 
 ## 1. Educational Use Only
 
@@ -12,18 +12,15 @@ Past performance does not guarantee future results.
 
 ## 2. Paper Trading Simulator
 
-The Epiphany Simulator is a paper-trading tool only. No real money, real orders, or real account transactions occur in the simulator. All simulated trades are for educational demonstration purposes and do not execute in any real brokerage account.
+The Epiphany Simulator is a paper-trading tool only. No real money, real orders, or real account transactions occur in the simulator. The simulator is separate from autopilot, described in section 3. All simulated trades are for educational demonstration purposes and do not execute in any real brokerage account.
 
-## 3. Read-Only Brokerage Access
+## 3. Brokerage and Bank Access
 
-Epiphany connects to your brokerage account via SnapTrade in read-only mode. Epiphany cannot:
-- Execute real trades
-- Place real orders
-- Withdraw funds
-- Transfer securities
-- Make any changes to your account
+**Banks.** Bank links run through Plaid and are read only. Epiphany cannot move money in or out of a bank account.
 
-All brokerage connections are for data retrieval and portfolio visibility only.
+**Brokerages.** Brokerage links run through SnapTrade. Epiphany uses them to read your holdings and balances. The link also asks for permission to place trades, because the optional autopilot needs it. Epiphany does not withdraw funds or transfer securities.
+
+**Autopilot.** Autopilot is off until you turn it on, and it starts in paper mode, where every trade is simulated. If you switch it to live mode, Epiphany places real orders with real money in your linked brokerage, following a fixed rule, without asking you before each one. Live mode is limited to $50 a trade and 20 trades, then goes back to paper. You can turn it off at any time. You can lose money, and you are responsible for the trades it places.
 
 ## 4. Disclaimer of Liability
 

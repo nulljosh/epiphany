@@ -176,7 +176,7 @@ export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zoomi
         </div>
         <div className="word-band" aria-hidden="true"><canvas className="word-canvas" /></div>
         <p className="legal">© 2026 Joshua Trommel · Apache 2.0 · <a href="/privacy.html">Privacy</a></p>
-        <p className="legal note">Epiphany provides educational and informational tools only and does not provide investment advice. Past performance does not guarantee future results. Brokerage connections are read-only.</p>
+        <p className="legal note">Epiphany provides educational and informational tools only and does not provide investment advice. Past performance does not guarantee future results. Bank links are read only. Brokerage links place trades only if you turn on live autopilot.</p>
       </footer>
     </div>
   );
