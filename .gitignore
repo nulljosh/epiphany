@@ -197,3 +197,5 @@ docs/ad/*.mp4
 ios/fastlane/screenshots/
 *-tmp.mjs
 public/book/index.html
+
+.asc/publish/
