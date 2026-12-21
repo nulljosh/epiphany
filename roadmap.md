@@ -69,4 +69,4 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] SnapTrade billing keeps failing, fix it permanently. The November bill is now paid, and it confirms manual refreshes are billed per call ($0.05 each, 15 in November). Details in the vault, `snaptrade.md`. Refreshes are already limited in code (2026-12-17); the next bill confirms the fix, so it stays open.
 
 ## Ingested 2026-12-17
-- [ ] (Note "Epiphany") See how we can add RBC (Plaid). Blocker: Plaid does not support RBC's phone approval check, and two tries failed (#320).
+- [ ] **RBC via Plaid** (2026-12-21): RBC investment accounts and holdings now pull through Plaid, and any number of banks and brokerages link side by side. RBC will not link on the free Plaid trial (app-approval MFA). Its OAuth route needs Plaid production access: finish the full-access application (mostly filled; security practices questions and submit are Joshua's), then link RBC through it.
