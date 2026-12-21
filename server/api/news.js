@@ -1,4 +1,5 @@
 import { applyCors } from './_cors.js';
+import { aboutTicker } from './_ticker-news.js';
 import { getKv } from './_kv.js';
 
 // GDELT GDoc API — free, no auth, real-time global news
@@ -440,7 +441,7 @@ async function fetchRssNews(queryTerms, lat, lon) {
 async function handleStockNews(req, res, query) {
   const norm = query.toLowerCase();
   const cacheKey = `stock:${norm}`;
-  const kvKey = `news:stock:v2:${norm}`;
+  const kvKey = `news:stock:v3:${norm}`;
 
   // L1 in-memory
   const hit = cache.get(cacheKey);
@@ -489,7 +490,7 @@ async function handleStockNews(req, res, query) {
 
     const gdeltArticles = gdeltResult.status === 'fulfilled' ? gdeltResult.value : [];
     const googleArticles = googleResult.status === 'fulfilled' ? googleResult.value : [];
-    const articles = dedup([...gdeltArticles, ...googleArticles]).filter(a => isEnglishTitle(a.title));
+    const articles = dedup([...gdeltArticles, ...googleArticles]).filter(a => isEnglishTitle(a.title) && aboutTicker(a.title, query));
 
     const data = { articles, meta: buildMeta('live') };
     const entry = { ts: Date.now(), data };
@@ -500,7 +501,7 @@ async function handleStockNews(req, res, query) {
   } catch {
     try {
       const googleArticles = await fetchRssNews([query, 'stock'], null, null);
-      const articles = dedup(googleArticles).filter(a => isEnglishTitle(a.title));
+      const articles = dedup(googleArticles).filter(a => isEnglishTitle(a.title) && aboutTicker(a.title, query));
       if (articles.length > 0) {
         const data = { articles, meta: buildMeta('live', { degraded: true }) };
         const entry = { ts: Date.now(), data };
