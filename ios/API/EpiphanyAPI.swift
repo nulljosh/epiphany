@@ -600,11 +600,14 @@ final class EpiphanyAPI: @unchecked Sendable, AuthAPI {
 
     /// POST /api/broker/disconnect, removes the linked brokerage connection(s)
     /// and clears the server-side snapshot.
-    func disconnectBroker() async throws {
+    /// Removes one brokerage login, or every one when connectionId is nil.
+    func disconnectBroker(connectionId: String? = nil) async throws {
         let url = try makeURL("/api/broker/disconnect")
         var request = URLRequest(url: url)
         request.httpMethod = "POST"
         request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = try JSONEncoder().encode(["connectionId": connectionId])
         _ = try await perform(request)
     }
 

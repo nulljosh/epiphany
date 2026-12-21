@@ -17,6 +17,7 @@ struct SettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var brokerStatus: String?
     @State private var staleBroker: String?
+    @State private var brokerConnections: [EpiphanyAPI.BrokerSyncResponse.Connection] = []
 
     var body: some View {
         NavigationStack {
@@ -39,6 +40,7 @@ struct SettingsView: View {
     private func checkStaleBroker() async {
         guard appState.brokerLinked, let r = try? await EpiphanyAPI.shared.syncBroker() else { return }
         staleBroker = r.connections?.first { $0.disabled == true }?.brokerName
+        brokerConnections = r.connections ?? []
         if staleBroker == nil, brokerStatus?.hasPrefix("Finish linking") == true { brokerStatus = "Reconnected" }
     }
 
@@ -56,6 +58,7 @@ struct SettingsView: View {
                 openURL(url)
             } else if result.linked == true {
                 staleBroker = result.connections?.first { $0.disabled == true }?.brokerName
+                brokerConnections = result.connections ?? []
                 let names = (result.connections ?? []).compactMap { $0.brokerName }.filter { !$0.isEmpty }
                 let brokerName = names.isEmpty ? appState.brokerName : names.joined(separator: ", ")
                 appState.saveBrokerageSelection(linked: true, name: brokerName)
@@ -68,13 +71,20 @@ struct SettingsView: View {
         }
     }
 
-    private func disconnectBrokerage() async {
+    /// One login by id, or every one when id is nil.
+    private func disconnectBrokerage(id: String? = nil) async {
         brokerConnecting = true
         defer { brokerConnecting = false }
         do {
-            try await EpiphanyAPI.shared.disconnectBroker()
-            appState.clearBrokerageSelection()
+            try await EpiphanyAPI.shared.disconnectBroker(connectionId: id)
+            brokerConnections.removeAll { id == nil || $0.id == id }
+            if brokerConnections.isEmpty {
+                appState.clearBrokerageSelection()
+            } else {
+                appState.saveBrokerageSelection(linked: true, name: brokerConnections.compactMap(\.brokerName).joined(separator: ", "))
+            }
             brokerStatus = "Brokerage disconnected"
+            await appState.loadFinanceData()
         } catch {
             brokerStatus = "Disconnect failed: \(error.localizedDescription)"
         }
@@ -92,9 +102,19 @@ struct SettingsView: View {
                                 .foregroundStyle(.orange)
                         }
                         .disabled(brokerConnecting)
-                    } else if !appState.brokerName.isEmpty {
+                    } else if brokerConnections.isEmpty, !appState.brokerName.isEmpty {
                         Label(appState.brokerName, systemImage: "checkmark.circle.fill")
                             .foregroundStyle(.secondary)
+                    }
+                    // One row per login, as many as are linked, each with its own disconnect.
+                    ForEach(brokerRows(brokerConnections), id: \.id) { row in
+                        HStack {
+                            Label(row.name, systemImage: row.stopped ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
+                                .foregroundStyle(row.stopped ? .orange : .secondary)
+                            Spacer()
+                            Button("Disconnect", role: .destructive) { Task { await disconnectBrokerage(id: row.id) } }
+                                .disabled(brokerConnecting)
+                        }
                     }
                     HStack(spacing: 12) {
                         Button {
@@ -104,12 +124,14 @@ struct SettingsView: View {
                         }
                         .disabled(brokerConnecting)
 
-                        Button(role: .destructive) {
-                            Task { await disconnectBrokerage() }
-                        } label: {
-                            Label("Disconnect", systemImage: "link.badge.minus")
+                        if brokerConnections.isEmpty {
+                            Button(role: .destructive) {
+                                Task { await disconnectBrokerage() }
+                            } label: {
+                                Label("Disconnect", systemImage: "link.badge.minus")
+                            }
+                            .disabled(brokerConnecting)
                         }
-                        .disabled(brokerConnecting)
                     }
                 } else {
                     Button {

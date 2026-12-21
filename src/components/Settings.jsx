@@ -299,7 +299,8 @@ export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, ti
             {brokerMsg && <div style={msgStyle(brokerMsg.error)}>{brokerMsg.text}</div>}
             {brokerSnapshot?.linked && (
               <div style={{ marginTop: 16 }}>
-                {Array.from(new Map((brokerSnapshot.connections ?? []).map(c => [c.brokerName, c])).values()).map(c => {
+                {/* Every login gets its own row, two at the same broker included, numbered so each can be told apart and disconnected. */}
+                {(brokerSnapshot.connections ?? []).map((c, i, all) => ({ ...c, brokerName: all.slice(0, i).some(o => o.brokerName === c.brokerName) ? `${c.brokerName} ${all.slice(0, i + 1).filter(o => o.brokerName === c.brokerName).length}` : c.brokerName })).map(c => {
                   // SnapTrade often keeps a dead Wealthsimple login marked live; two days without new data counts as stopped.
                   const stuck = c.disabled || (brokerSnapshot.dataAsOf && Date.now() - Date.parse(brokerSnapshot.dataAsOf) > 48 * 3600 * 1000);
                   return (
@@ -338,7 +339,7 @@ export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, ti
         {section === 'brokerage' && bank?.configured && (
           <div style={{ marginTop: 24 }}>
             <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: t.textTertiary, marginBottom: 12 }}>Bank account</div>
-            <p style={{ fontSize: 12, color: t.textSecondary, margin: '0 0 12px' }}>Link chequing and savings at RBC and other Canadian banks. You sign in with Plaid, so Epiphany never sees your password. Read only.</p>
+            <p style={{ fontSize: 12, color: t.textSecondary, margin: '0 0 12px' }}>Link chequing, savings and investment accounts at RBC (Direct Investing too) and other Canadian banks. Link as many as you like; they sync beside your brokerages. You sign in with Plaid, so Epiphany never sees your password. Read only.</p>
             {bank.banks.map(b => (
               <Row key={b.itemId} label={b.stopped ? `${b.name} stopped syncing, numbers are old` : `Connected: ${b.name}`} t={t}>
                 {b.stopped && <button onClick={() => callBank({ action: 'connect' })} disabled={bankBusy} style={btnStyle(true)}>Reconnect</button>}

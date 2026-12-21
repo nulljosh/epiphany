@@ -1,4 +1,5 @@
-// Read-only bank link through Plaid, for banks SnapTrade has no connection to (RBC).
+// Read-only bank link through Plaid, for banks SnapTrade has no connection to (RBC, its banking and
+// its Direct Investing). Runs beside SnapTrade: both feed the same portfolio, with no cap on links.
 // The person signs in on Plaid's hosted page, so their bank password never reaches us.
 // No-ops cleanly until PLAID_CLIENT_ID, PLAID_SECRET and PLAID_TOKEN_KEY are set.
 //
@@ -54,9 +55,13 @@ async function removeItem(item) {
   catch (err) { if (!['ITEM_NOT_FOUND', 'INVALID_ACCESS_TOKEN'].includes(err.code)) throw err; }
 }
 
-// Swap a finished hosted sign-in for access tokens. Signing in to a bank that is already linked
-// replaces the old link, which is also how an expired login gets fixed.
-// ponytail: one login per bank; key on account ids if someone needs two RBC logins.
+// The last four digits of each account a link reads. Older items never stored them, so read them off the account names.
+const masksOf = (item, record) => item.masks
+  || (record.accounts || []).filter((a) => a.itemId === item.itemId).map((a) => a.name.split(' ').pop());
+
+// Swap a finished hosted sign-in for access tokens. Any number of logins can be linked, two RBC
+// logins included. Signing in again to accounts already linked replaces that link, which is also
+// how an expired login gets fixed.
 async function finishPending(record, save) {
   const { link_sessions: sessions = [] } = await plaid('/link/token/get', { link_token: record.pending.token });
   const added = sessions.flatMap((s) => s.results?.item_add_results || []);
@@ -64,8 +69,9 @@ async function finishPending(record, save) {
   for (const result of added) {
     const { access_token: token, item_id: itemId } = await plaid('/item/public_token/exchange', { public_token: result.public_token });
     const institutionId = result.institution?.institution_id || itemId;
-    const old = record.items.filter((i) => i.institutionId === institutionId);
-    record.items = [...record.items.filter((i) => i.institutionId !== institutionId), { itemId, institutionId, name: result.institution?.name || 'Bank', token: seal(token) }];
+    const masks = await plaid('/accounts/get', { access_token: token }).then((r) => r.accounts.map((a) => a.mask).filter(Boolean)).catch(() => []);
+    const old = record.items.filter((i) => i.institutionId === institutionId && masksOf(i, record).some((m) => masks.includes(m)));
+    record.items = [...record.items.filter((i) => !old.includes(i)), { itemId, institutionId, name: result.institution?.name || 'Bank', masks, token: seal(token) }];
     record.pending = null;
     await save(); // before anything else can fail: the exchange works once
     for (const i of old) await removeItem(i).catch((e) => console.warn('[BANK] old link not removed:', e.message));
@@ -109,15 +115,33 @@ export function mergeBankMonths(statements, transactions) {
     .sort((a, b) => String(a.spendingMonth?.sortKey || '').localeCompare(String(b.spendingMonth?.sortKey || '')));
 }
 
+// What an investment account holds (RBC Direct Investing, which SnapTrade cannot reach). A bank that
+// offers no investments, or a link made before investments were asked for, simply has none.
+async function pullHoldings(access_token, accounts, label, itemId) {
+  let data;
+  try { data = await plaid('/investments/holdings/get', { access_token }); }
+  catch (err) { if (err.code === 'ITEM_LOGIN_REQUIRED') throw err; return []; }
+  const names = new Map(accounts.filter((a) => a.type === 'investment').map((a) => [a.account_id, label(a)]));
+  const securities = new Map(data.securities.map((s) => [s.security_id, s]));
+  return data.holdings.filter((h) => names.has(h.account_id) && h.iso_currency_code === 'CAD').map((h) => {
+    const s = securities.get(h.security_id) || {};
+    return {
+      symbol: s.ticker_symbol || s.name || 'Cash', shares: h.quantity, marketValue: h.institution_value,
+      costBasis: h.cost_basis != null && h.quantity ? h.cost_basis / h.quantity : null, account: names.get(h.account_id), itemId,
+    };
+  });
+}
+
 async function pullItem(item) {
   const access_token = unseal(item.token);
   // Whole months only, so rebuilding a month never drops its early rows.
   const now = new Date();
   const start_date = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 3, 1)).toISOString().slice(0, 10);
   const { accounts: all } = await plaid('/accounts/get', { access_token });
-  // ponytail: Canadian-dollar deposit accounts only; a US-dollar one would need converting before it joins the cash total.
-  const accounts = all.filter((a) => a.type === 'depository' && a.balances?.iso_currency_code === 'CAD');
-  const ids = new Set(accounts.map((a) => a.account_id));
+  // ponytail: Canadian-dollar accounts only; a US-dollar one would need converting before it joins the totals.
+  const cad = all.filter((a) => ['depository', 'investment'].includes(a.type) && a.balances?.iso_currency_code === 'CAD');
+  const ids = new Set(cad.filter((a) => a.type === 'depository').map((a) => a.account_id));
+  const label = (a) => `${item.name} ${a.name}${a.mask ? ` ${a.mask}` : ''}`;
   const rows = [];
   let ready = true;
   try {
@@ -133,12 +157,13 @@ async function pullItem(item) {
     ready = false; // a new link has balances a minute before history
   }
   return {
-    accounts: accounts.map((a) => ({
+    accounts: cad.map((a) => ({
       // The last digits keep names unique: the native apps use the name as the row's id.
-      name: `${item.name} ${a.name}${a.mask ? ` ${a.mask}` : ''}`,
-      type: a.subtype === 'checking' ? 'chequing' : (a.subtype || 'cash'),
+      name: label(a),
+      type: a.type === 'investment' ? 'investment' : a.subtype === 'checking' ? 'chequing' : (a.subtype || 'cash'),
       balance: a.balances.current ?? a.balances.available ?? 0, itemId: item.itemId,
     })),
+    holdings: cad.some((a) => a.type === 'investment') ? await pullHoldings(access_token, cad, label, item.itemId) : [],
     transactions: rows.filter((t) => ids.has(t.account_id) && !t.pending).map(toTransaction),
     ready,
   };
@@ -181,12 +206,14 @@ async function refreshLocked(kv, userId) {
   if (!linkedNow && !isDue({ ...record, pending: null })) return record;
 
   const accounts = [];
+  const holdings = [];
   const transactions = [];
   record.ready = true;
   for (const item of record.items) {
     try {
       const pulled = await pullItem(item);
       accounts.push(...pulled.accounts);
+      holdings.push(...pulled.holdings);
       transactions.push(...pulled.transactions);
       if (!pulled.ready) record.ready = false;
       item.error = null;
@@ -194,9 +221,11 @@ async function refreshLocked(kv, userId) {
       console.warn('[BANK] sync failed:', err.message);
       item.error = err.code || 'SYNC_FAILED';
       accounts.push(...(record.accounts || []).filter((a) => a.itemId === item.itemId));
+      holdings.push(...(record.holdings || []).filter((h) => h.itemId === item.itemId));
     }
   }
   record.accounts = accounts;
+  record.holdings = holdings;
   record.syncedAt = new Date().toISOString();
   await save();
   // Skipped when any bank failed or is still loading: rebuilding months from half the rows would drop the other half.
@@ -213,6 +242,13 @@ async function refreshLocked(kv, userId) {
 export function withBankOverlay(data, record) {
   const rows = record?.accounts || [];
   const names = new Set(rows.map((a) => a.name));
+  // Bank holdings sit beside the brokerage's, which the broker overlay has just put in place.
+  if (Array.isArray(data.holdings) || record?.holdings?.length) {
+    data.holdings = [
+      ...(data.holdings || []).filter((h) => h.source !== 'bank' && !names.has(h.account)),
+      ...(record?.holdings || []).map(({ itemId, ...h }) => ({ ...h, source: 'bank' })),
+    ];
+  }
   if (!Array.isArray(data.accounts) && !rows.length) return data;
   data.accounts = [
     ...(data.accounts || []).filter((a) => a.source !== 'bank' && !names.has(a.name)),
@@ -237,11 +273,15 @@ async function disconnect(kv, userId, itemId) {
   const gone = new Set(record.accounts.filter((a) => a.itemId === item.itemId).map((a) => a.name));
   await kv.setStrict(bankKey(userId), {
     ...record, items: record.items.filter((i) => i !== item), accounts: record.accounts.filter((a) => a.itemId !== item.itemId),
+    holdings: (record.holdings || []).filter((h) => h.itemId !== item.itemId),
   });
   // A native app may have saved the rows back without their tag.
   const portfolio = await kv.getStrict(`portfolio:${userId}`);
-  if (portfolio?.accounts?.some((a) => gone.has(a.name))) {
-    await kv.setStrict(`portfolio:${userId}`, { ...portfolio, accounts: portfolio.accounts.filter((a) => !gone.has(a.name)) });
+  if (portfolio?.accounts?.some((a) => gone.has(a.name)) || portfolio?.holdings?.some((h) => gone.has(h.account))) {
+    await kv.setStrict(`portfolio:${userId}`, {
+      ...portfolio, accounts: (portfolio.accounts || []).filter((a) => !gone.has(a.name)),
+      ...(portfolio.holdings && { holdings: portfolio.holdings.filter((h) => !gone.has(h.account)) }),
+    });
   }
   return true;
 }
@@ -262,13 +302,18 @@ export default async function handler(req, res) {
   try {
     if (action === 'connect') {
       if (!(await checkRateLimit(req, { prefix: 'rl:bank', max: 10 }))) return errorResponse(res, 429, 'Too many requests');
-      const link = await plaid('/link/token/create', {
+      const request = {
         client_name: 'Epiphany', language: 'en', country_codes: ['CA'],
         user: { client_user_id: userId },
         products: ['transactions'], transactions: { days_requested: 180 },
         account_filters: { depository: { account_subtypes: ['checking', 'savings'] } },
         hosted_link: { completion_redirect_uri: RETURN_URL, url_lifetime_seconds: 1800 },
-      });
+      };
+      // Investment accounts too (RBC Direct Investing), when our Plaid plan has the product; plain banking otherwise.
+      const link = await plaid('/link/token/create', {
+        ...request, optional_products: ['investments'],
+        account_filters: { ...request.account_filters, investment: { account_subtypes: ['all'] } },
+      }).catch(() => plaid('/link/token/create', request));
       const { busy } = await withLock(kv, userId, async () => {
         const record = (await kv.getStrict(bankKey(userId))) || { items: [], accounts: [] };
         await kv.setStrict(bankKey(userId), { ...record, pending: { token: link.link_token, expires: Date.now() + 6 * 3600 * 1000 } });
@@ -286,7 +331,11 @@ export default async function handler(req, res) {
     const record = await refreshBank(kv, userId);
     return res.status(200).json({
       ok: true, configured: true, syncedAt: record?.syncedAt || null,
-      banks: (record?.items || []).map((i) => ({ itemId: i.itemId, name: i.name, stopped: Boolean(i.error) })),
+      // Two logins at one bank are told apart by an account's last digits.
+      banks: (record?.items || []).map((i, _, all) => ({
+        itemId: i.itemId, stopped: Boolean(i.error),
+        name: all.filter((o) => o.name === i.name).length > 1 && masksOf(i, record)[0] ? `${i.name} ${masksOf(i, record)[0]}` : i.name,
+      })),
     });
   } catch (err) {
     console.error('[BANK] Error:', err.message);

@@ -8,7 +8,7 @@ import SwiftUI
     var message: String?
     var configured: Bool { response?.configured == true }
 
-    static let footer = "RBC, Wealthsimple and other Canadian banks, read only through Plaid. Each month becomes a statement on its own."
+    static let footer = "RBC banking and Direct Investing, and other Canadian banks, read only through Plaid. Link as many as you like. Each month becomes a statement on its own."
 
     /// Returns a hosted Plaid sign-in URL to open, if the action produced one.
     func run(_ action: String, itemId: String? = nil, appState: AppState) async -> URL? {
@@ -51,5 +51,15 @@ struct BankRows: View {
 
     private func go(_ action: String, itemId: String? = nil) {
         Task { if let url = await link.run(action, itemId: itemId, appState: appState) { openURL(url) } }
+    }
+}
+
+/// Every brokerage login with a name to show, two at the same broker numbered so each can be told apart.
+func brokerRows(_ connections: [EpiphanyAPI.BrokerSyncResponse.Connection]) -> [(id: String, name: String, stopped: Bool)] {
+    connections.enumerated().map { i, c in
+        let name = c.brokerName ?? "Brokerage"
+        let seen = connections[..<i].filter { ($0.brokerName ?? "Brokerage") == name }.count
+        let total = connections.filter { ($0.brokerName ?? "Brokerage") == name }.count
+        return (c.id, total > 1 ? "\(name) \(seen + 1)" : name, c.disabled == true)
     }
 }

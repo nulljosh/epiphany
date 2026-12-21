@@ -40,6 +40,7 @@ beforeEach(() => {
       { account_id: 'a', name: 'TIM HORTONS', amount: 4, date: today }, { account_id: 'b', name: 'SHELL', amount: 9, date: today },
     ] },
     '/item/remove': {},
+    '/investments/holdings/get': { error_code: 'PRODUCTS_NOT_SUPPORTED' },
   };
   vi.stubGlobal('fetch', vi.fn(async (url) => {
     const r = replies[new URL(url).pathname];
@@ -75,6 +76,35 @@ describe('bank link', () => {
     expect(store.get('bank:u1').items).toEqual([]);
     expect(store.get('portfolio:u1').accounts.map((a) => a.name)).toEqual(['TFSA']);
     expect(store.has('bank:lock:u1')).toBe(false);
+  });
+
+  it('links as many logins as you like, RBC twice included, and replaces only a re-login', async () => {
+    await call({ action: 'connect' });
+    await call({});
+    // A second RBC login with other accounts joins the first.
+    replies['/item/public_token/exchange'] = { access_token: 't2', item_id: 'i2' };
+    replies['/accounts/get'] = { accounts: [
+      { account_id: 'c', name: 'Joint', mask: '9999', type: 'depository', subtype: 'checking', balances: { current: 5, iso_currency_code: 'CAD' } },
+      { account_id: 'd', name: 'DI TFSA', mask: '7777', type: 'investment', subtype: 'tfsa', balances: { current: 1000, iso_currency_code: 'CAD' } },
+    ] };
+    replies['/investments/holdings/get'] = {
+      holdings: [{ account_id: 'd', security_id: 's', quantity: 10, institution_value: 1000, cost_basis: 800, iso_currency_code: 'CAD' }],
+      securities: [{ security_id: 's', ticker_symbol: 'RY' }],
+    };
+    store.set('bank:u1', { ...store.get('bank:u1'), syncedAt: '2020-01-01' });
+    await call({ action: 'connect' });
+    const { body } = await call({});
+    expect(body.banks.map((b) => b.itemId)).toEqual(['i1', 'i2']);
+    const record = store.get('bank:u1');
+    expect(record.accounts.find((a) => a.name === 'RBC DI TFSA 7777')).toMatchObject({ type: 'investment', balance: 1000 });
+    expect(record.holdings.filter((h) => h.itemId === 'i2')).toEqual([{ symbol: 'RY', shares: 10, marketValue: 1000, costBasis: 80, account: 'RBC DI TFSA 7777', itemId: 'i2' }]);
+    // Beside the brokerage, never in place of it.
+    const data = withBankOverlay({ holdings: [{ symbol: 'VFV', source: 'broker' }] }, record);
+    expect(data.holdings.map((h) => [h.symbol, h.source])).toEqual([['VFV', 'broker'], ['RY', 'bank'], ['RY', 'bank']]);
+    // Signing in again to the same accounts replaces that login and nothing else.
+    replies['/item/public_token/exchange'] = { access_token: 't3', item_id: 'i3' };
+    await call({ action: 'connect' });
+    expect((await call({})).body.banks.map((b) => [b.itemId, b.name])).toEqual([['i1', 'RBC 1234'], ['i3', 'RBC 9999']]);
   });
 
   it('keeps the link when Plaid refuses to remove it', async () => {
