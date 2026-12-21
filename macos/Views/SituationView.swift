@@ -113,6 +113,7 @@ struct SituationView: View {
     @AppStorage("settings.situation.incidents") private var showIncidents = true
     @AppStorage("settings.situation.crime") private var showCrime = true
     @AppStorage("settings.situation.traffic") private var showTraffic = true
+    @AppStorage("settings.situation.localEvents") private var showLocalEvents = true
     @AppStorage("settings.situation.flights") private var showFlights = true
     @AppStorage("flights.hidden") private var hiddenFlightKinds = ""
     @AppStorage("showRainRadar") private var showRainRadar = false
@@ -134,6 +135,7 @@ struct SituationView: View {
     @State private var mapSearch = ""
     @State private var mapSearchError = false
     @State private var searchCompleter = MapSearchCompleter()
+    @State private var locationZoomLevel = 0
 
     private var activeMapStyle: MapStyle {
         MapLayerStyle(rawValue: mapLayerRaw)?.mapStyle ?? .hybrid(elevation: .realistic)
@@ -196,6 +198,7 @@ struct SituationView: View {
         .sheet(item: $selectedEvent) { event in
             SituationEventDetailView(event: event)
                 .frame(minWidth: 400, minHeight: 300)
+                .dismissOnClickOutside()
         }
         .onChange(of: appState.situationEarthquakesEnabled) { _, _ in
             reload(visibleRegion)
@@ -408,7 +411,7 @@ struct SituationView: View {
         }
         .overlay(alignment: .top) {
             if appState.situationWeatherEnabled, let here = WeatherAlert.here(weatherAlerts, at: visibleRegion.center) {
-                WarningBanner(alert: here).padding(.top, 60).allowsHitTesting(false)
+                WarningBanner(alert: here).padding(.top, 68).allowsHitTesting(false)
             }
         }
         .overlay(alignment: .bottomLeading) {
@@ -418,8 +421,14 @@ struct SituationView: View {
             Color.clear.onAppear { mapWidth = g.size.width }.onChange(of: g.size.width) { _, w in mapWidth = w }
         })
         .overlay(alignment: .topLeading) { mapSearchBar }
-        .overlay(alignment: .bottom) { venueCategoryBar }
-        .overlay(alignment: .bottomTrailing) { layerPickerButton }
+        .overlay(alignment: .bottomTrailing) {
+            VStack(spacing: 10) {
+                currentLocationButton
+                layerPickerButton
+            }
+            .padding(.trailing, 12)
+            .padding(.bottom, 76)
+        }
         .venueDetail($selectedVenue)
         .sheet(isPresented: $showPlaces) {
             NearbyPlacesSheet(center: visibleRegion.center) { place in
@@ -431,6 +440,7 @@ struct SituationView: View {
                 )) }
             }
             .frame(minWidth: 420, minHeight: 500)
+            .dismissOnClickOutside()
         }
     }
 
@@ -506,6 +516,9 @@ struct SituationView: View {
                 Toggle("Weather", isOn: $showWeather)
                 Toggle("Earthquakes", isOn: $showEarthquakes)
                 Toggle("Wildfires", isOn: $showWildfires)
+                Toggle("Local events", isOn: $showLocalEvents)
+                Toggle("Rain radar", isOn: $showRainRadar)
+                Toggle("Tropical storms", isOn: $showStorms)
             }
         } label: {
             Label(MapWindow.shortLabel(mapWindowHours), systemImage: "line.3.horizontal.decrease")
@@ -573,16 +586,17 @@ struct SituationView: View {
                     .buttonStyle(.plain)
                 }
             }
-            .padding(.horizontal, 14)
+            .padding(.trailing, 14)
         }
-        // Clear of the Apple Maps logo and Legal link along the map's bottom edge.
-        .padding(.bottom, 40)
     }
 
     @ViewBuilder
     private var mapSearchBar: some View {
         VStack(alignment: .leading, spacing: 6) {
-            searchField
+            HStack(spacing: 10) {
+                searchField
+                venueCategoryBar
+            }
             if !searchCompleter.results.isEmpty {
                 searchSuggestions
             }
@@ -603,7 +617,7 @@ struct SituationView: View {
                 .onChange(of: mapSearch) { _, query in
                     searchCompleter.update(query: query, region: visibleRegion)
                 }
-                .frame(width: 240)
+                .frame(width: 280)
                 .onExitCommand { clearMapSearch() }
             if !mapSearch.isEmpty {
                 Button { clearMapSearch() } label: {
@@ -620,6 +634,8 @@ struct SituationView: View {
             }
             .buttonStyle(.plain)
         }
+        .font(.title3)
+        .frame(minHeight: 44)
         .searchCapsule()
     }
 
@@ -650,7 +666,7 @@ struct SituationView: View {
                 }
             }
         }
-        .frame(width: 220, alignment: .leading)
+        .frame(width: 320, alignment: .leading)
         // Opaque surface, not material -- the map used to bleed through and made
         // the suggestions hard to read.
         .background {
@@ -689,6 +705,31 @@ struct SituationView: View {
         searchCompleter.clear()
     }
 
+    /// Goes to where you are, a step closer on each click: region, city, street. Same as the iPhone.
+    private var currentLocationButton: some View {
+        Button {
+            guard let here = locationManager.currentLocation else {
+                locationManager.requestLocation()
+                return
+            }
+            let spans: [Double] = [2.0, 0.2, 0.02]
+            let span = spans[locationZoomLevel % spans.count]
+            locationZoomLevel += 1
+            withAnimation {
+                mapPosition = .region(MKCoordinateRegion(center: here.coordinate, span: MKCoordinateSpan(latitudeDelta: span, longitudeDelta: span)))
+            }
+        } label: {
+            Image(systemName: "location.fill")
+                .font(.body.weight(.medium))
+                .foregroundStyle(.primary)
+                .frame(width: 36, height: 36)
+                .background(.ultraThinMaterial, in: Circle())
+        }
+        .buttonStyle(.plain)
+        .help("Go to my location")
+        .accessibilityLabel("Go to my location")
+    }
+
     private var layerPickerButton: some View {
         Menu {
             ForEach(MapLayerStyle.allCases, id: \.rawValue) { style in
@@ -705,8 +746,7 @@ struct SituationView: View {
                 .frame(width: 36, height: 36)
                 .background(.ultraThinMaterial, in: Circle())
         }
-        .padding(.trailing, 12)
-        .padding(.bottom, 76)
+        .accessibilityLabel("Map style")
     }
 
     private func searchVenues(_ category: VenueCategory) async {
@@ -1350,7 +1390,7 @@ private extension View {
             mapItemDetailSheet(item: item, displaysMap: false)
         } else {
             sheet(item: item) { venue in
-                VenueDetailSheet(item: venue)
+                VenueDetailSheet(item: venue).dismissOnClickOutside()
             }
         }
     }

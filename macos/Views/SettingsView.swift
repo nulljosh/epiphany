@@ -283,7 +283,7 @@ struct SettingsView: View {
 
     private var mapSourcesCard: some View {
         settingsCard("Map Sources", subtitle: "Choose which live feeds appear on the map.") {
-            VStack(spacing: 12) {
+            LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 12)], spacing: 12) {
                 sourceToggleRow(
                     title: "Earthquakes",
                     subtitle: "Seismic activity and tremors",
