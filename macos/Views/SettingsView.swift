@@ -29,11 +29,13 @@ struct SettingsView: View {
             appState.restoreBrokerageSelection()
         }
         // Back from the Plaid sign-in in the browser: status finishes the link and pulls new months.
-        .task(id: scenePhase) { if scenePhase == .active, appState.isLoggedIn { _ = await bankLink.run("status", appState: appState) } }
-        .task { await checkStaleBroker() }
+        .task(id: "\(scenePhase)\(appState.isLoggedIn)") { if scenePhase == .active, appState.isLoggedIn { _ = await bankLink.run("status", appState: appState) } }
+        .task(id: appState.isLoggedIn) { await checkStaleBroker() }
         // The reconnect portal runs in the browser; coming back to the app is the cue to look again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             if staleBroker != nil { Task { await checkStaleBroker() } }
+            // Back from the Plaid sign-in: status finishes the link.
+            if appState.isLoggedIn { Task { _ = await bankLink.run("status", appState: appState) } }
         }
     }
 

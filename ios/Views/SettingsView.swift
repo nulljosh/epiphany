@@ -33,8 +33,8 @@ struct SettingsView: View {
             appState.restoreBrokerageSelection()
         }
         // Back from the Plaid sign-in in the browser: status finishes the link and pulls new months.
-        .task(id: scenePhase) { if scenePhase == .active, appState.isLoggedIn { _ = await bankLink.run("status", appState: appState) } }
-        .task {
+        .task(id: "\(scenePhase)\(appState.isLoggedIn)") { if scenePhase == .active, appState.isLoggedIn { _ = await bankLink.run("status", appState: appState) } }
+        .task(id: appState.isLoggedIn) {
             guard appState.brokerLinked, let r = try? await EpiphanyAPI.shared.syncBroker() else { return }
             staleBroker = r.connections?.first { $0.disabled == true }?.brokerName
             brokerConnections = r.connections ?? []
