@@ -431,13 +431,13 @@ struct StockDetailView: View {
         .chartXAxis {
             AxisMarks(values: .automatic(desiredCount: 5)) {
                 AxisValueLabel(format: xAxisFormat)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
         }
         .chartYAxis {
             AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) {
                 AxisValueLabel()
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
             }
         }
         .chartOverlay { proxy in
@@ -530,15 +530,16 @@ struct StockDetailView: View {
             Text(article.title)
                 .font(.subheadline.weight(.medium))
                 .lineLimit(2)
-                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .foregroundStyle(Color.primary) // a bare .primary takes the link's blue
             HStack(spacing: 6) {
                 Text(article.source)
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Color.secondary)
                 if !article.publishedRelative.isEmpty {
                     Text(article.publishedRelative)
                         .font(.caption)
-                        .foregroundStyle(.secondary.opacity(0.7))
+                        .foregroundStyle(Color.secondary)
                 }
             }
         }

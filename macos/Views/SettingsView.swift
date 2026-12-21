@@ -196,7 +196,7 @@ struct SettingsView: View {
     }
 
     private var appearanceCard: some View {
-        settingsCard("Appearance", subtitle: "Choose how the app looks across light, dark, and system modes.") {
+        settingsCard("Appearance", subtitle: "Light, dark, or whatever your Mac uses.") {
             AppearancePicker(rawTheme: $rawTheme)
         }
     }
@@ -253,11 +253,11 @@ struct SettingsView: View {
     }
 
     private var accountCard: some View {
-        settingsCard("Account", subtitle: "Update the credentials tied to this macOS session.") {
+        settingsCard("Account", subtitle: "Your sign-in details.") {
             HStack(spacing: 12) {
                 actionTile(
                     title: "Change Email",
-                    subtitle: "Update your login address",
+                    subtitle: "The address you sign in with",
                     systemImage: "envelope"
                 ) {
                     showChangeEmail = true
@@ -265,7 +265,7 @@ struct SettingsView: View {
 
                 actionTile(
                     title: "Change Password",
-                    subtitle: "Rotate your account password",
+                    subtitle: "Pick a new one",
                     systemImage: "lock"
                 ) {
                     showChangePassword = true
@@ -296,10 +296,6 @@ struct SettingsView: View {
                     systemImage: "airplane",
                     isOn: sourceBinding(\.situationFlightsEnabled)
                 )
-                if appState.situationFlightsEnabled {
-                    FlightKindToggles()
-                        .padding(.leading, 36)
-                }
                 sourceToggleRow(
                     title: "Incidents",
                     subtitle: "Closures, alerts, and disruptions",
@@ -308,7 +304,7 @@ struct SettingsView: View {
                 )
                 sourceToggleRow(
                     title: "Weather Alerts",
-                    subtitle: "Warnings, watches, and advisories",
+                    subtitle: "Warnings and watches",
                     systemImage: "cloud.rain",
                     isOn: sourceBinding(\.situationWeatherEnabled)
                 )
@@ -332,22 +328,30 @@ struct SettingsView: View {
                 )
                 sourceToggleRow(
                     title: "Wildfires",
-                    subtitle: "Active wildfire hotspots from NASA",
+                    subtitle: "Hotspots from NASA",
                     systemImage: "flame",
                     isOn: sourceBinding(\.situationWildfiresEnabled)
                 )
                 sourceToggleRow(
                     title: "Rain Radar",
-                    subtitle: "Latest radar frame from RainViewer",
+                    subtitle: "Rain and snow right now",
                     systemImage: "cloud.rain",
                     isOn: $showRainRadar
                 )
                 sourceToggleRow(
                     title: "Tropical Storms",
-                    subtitle: "Hurricane tracks and cones from the NHC",
+                    subtitle: "Hurricane tracks",
                     systemImage: "hurricane",
                     isOn: $showStorms
                 )
+            }
+            if appState.situationFlightsEnabled {
+                HStack(spacing: 18) {
+                    Text("Planes to show").font(.subheadline.weight(.semibold))
+                    FlightKindToggles()
+                    Spacer(minLength: 0)
+                }
+                .padding(.top, 4)
             }
         }
     }
@@ -360,7 +364,7 @@ struct SettingsView: View {
     }
 
     private var signOutCard: some View {
-        settingsCard("Session", subtitle: "End the current authenticated session on this Mac.") {
+        settingsCard("Session", subtitle: "Sign out on this Mac.") {
             Button(role: .destructive) {
                 Task { await appState.logout() }
             } label: {
@@ -375,7 +379,7 @@ struct SettingsView: View {
     }
 
     private var dangerZoneCard: some View {
-        settingsCard("Danger Zone", subtitle: "Permanent account actions live here.") {
+        settingsCard("Danger Zone", subtitle: "This cannot be undone.") {
             Button(role: .destructive) {
                 showDeleteAccount = true
             } label: {
@@ -478,7 +482,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
             }
-            .frame(maxWidth: .infinity, minHeight: 112, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
             .padding(Spacing.smPlus)
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)

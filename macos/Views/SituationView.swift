@@ -746,6 +746,11 @@ struct SituationView: View {
                 .frame(width: 36, height: 36)
                 .background(.ultraThinMaterial, in: Circle())
         }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Map style")
         .accessibilityLabel("Map style")
     }
 

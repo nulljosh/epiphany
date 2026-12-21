@@ -215,6 +215,33 @@ struct PortfolioView: View {
 
     private func holdingsContent(_ portfolio: Portfolio) -> some View {
         VStack(spacing: 24) {
+            VStack(spacing: 8) {
+                if appState.isLoggedIn { GreetingLine(total: portfolio.totalValue) }
+                Text("Total Value")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Text(CurrencyFormatter.formatPrice(portfolio.totalValue))
+                    .font(.system(size: 44, weight: .bold))
+                // A flat day, or no holdings at all, has nothing to compare. Same rule as the iPhone.
+                if abs(portfolio.dayChange) >= 0.005 {
+                    HStack(spacing: 4) {
+                        Text(CurrencyFormatter.formatSignedPrice(portfolio.dayChange))
+                        Text(String(format: "(%.2f%%) today", portfolio.dayChangePercent))
+                    }
+                    .font(.caption)
+                    .foregroundStyle(changeColor)
+                    if let vs = Allocation.vsMarket(portfolio.dayChangePercent, spy: appState.stocks.first { $0.symbol == "SPY" }?.changePercent) {
+                        Text(vs).font(.caption2).foregroundStyle(.secondary)
+                    }
+                }
+                if let total = Allocation.unrealizedGain(portfolio.holdings) {
+                    Text("\(CurrencyFormatter.formatSignedPrice(total.gain)) total")
+                        .font(.caption)
+                        .foregroundStyle(total.gain >= 0 ? Palette.successGreen : Palette.dangerRed)
+                }
+            }
+            .padding(.top, 6)
+
             AllocationDonut(slices: Allocation.slices(
                 holdings: portfolio.holdings,
                 cash: (appState.financeData?.accounts ?? []).reduce(0) { $0 + ($1.cash ?? ($1.type == "investment" ? 0 : $1.balance)) }
@@ -231,30 +258,6 @@ struct PortfolioView: View {
                     AccountGroupsList(accounts: accounts, holdings: appState.financeData?.holdings ?? [], stocks: appState.stocks).padding()
                 }
             }
-            VStack(spacing: 8) {
-                if appState.isLoggedIn { GreetingLine(total: portfolio.totalValue) }
-                Text("Total Value")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Text(CurrencyFormatter.formatPrice(portfolio.totalValue))
-                    .font(.system(size: 44, weight: .bold))
-                HStack(spacing: 4) {
-                    Text(CurrencyFormatter.formatSignedPrice(portfolio.dayChange))
-                    Text(String(format: "(%.2f%%) today", portfolio.dayChangePercent))
-                }
-                .font(.caption)
-                .foregroundStyle(changeColor)
-                if let vs = Allocation.vsMarket(portfolio.dayChangePercent, spy: appState.stocks.first { $0.symbol == "SPY" }?.changePercent) {
-                    Text(vs).font(.caption2).foregroundStyle(.secondary)
-                }
-                if let total = Allocation.unrealizedGain(portfolio.holdings) {
-                    Text("\(CurrencyFormatter.formatSignedPrice(total.gain)) total")
-                        .font(.caption)
-                        .foregroundStyle(total.gain >= 0 ? Palette.successGreen : Palette.dangerRed)
-                }
-            }
-            .padding(.top, 6)
-
             sectionCard("Holdings") {
                 if portfolio.holdings.isEmpty {
                     emptyState("No holdings in portfolio")
@@ -1068,7 +1071,8 @@ struct PortfolioView: View {
                 ForEach(months) { month in
                     LineMark(
                         x: .value("Month", month.month),
-                        y: .value("Actual", month.total)
+                        y: .value("Actual", month.total),
+                        series: .value("Line", "Spent")
                     )
                     .foregroundStyle(Palette.appleBlue)
                     .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
@@ -1076,7 +1080,8 @@ struct PortfolioView: View {
 
                     AreaMark(
                         x: .value("Month", month.month),
-                        y: .value("Actual", month.total)
+                        y: .value("Actual", month.total),
+                        series: .value("Line", "Spent")
                     )
                     .foregroundStyle(
                         LinearGradient(
@@ -1093,13 +1098,15 @@ struct PortfolioView: View {
                         AreaMark(
                             x: .value("Month", point.month),
                             yStart: .value("Low", point.low),
-                            yEnd: .value("High", point.high)
+                            yEnd: .value("High", point.high),
+                            series: .value("Line", "Spending range")
                         )
                         .foregroundStyle(Palette.successGreen.opacity(0.18))
 
                         LineMark(
                             x: .value("Month", point.month),
-                            y: .value("Median Forecast", point.median)
+                            y: .value("Median Forecast", point.median),
+                            series: .value("Line", "Spending forecast")
                         )
                         .foregroundStyle(Palette.successGreen)
                         .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
@@ -1112,13 +1119,15 @@ struct PortfolioView: View {
                         AreaMark(
                             x: .value("Month", point.month),
                             yStart: .value("Savings Low", max(0, point.low)),
-                            yEnd: .value("Savings High", max(0, point.high))
+                            yEnd: .value("Savings High", max(0, point.high)),
+                            series: .value("Line", "Savings range")
                         )
                         .foregroundStyle(Palette.warningAmberAlt.opacity(0.15))
 
                         LineMark(
                             x: .value("Month", point.month),
-                            y: .value("Savings Forecast", max(0, point.median))
+                            y: .value("Savings Forecast", max(0, point.median)),
+                            series: .value("Line", "Savings forecast")
                         )
                         .foregroundStyle(Palette.warningAmberAlt)
                         .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))

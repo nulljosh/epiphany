@@ -879,14 +879,16 @@ struct PortfolioView: View {
         ForEach(months) { month in
             LineMark(
                 x: .value("Month", month.month),
-                y: .value("Actual", month.total)
+                y: .value("Actual", month.total),
+                series: .value("Line", "Spent")
             )
             .foregroundStyle(Palette.appleBlue)
             .lineStyle(StrokeStyle(lineWidth: 3, lineCap: .round, lineJoin: .round))
 
             AreaMark(
                 x: .value("Month", month.month),
-                y: .value("Actual", month.total)
+                y: .value("Actual", month.total),
+                series: .value("Line", "Spent")
             )
             .foregroundStyle(
                 LinearGradient(
@@ -905,13 +907,15 @@ struct PortfolioView: View {
                 AreaMark(
                     x: .value("Month", point.month),
                     yStart: .value("Low", point.low),
-                    yEnd: .value("High", point.high)
+                    yEnd: .value("High", point.high),
+                    series: .value("Line", "Spending range")
                 )
                 .foregroundStyle(Palette.successGreen.opacity(0.18))
 
                 LineMark(
                     x: .value("Month", point.month),
-                    y: .value("Median Forecast", point.median)
+                    y: .value("Median Forecast", point.median),
+                    series: .value("Line", "Spending forecast")
                 )
                 .foregroundStyle(Palette.successGreen)
                 .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
@@ -927,13 +931,15 @@ struct PortfolioView: View {
                 AreaMark(
                     x: .value("Month", point.month),
                     yStart: .value("Savings Low", max(0, point.low)),
-                    yEnd: .value("Savings High", max(0, point.high))
+                    yEnd: .value("Savings High", max(0, point.high)),
+                    series: .value("Line", "Savings range")
                 )
                 .foregroundStyle(Palette.warningAmber.opacity(0.15))
 
                 LineMark(
                     x: .value("Month", point.month),
-                    y: .value("Savings Forecast", max(0, point.median))
+                    y: .value("Savings Forecast", max(0, point.median)),
+                    series: .value("Line", "Savings forecast")
                 )
                 .foregroundStyle(Palette.warningAmber)
                 .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))

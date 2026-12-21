@@ -327,6 +327,9 @@ export function summarizeCashflow(transactions = [], months = 6) {
   return Object.values(byMonth).sort((a, b) => a.month.localeCompare(b.month)).slice(-months);
 }
 
+// The saved names that read badly on a card. Same words as SpendGroup.label in the apps.
+const CATEGORY_NAMES = { etransfer_friends: 'E-transfers', atm_withdrawals: 'Cash', inter_account: 'Own accounts' };
+
 // Up to three plain lines about the latest month: where the money went, what moved most, the overall change.
 export function findInsights(transactions = []) {
   const spend = transactions.filter((t) => typeof t?.amount === 'number' && t.amount < 0 && t.category && DATE_RE.test(t.date || ''));
@@ -355,7 +358,7 @@ export function findInsights(transactions = []) {
       .sort((a, b) => Math.abs(b[1]) - Math.abs(a[1]));
     const [cat, delta] = moves[0] || [];
     if (cat && Math.abs(delta) >= 20) {
-      insights.push({ kind: 'category_move', title: `${cat.replace(/_/g, ' ')} ${delta > 0 ? 'up' : 'down'}`, amount: Math.abs(delta), month: latest, detail: `vs ${label(prev)}` });
+      insights.push({ kind: 'category_move', title: `${CATEGORY_NAMES[cat] || cat.replace(/_/g, ' ')} ${delta > 0 ? 'up' : 'down'}`, amount: Math.abs(delta), month: latest, detail: `vs ${label(prev)}` });
     }
     const total = (o) => Object.values(o).reduce((s, v) => s + v, 0);
     const t0 = total(before), t1 = total(now);

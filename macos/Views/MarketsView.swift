@@ -21,7 +21,7 @@ struct MarketsView: View {
         "Copper": "Copper (HG)", "Platinum": "Platinum (PL)",
         "Palladium": "Palladium (PA)",
         "Nas100": "Nasdaq 100", "Us500": "S&P 500", "Us30": "Dow Jones",
-        "Dxy": "US Dollar Index",
+        "Dxy": "US Dollar Index", "Us10y": "10-Year Yield",
         "Btc": "Bitcoin", "Eth": "Ethereum",
     ]
     @State private var sortField: MarketSortField = .change
@@ -46,7 +46,7 @@ struct MarketsView: View {
         }
         for coin in appState.crypto {
             items.append(MarketItem(
-                name: coin.symbol, symbol: coin.symbol, price: coin.spot,
+                name: Self.assetDisplayNames[coin.symbol.capitalized] ?? coin.symbol, symbol: coin.symbol, price: coin.spot,
                 changePercent: coin.chgPct, marketCap: nil,
                 peRatio: nil, kind: .crypto
             ))

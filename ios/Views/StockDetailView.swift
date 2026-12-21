@@ -639,13 +639,13 @@ struct StockDetailView: View {
             .chartXAxis {
                 AxisMarks(values: .automatic(desiredCount: 5)) {
                     AxisValueLabel(format: xAxisFormat)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                 }
             }
             .chartYAxis {
                 AxisMarks(position: .trailing, values: .automatic(desiredCount: 4)) {
                     AxisValueLabel()
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(Color.secondary)
                 }
             }
             .chartOverlay { proxy in

@@ -77,8 +77,9 @@ async function fetchYahooCommodity(key, symbol) {
   const timeoutId = setTimeout(() => controller.abort(), 8000);
 
   try {
+    // range=1d on purpose: chartPreviousClose is the close before the range, so 5d made a week's move read as today's.
     const response = await fetch(
-      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=5d`,
+      `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=1d`,
       {
         headers: { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36' },
         signal: controller.signal

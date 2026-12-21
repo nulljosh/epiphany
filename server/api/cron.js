@@ -157,7 +157,7 @@ async function fetchCommodities() {
   await Promise.all(Object.entries(syms).map(async ([key, sym]) => {
     try {
       const res = await timedFetch(
-        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=5d`,
+        `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(sym)}?interval=1d&range=1d`,
         { headers: { 'User-Agent': UA } }, 8000
       );
       if (!res.ok) {
