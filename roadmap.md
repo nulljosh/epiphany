@@ -16,7 +16,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Statements:** re-upload June 2026 and upload April 2026 from the Wealthsimple Cash account.
 - [ ] **Sign in on iOS** with Google or Facebook: the server is done, the client needs the provider apps configured.
 - [ ] **Predictions** (Polymarket, Kalshi, Wealthsimple Predict): integrate or build?
-- [ ] **Terms wording:** `public/terms.md`, `public/tos.html` and `public/privacy.html` say read-only with no real trades, but the code asks brokers for trade access and autopilot has a live mode. Joshua decides the wording; then make it match the code.
 - [ ] **Landing light mode** conflicts with the "web is dark only" rule: retire the rule or drop the item.
 - [ ] **Stale App Store links** (P1): every link in code points at id6779522175. Which page has an old one?
 - [ ] **Promo video** like the Joshua Tree one, for the README and landing: which video is the model?
@@ -53,7 +52,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Incidents like a local gas line fire: find a feed that carries them.
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
 - [ ] Map overlay UI from the design kit, with the settings moved into Settings.
-- [ ] Mac map: a go-to-my-location button like iOS; search bar in the app font and bigger; filters at the top by search, not the bottom; event sheets close on a click outside, not only Escape; a better map sources panel.
 ## Apps and settings
 - [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
