@@ -16,7 +16,7 @@ const ROWS = [
 
 const CELLS = [
   { label: 'Alerts', title: 'Price alerts', body: 'Set a price and get told, even with the app closed.' },
-  { label: 'Autopilot', title: 'A written trading rule', body: 'Paper money only. It smooths the ride; it does not beat buying and holding.' },
+  { label: 'Autopilot', title: 'A written trading rule', body: 'It starts on practice money. It smooths the ride; it does not beat buying and holding.' },
   { label: 'People', title: 'Search anyone', body: 'Public profiles, links and news mentions in one place.' },
 ];
 
@@ -161,7 +161,7 @@ export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zoomi
               </div>
             ))}
           </div>
-          <p className="fine reveal">Paid $1 before? Pro stays yours. Autopilot trades paper money only.</p>
+          <p className="fine reveal">Paid $1 before? Pro stays yours. Autopilot starts on practice money. Real money is up to you.</p>
         </section>
       </main>
 

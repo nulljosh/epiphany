@@ -1023,6 +1023,8 @@ const reset = useCallback(() => {
         onCommand={(cmd) => {
           if (cmd.action === 'toggleDark') setDark(d => !d);
           if (cmd.action === 'toggleLayer') setMapLayers(l => ({ ...l, [cmd.layer]: !l[cmd.layer] }));
+          // People is part of Pro: without it the panel would open empty.
+          if (cmd.action === 'tab' && cmd.tab === 'people' && !isPro) { setShowPricing(true); return; }
           if (cmd.action === 'tab') {
             setActiveTab(cmd.tab);
             if (isMobileNav) setMobilePanelOpen(true);

@@ -54,10 +54,10 @@ export default function DailyBrief({ t, font, dark, isPro }) {
         justifyContent: 'space-between',
         gap: 8,
       }}>
-        <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: t.textSecondary }}>Daily Brief · Premium</span>
+        <span style={{ fontSize: 13, fontWeight: 600, color: t.textSecondary }}>Daily Brief is part of Pro</span>
         <button
           onClick={() => window.dispatchEvent(new Event('epiphany:show-pricing'))}
-          style={{ background: 'none', border: `1px solid ${t.border}`, borderRadius: 6, color: t.textSecondary, cursor: 'pointer', fontSize: 10, padding: '3px 8px', fontFamily: font }}
+          style={{ background: 'none', border: `1px solid ${t.border}`, borderRadius: 6, color: t.textSecondary, cursor: 'pointer', fontSize: 13, padding: '5px 12px', fontFamily: font }}
         >
           Upgrade
         </button>
@@ -80,19 +80,21 @@ export default function DailyBrief({ t, font, dark, isPro }) {
     }}>
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: expanded ? 8 : 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          <span style={{ fontSize: 9, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.08em', color: t.textSecondary }}>Daily Brief</span>
-          {ts && <span style={{ fontSize: 9, color: t.textTertiary }}>{ts}</span>}
+          <span style={{ fontSize: 13, fontWeight: 600, color: t.textSecondary }}>Daily Brief</span>
+          {ts && <span style={{ fontSize: 12, color: t.textSecondary }}>{ts}</span>}
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
         {canSpeak && brief.points?.length > 0 && (
           <button onClick={toggleSpeech} aria-label={speaking ? 'Stop reading the brief' : 'Read the brief aloud'}
-            style={{ background: 'none', border: `1px solid ${t.border}`, borderRadius: 6, color: t.textSecondary, cursor: 'pointer', fontSize: 10, padding: '2px 8px', fontFamily: font }}>
+            style={{ background: 'none', border: `1px solid ${t.border}`, borderRadius: 6, color: t.textSecondary, cursor: 'pointer', fontSize: 13, padding: '5px 12px', fontFamily: font }}>
             {speaking ? 'Stop' : 'Listen'}
           </button>
         )}
         <button
           onClick={() => setExpanded(v => !v)}
-          style={{ background: 'none', border: 'none', color: t.textTertiary, cursor: 'pointer', fontSize: 10, padding: '0 2px', fontFamily: font }}
+          aria-expanded={expanded}
+          aria-label={expanded ? 'Hide the brief' : 'Show the brief'}
+          style={{ background: 'none', border: 'none', color: t.textSecondary, cursor: 'pointer', fontSize: 12, padding: '6px 8px', fontFamily: font }}
         >
           {expanded ? '▲' : '▼'}
         </button>
@@ -103,22 +105,22 @@ export default function DailyBrief({ t, font, dark, isPro }) {
       {expanded && (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {brief.points?.length > 0 ? brief.points.map((pt, i) => (
-            <div key={i} style={{ display: 'flex', gap: 6, fontSize: 10, color: t.textSecondary, lineHeight: 1.45 }}>
+            <div key={i} style={{ display: 'flex', gap: 6, fontSize: 13, color: t.text, lineHeight: 1.45 }}>
               <span style={{ color: t.textTertiary, flex: '0 0 auto' }}>·</span>
               <span>{pt}</span>
             </div>
           )) : (
-            <div style={{ fontSize: 10, color: t.textTertiary }}>No data available</div>
+            <div style={{ fontSize: 13, color: t.textSecondary }}>Nothing to report yet</div>
           )}
           {(brief.gainers?.length > 0 || brief.losers?.length > 0) && (
             <div style={{ display: 'flex', gap: 8, marginTop: 6, flexWrap: 'wrap' }}>
               {brief.gainers?.slice(0, 3).map(g => (
-                <span key={g.symbol} style={{ fontSize: 9, padding: '1px 5px', borderRadius: 4, background: 'rgba(74,222,128,0.15)', color: '#4ade80' }}>
+                <span key={g.symbol} style={{ fontSize: 12, padding: '3px 8px', borderRadius: 6, background: 'rgba(52,199,89,0.15)', color: dark ? '#4ade80' : '#1a7f37' }}>
                   {g.symbol} +{Math.abs(g.change).toFixed(1)}%
                 </span>
               ))}
               {brief.losers?.slice(0, 3).map(l => (
-                <span key={l.symbol} style={{ fontSize: 9, padding: '1px 5px', borderRadius: 4, background: 'rgba(248,113,113,0.15)', color: '#f87171' }}>
+                <span key={l.symbol} style={{ fontSize: 12, padding: '3px 8px', borderRadius: 6, background: 'rgba(255,59,48,0.12)', color: dark ? '#f87171' : '#c62828' }}>
                   {l.symbol} -{Math.abs(l.change).toFixed(1)}%
                 </span>
               ))}

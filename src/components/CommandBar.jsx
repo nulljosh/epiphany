@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { PEOPLE_RECENT_KEY } from './PeoplePanel';
+import { commandMatch } from '../utils/commandMatch';
 
 const COMMANDS = [
   { id: 'dark-mode', label: 'Toggle Dark Mode', category: 'command', action: 'toggleDark' },
@@ -10,7 +11,8 @@ const COMMANDS = [
   { id: 'toggle-predictions', label: 'Toggle Predictions Layer', category: 'command', action: 'toggleLayer', layer: 'predictions' },
   { id: 'toggle-weather', label: 'Toggle Weather Layer', category: 'command', action: 'toggleLayer', layer: 'weather' },
   { id: 'toggle-heatmap', label: 'Toggle Heat Map', category: 'command', action: 'toggleLayer', layer: 'heatmap' },
-  { id: 'show-monitor', label: 'Show Monitor', category: 'command', action: 'tab', tab: 'monitor' },
+  { id: 'show-situation', label: 'Show Situation', category: 'command', action: 'tab', tab: 'situation' },
+  { id: 'show-markets', label: 'Show Markets', category: 'command', action: 'tab', tab: 'markets' },
   { id: 'show-portfolio', label: 'Show Portfolio', category: 'command', action: 'tab', tab: 'portfolio' },
   { id: 'show-people', label: 'Show People', category: 'command', action: 'tab', tab: 'people' },
   { id: 'show-settings', label: 'Show Settings', category: 'command', action: 'tab', tab: 'settings' },
@@ -56,19 +58,6 @@ const CATEGORY_LABELS = {
 
 const CATEGORY_ORDER = ['stock', 'location', 'market', 'people', 'command'];
 
-function fuzzyMatch(query, text) {
-  const q = query.toLowerCase();
-  const t = text.toLowerCase();
-  if (t.startsWith(q)) return 3;
-  if (t.includes(q)) return 2;
-  // check if all chars appear in order
-  let qi = 0;
-  for (let i = 0; i < t.length && qi < q.length; i++) {
-    if (t[i] === q[qi]) qi++;
-  }
-  return qi === q.length ? 1 : 0;
-}
-
 export default function CommandBar({
   open,
   onClose,
@@ -104,8 +93,8 @@ export default function CommandBar({
     if (stocks) {
       Object.entries(stocks).forEach(([sym, data]) => {
         const name = data?.name || data?.shortName || sym;
-        const symScore = fuzzyMatch(q, sym);
-        const nameScore = fuzzyMatch(q, name);
+        const symScore = commandMatch(q, sym);
+        const nameScore = commandMatch(q, name);
         const score = Math.max(symScore, nameScore);
         if (score > 0) {
           hits.push({
@@ -123,7 +112,7 @@ export default function CommandBar({
 
     // Search cities
     CITIES.forEach(city => {
-      const score = fuzzyMatch(q, city.label);
+      const score = commandMatch(q, city.label);
       if (score > 0) {
         hits.push({
           id: `city-${city.label}`,
@@ -140,7 +129,7 @@ export default function CommandBar({
     if (markets) {
       markets.slice(0, 200).forEach((m, i) => {
         const question = m.question || m.title || '';
-        const score = fuzzyMatch(q, question);
+        const score = commandMatch(q, question);
         if (score > 0) {
           const prob = typeof m.probability === 'number' ? m.probability : 0.5;
           hits.push({
@@ -159,7 +148,7 @@ export default function CommandBar({
     try {
       const recent = JSON.parse(localStorage.getItem(PEOPLE_RECENT_KEY) || '[]');
       recent.forEach(name => {
-        const score = fuzzyMatch(q, name);
+        const score = commandMatch(q, name);
         if (score > 0) {
           hits.push({
             id: `people-${name}`,
@@ -175,7 +164,7 @@ export default function CommandBar({
 
     // Search commands
     COMMANDS.forEach(cmd => {
-      const score = fuzzyMatch(q, cmd.label);
+      const score = commandMatch(q, cmd.label);
       if (score > 0) {
         hits.push({
           id: cmd.id,

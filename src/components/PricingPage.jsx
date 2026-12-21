@@ -53,7 +53,7 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
   const isCurrentOrLower = (plan) => tierRank[plan] <= tierRank[currentTier];
 
   const glassCard = {
-    background: dark ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.65)',
+    background: dark ? 'rgba(255,255,255,0.04)' : '#fff',
     borderRadius: 20,
     border: `1px solid ${dark ? 'rgba(255,255,255,0.08)' : 'rgba(0,0,0,0.06)'}`,
     padding: 32,
@@ -108,7 +108,7 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
   };
 
   const FeatureItem = ({ included, children }) => (
-    <li style={{ marginBottom: 10, color: included ? t.text : t.textTertiary, fontSize: 13, fontFamily: font, display: 'flex', alignItems: 'center' }}>
+    <li style={{ marginBottom: 10, color: included ? t.text : t.textSecondary, fontSize: 13, fontFamily: font, display: 'flex', alignItems: 'center' }}>
       {included ? <Check /> : <Cross />}
       {children}
     </li>
@@ -133,6 +133,10 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
         overflowX: 'hidden',
         overflowY: 'auto',
         maxHeight: 'calc(100dvh - 40px)',
+        background: dark ? '#1c1c1e' : '#f2f3f6',
+        borderRadius: 24,
+        padding: 'clamp(18px, 4vw, 32px)',
+        boxSizing: 'border-box',
       }}>
         <div style={{
           display: 'flex',
@@ -150,11 +154,12 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
               letterSpacing: '-0.02em',
             }}>Epiphany Pro</h1>
             <p style={{ margin: '4px 0 0', fontSize: 14, color: t.textSecondary, fontFamily: font }}>
-              Unlock the full intelligence platform.
+              Live prices, alerts and a brief every day.
             </p>
           </div>
           <button
             onClick={onClose}
+            aria-label="Close"
             style={{
               width: 36,
               height: 36,
@@ -177,7 +182,7 @@ export default function PricingPage({ dark, t, onClose, subscription }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 16 }}>
           {[
             { key: 'free', name: 'Free', price: '$0', period: 'forever', plan: null, features: ['Live map and news', '1 portfolio', 'Delayed market data', 'Basic Buy / Hold / Sell signals'], locked: ['Price alerts', 'Daily Brief', 'People tracker', 'Autopilot'] },
-            { key: 'monthly', name: 'Pro', price: '$1.99', period: 'a month', plan: 'monthly', label: payNow ? 'Pay today, no trial' : 'Try Pro free for 3 days', features: ['Everything in Free', 'Real-time market data', 'Full indicator suite', 'Read-only brokerage sync', 'Price alerts', 'Autopilot on paper money', 'Daily Brief', 'People tracker', 'Home screen widgets'] },
+            { key: 'monthly', name: 'Pro', price: '$1.99', period: 'a month', plan: 'monthly', label: payNow ? 'Pay today, no trial' : 'Try Pro free for 3 days', features: ['Everything in Free', 'Real-time market data', 'Full indicator suite', 'Brokerage sync', 'Price alerts', 'Autopilot', 'Daily Brief', 'People tracker', 'Home screen widgets'] },
             { key: 'yearly', name: 'Pro yearly', price: '$14.99', period: 'a year', plan: 'yearly', label: payNow ? 'Pay today, no trial' : 'Try Pro free for 3 days', recommended: true, features: ['Everything in Pro', 'Save 37% over monthly', 'Cancel any time from Billing'] },
           ].map(tier => (
             <div key={tier.key} style={{

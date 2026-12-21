@@ -47,7 +47,7 @@ export const DEFAULT_SYMBOLS = [
   // Volatility
   '^VIX',
   // Cramer tracker ETFs + benchmark
-  'SPY', 'SJIM', 'LJIM',
+  'SPY',
 ];
 // Sector metadata for categorization
 export const SECTOR_MAP = {
@@ -87,7 +87,7 @@ export const SECTOR_MAP = {
   'GC=F': 'Commodities', 'SI=F': 'Commodities', 'HG=F': 'Commodities', 'NG=F': 'Commodities',
   KODK: 'Industrials', RL: 'Consumer', IGV: 'ETFs', IAU: 'ETFs', 'XIC.TO': 'ETFs',
   // ETFs
-  SPY: 'ETFs', SJIM: 'ETFs', LJIM: 'ETFs', IWM: 'ETFs',
+  SPY: 'ETFs', IWM: 'ETFs',
   // Volatility
   '^VIX': 'Volatility',
 };

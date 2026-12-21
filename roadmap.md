@@ -57,7 +57,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
 
 ## QA (2026-12-07)
-- [ ] QA not done: command bar, pricing modal, Daily Brief, phone width, signed-out landing page.
 - [ ] Run the iOS and Mac apps. They were only built after the xcodegen 2.49 fix.
 
 ## Ingested 2026-11-29

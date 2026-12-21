@@ -27,7 +27,7 @@ const ALL_SYMBOLS = [
   'GC=F', 'SI=F', 'CL=F', 'HG=F', 'NG=F',
   'KODK', 'RL', 'IGV', 'IAU', 'XIC.TO',
   '^VIX',
-  'SPY', 'SJIM', 'LJIM',
+  'SPY',
 ];
 
 /**
