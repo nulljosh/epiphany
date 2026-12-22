@@ -65,3 +65,16 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 
 ## Ingested 2026-12-17
 - [ ] **RBC via Plaid**: full access requested 2026-12-21, Plaid answers in 2 to 3 business days. Once approved: check RBC under Institutions, OAuth institutions in the Plaid dashboard, then Settings, Bank statements, Connect bank in the Mac app, and confirm Wealthsimple and RBC both show. The application says bank linking is on for the owner's account only and has no multi-factor step, so tell Plaid before opening it to customers.
+
+## Ingested 2026-12-22
+- [ ] (Note "Epiphany") Mac app lags badly while resizing. Should be fluid.
+- [ ] (Note "Epiphany") Mac: sync the UI change from the iOS app. For example the filters can go up top.
+- [ ] (Note "Epiphany") Mac: make the nav bar more native and integrated. In the screenshots it is a floating five-tab bar that covers the content behind it.
+- [ ] (Note "Epiphany") Mac Settings UI needs an overhaul, "this is a mess". The screenshot shows Map Sources: a long stack of toggle cards, with the Flights checkboxes (Passenger, Cargo, Military, Private) floating centred and out of line. Local screenshot: notes/attachments/2026-12-22/24519-1.png
+- [ ] (Note "Epiphany") Portfolio should have the value up top, and account information, spending etc. below. Today Accounts sits above Total Value. Local screenshot: notes/attachments/2026-12-22/24519-2.png
+- [ ] (Note "Epiphany") Simplify the graphs, "they're way too complicated": Spending & Savings Forecast (confidence band, and the forecast line doubles back on itself from December to May, which looks like a bug) and the stacked By Month bars. Local screenshot: notes/attachments/2026-12-22/24519-3.png
+- [ ] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
+- [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
+- [ ] (Note "Epiphany") Get the People feature working somewhat. There are people APIs. (See the open Keys item.)
+- [ ] (Note "Epiphany") Situation (map) should zoom to an appropriate level automatically and intelligently, so that enough events show, and should go to the user's location automatically.
+- [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.
