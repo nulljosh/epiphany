@@ -18,6 +18,7 @@ const SEC_UA = { 'User-Agent': 'Epiphany info@jaybulb.com', Accept: 'application
 const KV_KEY = 'pilots:v2';
 const FIGI_KEY = 'pilots:figi';
 const SEEN_KEY = 'pilots:seen'; // pilot id to the accession number of the 13F last built
+const NEW_KEY = 'pilots:new'; // pilot id to the accession number that first showed as new; kept until a newer one
 const TTL_SEC = 12 * 3600;
 const TOP = 10;
 
@@ -123,10 +124,14 @@ async function build(kv) {
   const before = Object.keys(known).length;
   const seen = (kv ? await kv.get(SEEN_KEY).catch(() => null) : null) || {};
   let seenChanged = false;
+  const flagged = (kv ? await kv.get(NEW_KEY).catch(() => null) : null) || {};
+  let flaggedChanged = false;
   for (const p of PILOTS) {
     const f = await latestFiling(p.cik).catch(() => null);
     if (!f || !f.rows.length) continue;
-    const newFiling = isNewFiling(seen, p.id, f.accession);
+    const fresh = isNewFiling(seen, p.id, f.accession);
+    if (fresh && flagged[p.id] !== f.accession) { flagged[p.id] = f.accession; flaggedChanged = true; }
+    const newFiling = fresh || flagged[p.id] === f.accession;
     if (seen[p.id] !== f.accession) { seen[p.id] = f.accession; seenChanged = true; }
     const top = f.rows.slice(0, TOP);
     const map = await tickers(known, top.map(r => r.cusip));
@@ -142,6 +147,7 @@ async function build(kv) {
   }
   if (kv && Object.keys(known).length > before) await kv.set(FIGI_KEY, known).catch(() => {});
   if (kv && seenChanged) await kv.set(SEEN_KEY, seen).catch(() => {});
+  if (kv && flaggedChanged) await kv.set(NEW_KEY, flagged).catch(() => {});
   return { pilots, builtAt: new Date().toISOString() };
 }
 
