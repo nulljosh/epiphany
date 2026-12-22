@@ -54,7 +54,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
 
 ## QA (2026-12-07)
-- [ ] Run the iPhone app (no simulator on this Mac). The Mac windows were checked from photos on 2026-12-21; the map location button is still untested.
+- [ ] Run the iPhone app (no simulator on this Mac). The Mac windows were checked from photos on 2026-12-21; the map location button now has its permission and is still untested.
 
 ## Ingested 2026-11-29
 - [ ] UI and icon inspiration (screenshots notes/attachments/2026-11-29/23373-*.png)
