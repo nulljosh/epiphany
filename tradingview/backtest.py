@@ -382,7 +382,7 @@ def evaluate(bars, split=False):
 ETFS = ["SPY", "QQQ", "DIA", "IWM", "MDY", "EFA", "EEM", "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY"]
 
 
-def universe(syms=None, label="S&P 500", origin=False, data=None):
+def universe(syms=None, label="S&P 500", origin=False, data=None, save=None):
     # ponytail: today's S&P 500 members only, so dead and dropped companies are missing (survivorship bias flatters Hold).
     syms = syms or sp500()
     if data is None:
@@ -405,6 +405,7 @@ def universe(syms=None, label="S&P 500", origin=False, data=None):
         res = dict(zip(ok, ex.map(evaluate, ok.values(), [origin] * len(ok), chunksize=1 if origin else 4)))
     hold = {s: r["Hold"] for s, r in res.items()}
     print(f"{'strategy':16}{'median CAGR':>12}{'median maxDD':>13}{'beat Hold':>10}{'win rate':>9}{'avg trade':>10}{'trades':>8}")
+    saved = {}
     for mode in GRID:
         rows = [(r[mode], hold[s]) for s, r in res.items()]
         med = lambda k: statistics.median(m[k] for m, _ in rows)
@@ -413,6 +414,10 @@ def universe(syms=None, label="S&P 500", origin=False, data=None):
         win = sum(x > 0 for x in pooled) / max(len(pooled), 1)
         avg = statistics.mean(pooled) if pooled else 0
         print(f"{mode:16}{med('cagr'):>12.1%}{med('mdd'):>13.0%}{beat:>10.0%}{win:>9.0%}{avg:>10.2%}{len(pooled):>8}")
+        saved[mode] = {"median_cagr": round(med("cagr"), 4), "median_mdd": round(med("mdd"), 4), "beat_hold": round(beat, 4),
+                       "win": round(win, 4), "avg_trade": round(avg, 6), "trades": len(pooled)}
+    if save:
+        save_results(save, saved)
 
 
 def btc_years():
@@ -465,7 +470,7 @@ def watchlist():
     universe(list(data), f"TradingView watchlist + phone ({len(data)})", origin=True, data=data)
 
 
-def sp_century():
+def sp_century(save=None):
     """S&P 500 index since 1927: picked on the first half (to ~1977), graded blind on the rest, one row per decade."""
     bars = fetch_yahoo("^GSPC")
     o, h, l, c = ([r[k] for r in bars] for k in (1, 2, 3, 4))
@@ -476,14 +481,22 @@ def sp_century():
     print(f"S&P 500 index, {day(0)} to {day(len(bars) - 1)}. Picked on {day(tr[0])}..{day(tr[1] - 1)}, blind from {day(te[0])}.")
     print("Before 1962 the data is closes only, so high/low strategies are blind there. Fee 0.1%/side.\n")
     print(f"{'decade':8}" + "".join(f"{m[:14]:>15}" for m in show))
+    saved = {m: {} for m in show}
     for y in range(1930, datetime.now(timezone.utc).year + 1, 10):
         lo, hi = window(bars, f"{y}-01-01", f"{y + 9}-12-31")
-        print(f"{str(y) + 's':8}" + "".join(f"{score(m, picks[m], bars, (o, h, l, c), lo, hi)['cagr']:>15.1%}" for m in show))
+        rows = {m: score(m, picks[m], bars, (o, h, l, c), lo, hi) for m in show}
+        print(f"{str(y) + 's':8}" + "".join(f"{rows[m]['cagr']:>15.1%}" for m in show))
+        for m in show:
+            saved[m][f"{y}s"] = round(rows[m]["cagr"], 4)
     for name, (lo, hi) in (("blind", te), ("all", (200, len(bars)))):
         rows = [score(m, picks[m], bars, (o, h, l, c), lo, hi) for m in show]
         print(f"{name + ' win':8}" + "".join(f"{(sum(x > 0 for x in r['rets']) / max(len(r['rets']), 1)):>15.0%}" for r in rows))
         print(f"{name + ' n':8}" + "".join(f"{len(r['rets']):>15}" for r in rows))
         print(f"{name + ' dd':8}" + "".join(f"{r['mdd']:>15.0%}" for r in rows))
+        for m, r in zip(show, rows):
+            saved[m][name] = {"win": round(sum(x > 0 for x in r["rets"]) / max(len(r["rets"]), 1), 4), "n": len(r["rets"]), "dd": round(r["mdd"], 4)}
+    if save:
+        save_results(save, saved)
 
 
 def portfolio(lookbacks=(5, 7, 10), cap=0.10, start=500.0, park=False, syms=None, label="index and sector ETFs", save=None):
@@ -614,13 +627,13 @@ def main():
             portfolio(cap=cap, syms=syms, label="S&P 500 stocks with history to 2011", save="portfolio_sp500")
         return
     if sys.argv[1:] == ["sp-century"]:
-        return sp_century()
+        return sp_century(save="sp_century")
     if sys.argv[1:] == ["watchlist"]:
         return watchlist()
     if sys.argv[1:] == ["sp500"]:
-        return universe()
+        return universe(save="sp500")
     if sys.argv[1:] == ["etfs"]:
-        return universe(ETFS, "Index ETFs")
+        return universe(ETFS, "Index ETFs", save="etfs")
     if sys.argv[1:] == ["btc-years"]:
         return btc_years()
     if sys.argv[1:] == ["assets"]:
