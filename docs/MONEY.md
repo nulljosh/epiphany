@@ -21,7 +21,7 @@ This is the one hero app with real recurring cost. SnapTrade is a paid third-par
 ## Where we are
 
 - 2026-11-30: first real Stripe subscription went through end to end (Google sign-in, Checkout with Apple Pay, webhook, account turned Pro). Web checkout had been refusing every signed-in user until that day (wrong cookie name).
-- App Store subscriptions are MISSING_METADATA: the review screenshot is the only gap, and they need StoreKit in the apps before they can be submitted.
+- App Store subscriptions were MISSING_METADATA on 2026-11-30. StoreKit purchase is now in both apps (`Shared/ProPlans.swift`, opened from the iOS and macOS Settings). Still open, outside the repo: review screenshots for both subscriptions in App Store Connect, and a native build that ships this code.
 - Stripe payouts are on a manual schedule.
 
 ## Role in the company plan
