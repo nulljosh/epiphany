@@ -41,9 +41,10 @@ export function rangeStarts(today = new Date().toISOString().slice(0, 10)) {
   return { '1M': back(1), '3M': back(3), YTD: `${y}-01-01` };
 }
 
-// Return over 1M, 3M and YTD for the portfolio and the S&P 500 (`benchmark`, same shape), both to the latest snapshot.
-export function periodReturns(series, benchmark = [], today) {
-  const to = series.at(-1)?.date;
+// Return over 1M, 3M and YTD for the portfolio and the S&P 500 (`benchmark`, same shape), both to `today`
+// (the last snapshot on or before it).
+export function periodReturns(series, benchmark = [], today = new Date().toISOString().slice(0, 10)) {
+  const to = today;
   return Object.fromEntries(Object.entries(rangeStarts(today)).map(([label, from]) => [label, {
     portfolio: returnBetween(series, from, to)?.percent ?? null,
     sp500: returnBetween(benchmark, from, to)?.percent ?? null,
