@@ -1,5 +1,5 @@
 // Real-time emergency services: police activity, fire/EMS dispatch
-// Sources: Waze Live Map, PulsePoint (US fire/EMS), city CAD open data, news RSS fallback
+// Sources: Waze Live Map, PulsePoint (US fire/EMS), city CAD open data, news RSS (gas leaks, fires, explosions; no coordinates)
 
 const CACHE_TTL_MS = 60 * 1000;
 const cache = new Map();
@@ -134,6 +134,63 @@ async function fetchAustinEMS(lat, lon) {
   }));
 }
 
+async function fetchText(url, ms = 6000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), ms);
+  try {
+    const res = await fetch(url, { signal: controller.signal });
+    clearTimeout(timer);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return res.text();
+  } catch (err) {
+    clearTimeout(timer);
+    throw err;
+  }
+}
+
+async function reverseGeocode(lat, lon) {
+  try {
+    const data = await fetchWithTimeout(
+      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&zoom=10`,
+      5000
+    );
+    return data.address?.city || data.address?.town || data.address?.village || null;
+  } catch {
+    return null;
+  }
+}
+
+// News RSS for incidents no other feed carries (a gas line fire, a gas leak). Headlines have no
+// coordinates, so they keep lat/lng null: the map skips them as pins and never invents a location.
+async function fetchIncidentNews(cityName) {
+  if (!cityName) return [];
+  const query = encodeURIComponent(`${cityName} "gas leak" OR "gas line" OR "gas main" OR explosion OR "structure fire" OR "house fire"`);
+  try {
+    const rss = await fetchText(`https://news.google.com/rss/search?q=${query}&hl=en&gl=CA&ceid=CA:en`);
+    const items = rss.match(/<item>[\s\S]*?<\/item>/g) || [];
+    return items.slice(0, 10).flatMap(item => {
+      const titleMatch = item.match(/<title><!\[CDATA\[(.*?)\]\]>/);
+      const dateMatch = item.match(/<pubDate>(.*?)<\/pubDate>/);
+      const title = titleMatch ? titleMatch[1] : null;
+      if (!title) return [];
+      const lower = title.toLowerCase();
+      const isIncident = ['gas leak', 'gas line', 'gas main', 'explosion', 'structure fire', 'house fire']
+        .some(k => lower.includes(k));
+      if (!isIncident) return [];
+      return [{
+        lat: null, lng: null,
+        type: 'emergency', category: 'news',
+        title: title.length > 80 ? title.slice(0, 77) + '...' : title,
+        severity: 'medium',
+        timestamp: dateMatch ? new Date(dateMatch[1]).toISOString() : new Date().toISOString(),
+        source: 'news_rss',
+      }];
+    });
+  } catch {
+    return [];
+  }
+}
+
 export default async function handler(req, res) {
   const lat = parseFloat(req.query.lat);
   const lon = parseFloat(req.query.lon);
@@ -158,15 +215,16 @@ export default async function handler(req, res) {
   const fr = bboxValid ? lomax : lon + 0.25;
 
   try {
-    const [waze, nycFire, sfFire, chicagoFire, austinEMS] = await Promise.all([
+    const [waze, nycFire, sfFire, chicagoFire, austinEMS, news] = await Promise.all([
       fetchWazeAlerts(fl, fn, ft, fr).catch(() => []),
       fetchNYCFire(lat, lon).catch(() => []),
       fetchSFFire(lat, lon).catch(() => []),
       fetchChicagoFire(lat, lon).catch(() => []),
       fetchAustinEMS(lat, lon).catch(() => []),
+      reverseGeocode(lat, lon).then(city => fetchIncidentNews(city)).catch(() => []),
     ]);
 
-    const incidents = [...waze, ...nycFire, ...sfFire, ...chicagoFire, ...austinEMS];
+    const incidents = [...waze, ...nycFire, ...sfFire, ...chicagoFire, ...austinEMS, ...news];
     cache.set(cacheKey, { data: incidents, ts: Date.now() });
     res.setHeader('Cache-Control', 's-maxage=90, stale-while-revalidate=180');
     return res.status(200).json({
