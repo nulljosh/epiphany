@@ -76,9 +76,11 @@ export async function pullSnapshot(adapter, kv, userId, { force = false } = {}) 
   // SnapTrade only re-reads a daily connection (Wealthsimple) about once a day, so balances sat a
   // day or more behind. When the broker data is over STALE_MS old, ask for a refresh, at most once
   // per STALE_MS per user; the next sync after it lands reads the new numbers.
+  // The slot is claimed atomically before SnapTrade is asked: a read-then-write let two racing syncs each
+  // bill a refresh. A failed KV write returns null, so no claim means no refresh.
   const staleKey = `snaptrade:refreshed:${userId}`;
   const dataAge = snapshot.dataAsOf ? Date.now() - Date.parse(snapshot.dataAsOf) : Infinity;
-  if (kv && (force || dataAge > STALE_MS) && !(await kv.get(staleKey))) {
+  if (kv && (force || dataAge > STALE_MS) && await kv.set(staleKey, 1, { nx: true, ex: Math.round(STALE_MS / 1000) })) {
     const live = connections.filter(c => !c.disabled);
     const queued = await Promise.all(live.map(c => adapter.refreshConnection(c.id).then(() => true, (e) => {
       console.warn(`[BROKER/SYNC] refresh ${c.id} failed:`, e?.message || e);
@@ -86,7 +88,9 @@ export async function pullSnapshot(adapter, kv, userId, { force = false } = {}) 
     })));
     if (queued.some(Boolean)) {
       snapshot.refreshQueuedAt = new Date().toISOString();
-      await kv.set(staleKey, 1, { ex: Math.round(STALE_MS / 1000) });
+    } else {
+      // Nothing was queued, so release the slot for the next sync.
+      await kv.del(staleKey);
     }
   }
   if (kv) await kv.set(`broker:snapshot:${userId}`, snapshot);
