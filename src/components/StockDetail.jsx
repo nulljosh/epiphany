@@ -486,6 +486,41 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
     return () => window.removeEventListener('keydown', handler, true);
   }, [onClose, onNavigate, currentIndex, totalCount, fullChart]);
 
+  // Chart metric tabs (Public): market cap and P/E are each bar's close against the share count or
+  // trailing EPS on file at that date. A tab shows only when there is history behind it.
+  const [metric, setMetric] = useState('price');
+  const [fundamentals, setFundamentals] = useState(null);
+  useEffect(() => {
+    if (!symbol) return undefined;
+    let gone = false;
+    setFundamentals(null);
+    fetch(`/api/metric-history?symbol=${encodeURIComponent(symbol)}`).then((r) => (r.ok ? r.json() : null))
+      .then((f) => { if (!gone && Array.isArray(f?.shares) && Array.isArray(f?.eps)) setFundamentals({ ...f, symbol }); }).catch(() => {});
+    return () => { gone = true; };
+  }, [symbol]);
+  const metricTabs = useMemo(() => {
+    const quotePrice = detail?.price ?? stock?.price;
+    const quoteCap = detail?.marketCap ?? stock?.marketCap;
+    const shares = fundamentals?.symbol === symbol ? fundamentals.shares.at(-1)?.[1] : null;
+    // Price times the filed shares has to agree with the quoted market cap, or the filings count a
+    // different share than the one trading (ADRs, some share classes) and both figures would be wrong.
+    if (!(shares && quoteCap > 0 && Math.abs((quotePrice * shares) / quoteCap - 1) < 0.25)) return ['price'];
+    return ['price', 'cap', ...(fundamentals.eps.length ? ['pe'] : [])];
+  }, [fundamentals, symbol, detail, stock]);
+  const shownMetric = metricTabs.includes(metric) ? metric : 'price';
+  const metricPoints = useMemo(() => {
+    if (shownMetric === 'price') return null;
+    const filed = shownMetric === 'cap' ? fundamentals.shares : fundamentals.eps;
+    return history.map((bar) => {
+      const at = typeof bar.time === 'number' ? bar.time : Date.parse(bar.time) / 1000;
+      const figure = filed.findLast(([from]) => from <= at)?.[1];
+      // No figure yet, or a loss (no P/E): a gap, not a made-up number.
+      if (!(figure > 0)) return { time: bar.time };
+      return { time: bar.time, value: shownMetric === 'cap' ? bar.close * figure : bar.close / figure };
+    });
+  }, [shownMetric, fundamentals, history]);
+  const noMetricData = metricPoints != null && !metricPoints.some((p) => p.value != null);
+
   // Render lightweight-charts
   useEffect(() => {
     if (!chartContainerRef.current || history.length === 0) return;
@@ -511,7 +546,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
       crosshair: { mode: CrosshairMode.Magnet },
       rightPriceScale: {
         borderVisible: false,
-        scaleMargins: { top: 0.05, bottom: history.some(d => d.volume > 0) ? 0.22 : 0.05 },
+        scaleMargins: { top: 0.05, bottom: !metricPoints && history.some(d => d.volume > 0) ? 0.22 : 0.05 },
       },
       timeScale: {
         borderVisible: false,
@@ -535,7 +570,14 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
 
     let main = null;
     const intraday = range === 'live' || range === '1m' || range === '1d';
-    if (chartType === 'heikinAshi' || chartType === 'candles' || chartType === 'hollowCandles') {
+    // Market cap and P/E are one line: candles, volume, previous close and overlays are all about price.
+    if (metricPoints) {
+      chart.addSeries(LineSeries, {
+        color: upColor,
+        lineWidth: 2,
+        priceFormat: { type: 'custom', minMove: 0.01, formatter: (v) => (shownMetric === 'cap' ? compactCurrency(v) : v.toFixed(1)) },
+      }).setData(metricPoints);
+    } else if (chartType === 'heikinAshi' || chartType === 'candles' || chartType === 'hollowCandles') {
       const seriesData = chartType === 'heikinAshi' ? computeHeikinAshi(history) : history;
       const isHollow = chartType === 'hollowCandles';
       const series = main = chart.addSeries(CandlestickSeries, {
@@ -616,7 +658,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
     }
 
     // --- Volume: bars along the bottom of the price pane, green on up bars, red on down (TradingView) ---
-    if (history.some(d => d.volume > 0)) {
+    if (!metricPoints && history.some(d => d.volume > 0)) {
       const vol = chart.addSeries(HistogramSeries, { priceScaleId: 'volume', priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false });
       chart.priceScale('volume').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 }, visible: false });
       vol.setData(history.filter(d => d.volume > 0).map(d => ({
@@ -627,7 +669,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
     }
 
     // --- Overlay indicators ---
-    const overlays = activeIndicators.filter(ind => {
+    const overlays = metricPoints ? [] : activeIndicators.filter(ind => {
       const lib = INDICATOR_LIBRARY.find(l => l.key === ind.key);
       return lib && lib.category === 'overlay';
     });
@@ -694,7 +736,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
       console.warn('Chart render error:', err.message);
       return undefined;
     }
-  }, [history, chartType, dark, range, activeIndicators, fullChart, prevClose]);
+  }, [history, chartType, dark, range, activeIndicators, fullChart, prevClose, metricPoints]);
 
   // --- Oscillator sub-chart ---
   const oscillators = activeIndicators.filter(ind => {
@@ -1030,6 +1072,20 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
               Technical analysis of recent price history. Not financial advice.
             </div>
           </div>
+        )}
+
+        {metricTabs.length > 1 && (
+          <div role="tablist" aria-label="Chart metric" style={{ display: 'flex', gap: 6, marginBottom: 8 }}>
+            {metricTabs.map((key) => (
+              <button key={key} type="button" role="tab" aria-selected={shownMetric === key} onClick={() => setMetric(key)}
+                style={{ padding: '5px 12px', borderRadius: 100, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 600, fontFamily: font, background: shownMetric === key ? (dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.08)') : 'transparent', color: shownMetric === key ? t.text : t.textSecondary }}>
+                {{ price: 'Price', cap: 'Market cap', pe: 'P/E' }[key]}
+              </button>
+            ))}
+          </div>
+        )}
+        {noMetricData && (
+          <div style={{ fontSize: 12, color: t.textSecondary, marginBottom: 8 }}>No {shownMetric === 'cap' ? 'market cap' : 'P/E'} figures for this range.</div>
         )}
 
         {/* Range + chart type in one row: six main ranges as a segmented bar, the other ranges and the

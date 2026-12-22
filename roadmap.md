@@ -34,7 +34,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Ticker bar: Wall Street tape look (dotted font).
 - [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
-- [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
+- [ ] Chart metric tabs (price, market cap, P/E) on iPhone and Mac: the web has them, from `/api/metric-history`.
 - [ ] Menu bar P&L second by second: needs IB's streaming P&L feed.
 - [ ] Move the other WHITEPAPER benchmark tables into results.json when each is rerun.
 

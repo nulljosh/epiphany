@@ -43,6 +43,7 @@ const ROUTES = {
   earthquakes:          lazy(() => import('../server/api/earthquakes.js')),
   'earnings-history':   lazy(() => import('../server/api/earnings-history.js')),
   events:               lazy(() => import('../server/api/events.js')),
+  'metric-history':     lazy(() => import('../server/api/metric-history.js')),
   flights:              lazy(() => import('../server/api/flights.js')),
   'flight-route':       lazy(() => import('../server/api/flight-route.js')),
   fomc:                 lazy(() => import('../server/api/fomc.js')),
