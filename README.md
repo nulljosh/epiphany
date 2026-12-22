@@ -11,6 +11,11 @@ Your world on one screen: the map, the markets and your money.
   <img src="public/screenshots/screenshot-portfolio-new.png" width="170">
 </p>
 
+<p align="center">
+  <a href="public/epiphany-6.mp4"><img src="public/epiphany-6-poster.jpg" width="700" alt="Watch the Epiphany 6 film"></a><br>
+  <a href="public/epiphany-6.mp4">Watch the film</a>, twenty seconds.
+</p>
+
 - **Map:** flights, weather, news and incidents around you, live.
 - **Markets:** stocks, crypto and commodities with full-screen charts and alerts.
 - **Portfolio:** your brokerage synced read only, net worth and spending.
