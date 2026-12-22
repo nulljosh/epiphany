@@ -36,7 +36,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
 - [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
 - [ ] Menu bar P&L second by second: needs IB's streaming P&L feed.
-- [ ] Untangle `ASSETS` in `src/App.jsx` and the watchlist from the 978-line trading simulator (own session).
 - [ ] Move the other WHITEPAPER benchmark tables into results.json when each is rerun.
 
 ## Mobbin: stock view (2026-11-20: Robinhood, TradingView, Yahoo Finance, Apple Stocks, Webull, Public, Stock Events, moomoo)
