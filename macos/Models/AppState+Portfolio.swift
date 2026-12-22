@@ -12,6 +12,19 @@ extension AppState {
         portfolio = Portfolio(financeData: fresh, stocks: stocks)
     }
 
+    /// Re-read the portfolio while the app stays open. Failures stay quiet and keep the last numbers.
+    func refreshPortfolio() async {
+        guard isLoggedIn else { return }
+        _ = try? await EpiphanyAPI.shared.syncBroker()
+        guard let fresh = try? await EpiphanyAPI.shared.fetchFinanceData() else { return }
+        // Keep the statement spending that loadStatements() merged in.
+        let merged = FinanceData.merging(fresh, statements: statements) ?? fresh
+        financeData = merged
+        portfolio = Portfolio(financeData: merged, stocks: stocks)
+        portfolioFetchedAt = .now
+        publishBudgetSnapshot()
+    }
+
     /// Widgets cannot use the app's session, so hand them the two budget numbers via the App Group.
     func publishBudgetSnapshot() {
         guard let defaults = UserDefaults(suiteName: "group.com.heyitsmejosh.epiphany") else { return }
