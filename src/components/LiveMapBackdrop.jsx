@@ -234,6 +234,7 @@ function venueExtrasHTML(details) {
   return `<div style="margin-top:8px">
     ${photos ? `<div style="display:flex;gap:6px;overflow-x:auto">${photos}</div>` : ''}
     ${rating}${openStatus}${reviews}
+    ${details.yelpUrl ? `<a href="${esc(details.yelpUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;color:#60a5fa;font-size:11px;text-decoration:underline">Reviews on Yelp &#8594;</a>` : ''}
   </div>`;
 }
 
