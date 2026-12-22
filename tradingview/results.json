@@ -507,5 +507,52 @@
         "worst": 0.271
       }
     }
+  },
+  "winner": {
+    "btc": {
+      "Double 7s": {
+        "trades": 104,
+        "win": 0.71
+      }
+    },
+    "etfs": {
+      "D7 + VIX fear": {
+        "avg_trade": 0.0052,
+        "trades": 610,
+        "win": 0.73
+      },
+      "Double 7s": {
+        "avg_trade": 0.0044,
+        "trades": 807,
+        "win": 0.71
+      },
+      "symbols": 16
+    },
+    "sp500": {
+      "D7 + VIX fear": {
+        "avg_trade": 0.0051,
+        "trades": 13420,
+        "win": 0.67
+      },
+      "Double 7s": {
+        "avg_trade": 0.0039,
+        "trades": 22614,
+        "win": 0.67
+      },
+      "symbols": 429
+    },
+    "watchlist": {
+      "D7 + VIX fear": {
+        "avg_trade": 0.0066,
+        "trades": 2453,
+        "win": 0.7
+      },
+      "Double 7s": {
+        "avg_trade": 0.0063,
+        "trades": 3434,
+        "win": 0.69
+      },
+      "symbols": 27
+    }
   }
 }

@@ -345,7 +345,7 @@ Scope: large UI change, do in a dedicated session.
 
 ## Trading benchmark (loop, 2026-10-01)
 Goal: a benchmark solid enough to quote in WHITEPAPER.md. Engine is `tradingview/backtest.py`. One item per pass, commit each.
-- [ ] Move the other WHITEPAPER benchmark tables (S&P 500 universe, ETFs, sp-century, everything-else) into results.json the same way the next time each is rerun
+- [x] Move the other WHITEPAPER benchmark tables (S&P 500 universe, ETFs, sp-century, everything-else) into results.json the same way the next time each is rerun
 
 ## Ingested 2026-10-01
 - [ ] (11-01: the watch computes no signals, it shows what WatchAPI.swift reads from the server, so leaving out Shared/ is fine; the Android, Windows and Linux check is blocked here, no JDK) Platform sync: Apple Watch target does not include `Shared/`, so `double7s()` and the rest of the signal code are missing there; verify Android, Windows and Linux builds match web

@@ -418,10 +418,12 @@ def universe(syms=None, label="S&P 500", origin=False, data=None, save=None):
                        "win": round(win, 4), "avg_trade": round(avg, 6), "trades": len(pooled)}
     if save:
         save_results(save, saved)
+        save_winner(save, {"symbols": len(ok), **{m: {k: saved[m][k] for k in ("win", "avg_trade", "trades")} for m in ("Double 7s", "D7 + VIX fear")}})
 
 
 def btc_years():
-    """Each strategy's return per calendar year on BTC, settings picked on TRAIN, each year starts flat."""
+    """Each strategy's return per calendar year on BTC, settings picked on TRAIN, each year starts flat.
+    The Double 7s totals over every year land in results.json as the Bitcoin row of the winner table."""
     bars = fetch()
     o, h, l, c = ([r[k] for r in bars] for k in (1, 2, 3, 4))
     tr = window(bars, *TRAIN)
@@ -436,6 +438,8 @@ def btc_years():
     rows = [score(m, picks[m], bars, (o, h, l, c), lo, hi) for m in show]
     print(f"{'wins':6}" + "".join(f"{(sum(x > 0 for x in r['rets']) / max(len(r['rets']), 1)):>15.0%}" for r in rows))
     print(f"{'trades':6}" + "".join(f"{len(r['rets']):>15}" for r in rows))
+    rets = rows[show.index("Double 7s")]["rets"]
+    save_winner("btc", {"Double 7s": {"win": round(sum(x > 0 for x in rets) / max(len(rets), 1), 4), "trades": len(rets)}})
 
 
 # TradingView symbol -> Yahoo symbol, for the ones that don't map by just dropping the exchange.
@@ -467,7 +471,7 @@ def watchlist():
             data[y] = fetch_yahoo(y)
         except Exception as e:  # a new listing or a Yahoo gap skips one symbol, not the run
             print(f"  skip {y}: {e}")
-    universe(list(data), f"TradingView watchlist + phone ({len(data)})", origin=True, data=data)
+    universe(list(data), f"TradingView watchlist + phone ({len(data)})", origin=True, data=data, save="watchlist")
 
 
 def sp_century(save=None):
@@ -702,6 +706,12 @@ def save_results(key, value):
     open(RESULTS, "a").write("\n")
 
 
+def save_winner(name, row):
+    """One run's part of the Double 7s winner table; the parts saved by the other runs stay."""
+    data = json.load(open(RESULTS)) if os.path.exists(RESULTS) else {}
+    save_results("winner", {**data.get("winner", {}), name: row})
+
+
 def render(key, data):
     """Markdown for one generated WHITEPAPER block. Tables without a results block are still typed in."""
     if key == "assets":
@@ -737,6 +747,18 @@ def render(key, data):
             r = data[mode]["blind"]
             lines.append(f"| {name} | {r['win']:.0%} | {r['n']} | {r['dd']:.0%} |")
         lines.append(f"| Buy and hold | | | {data['Hold']['blind']['dd']:.0%} |")
+        return "\n".join(lines)
+    if key == "winner":
+        lines = ["| Tested on | Graded on | Trades that made money | Average gain per trade | Trades |", "|---|---|---|---|---|"]
+        for run_, mode, name, graded in (
+                ("sp500", "Double 7s", "{} S&P 500 stocks", "2020 to now"),
+                ("etfs", "Double 7s", "{} index funds", "2020 to now"),
+                ("watchlist", "Double 7s", "Our TradingView watchlist, {} symbols from their first day (S&P 500 since 1927, Dow, gold, silver, oil, copper, Bitcoin, stocks)", "second half of each life"),
+                ("btc", "Double 7s", "Bitcoin", "2012 to now, tuning years included"),
+                ("etfs", "D7 + VIX fear", "Index funds, only when the VIX is spiking", "2020 to now")):
+            r = data[run_][mode]
+            avg = f" {r['avg_trade']:.2%}" if "avg_trade" in r else ""
+            lines.append(f"| {name.format(data[run_].get('symbols'))} | {graded} | {r['win']:.0%} |{avg} | {r['trades']:,} |")
         return "\n".join(lines)
     raise KeyError(key)
 
