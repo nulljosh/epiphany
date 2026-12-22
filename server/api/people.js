@@ -80,7 +80,39 @@ function structureResults(query, rawItems) {
   };
 }
 
+async function braveSearch(query) {
+  const key = process.env.BRAVE_SEARCH_API_KEY;
+  const params = new URLSearchParams({ q: query, count: '10' });
+
+  try {
+    const res = await fetch(`https://api.search.brave.com/res/v1/web/search?${params}`, {
+      headers: { 'Accept': 'application/json', 'X-Subscription-Token': key },
+      signal: AbortSignal.timeout(GOOGLE_TIMEOUT),
+    });
+    if (!res.ok) {
+      console.warn(`[people] Brave Search error: ${res.status}`);
+      return wikiSearch(query);
+    }
+    const data = await res.json();
+    // map Brave's web results onto the shape structureResults() reads from Google CSE
+    const items = (data.web?.results || []).map((r) => ({
+      title: r.title || '',
+      snippet: (r.description || '').replace(/<[^>]+>/g, ''),
+      link: r.url || '',
+      displayLink: r.meta_url?.hostname || '',
+      pagemap: r.thumbnail?.src ? { cse_image: [{ src: r.thumbnail.src }] } : {},
+    }));
+    return items.length ? items : wikiSearch(query);
+  } catch (err) {
+    console.warn(`[people] Brave Search failed: ${err.message}`);
+    return wikiSearch(query);
+  }
+}
+
 async function googleSearch(query) {
+  // Brave Search is preferred when its key is set; Google CSE is kept for existing setups
+  if (process.env.BRAVE_SEARCH_API_KEY) return braveSearch(query);
+
   const key = process.env.GOOGLE_CSE_KEY;
   const cx = process.env.GOOGLE_CSE_ID;
 

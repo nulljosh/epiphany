@@ -77,6 +77,46 @@ describe('People API', () => {
     expect(jsonData.resultCount).toBe(2);
   });
 
+  it('uses Brave Search when its key is set and maps the results', async () => {
+    process.env.BRAVE_SEARCH_API_KEY = 'test-brave-key';
+    try {
+      mockReq.query = { q: 'Brave Test Person' };
+      global.fetch.mockResolvedValueOnce({
+        ok: true,
+        json: () => Promise.resolve({
+          web: {
+            results: [
+              {
+                title: 'Elon Musk - Wikipedia',
+                url: 'https://en.wikipedia.org/wiki/Elon_Musk',
+                description: '<strong>CEO</strong> of Tesla',
+                meta_url: { hostname: 'en.wikipedia.org' },
+                thumbnail: { src: 'https://example.com/musk.jpg' },
+              },
+              {
+                title: 'Elon Musk (@elonmusk)',
+                url: 'https://x.com/elonmusk',
+                description: 'Official account',
+                meta_url: { hostname: 'x.com' },
+              },
+            ],
+          },
+        }),
+      });
+
+      await handler(mockReq, mockRes);
+
+      expect(global.fetch.mock.calls[0][0]).toContain('api.search.brave.com');
+      expect(global.fetch.mock.calls[0][1].headers['X-Subscription-Token']).toBe('test-brave-key');
+      expect(jsonData.results[0].snippet).toBe('CEO of Tesla');
+      expect(jsonData.results[0].displayUrl).toBe('en.wikipedia.org');
+      expect(jsonData.primaryImage).toBe('https://example.com/musk.jpg');
+      expect(jsonData.socialLinks.map(l => l.platform)).toContain('twitter');
+    } finally {
+      delete process.env.BRAVE_SEARCH_API_KEY;
+    }
+  });
+
   it('detects social links from results', async () => {
     mockReq.query = { q: 'Social Test Person' };
     global.fetch.mockResolvedValueOnce({
