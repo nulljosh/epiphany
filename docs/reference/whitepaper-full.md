@@ -180,12 +180,14 @@ Ether, with a much smaller worst year on both coins.
 and graded on 1977 to now, 49 years it never saw
 (`backtest.py sp-century`):
 
+<!-- results:sp_century -->
 | Strategy | Trades that made money | Trades | Worst drop |
 |---|---|---|---|
 | RSI(2) pullback | 77% | 377 | 37% |
 | Cumulative RSI | 75% | 243 | 30% |
 | Double 7s | 74% | 327 | 31% |
 | Buy and hold | | | 57% |
+<!-- /results -->
 
 Buying dips works best on the whole market, not on single stocks. It got
 through the 2000s at about +3% a year while holding lost 2.5% a year. Two
@@ -270,6 +272,7 @@ dropped are missing, which flatters every row.
 
 **Everything else we tried,** on the 429 S&P 500 stocks, 2020 to now:
 
+<!-- results:sp500 -->
 | Strategy | Trades that made money | Average gain per trade | Typical yearly return |
 |---|---|---|---|
 | Double 7s | 67% | 0.39% | 0.7% |
@@ -280,6 +283,7 @@ dropped are missing, which flatters every row.
 | Moving average crossover | 37% | 2.82% | 2.1% |
 | Epiphany Kelly (our original strategy) | 30% | -0.07% | -2.0% |
 | Buy and hold | | | 9.1% |
+<!-- /results -->
 
 **What we learned.**
 
