@@ -5,7 +5,10 @@ import { getKv } from './_kv.js';
 // registered api_key; this public graph CSV does not. Same underlying data,
 // zero config, no key to rotate or break. (Switched 2026-05-30 after the
 // api_key path went dead — empty in prod, unregistered locally.)
+// When FRED_API_KEY is set, the JSON observations API is used instead, since
+// it is the one that stays reachable from Workers egress.
 const FRED_CSV = 'https://fred.stlouisfed.org/graph/fredgraph.csv';
+const FRED_API = 'https://api.stlouisfed.org/fred/series/observations';
 const REQUEST_TIMEOUT_MS = 8000;
 const CACHE_TTL_MS = 60 * 60 * 1000;
 const OBS_LIMIT = 12;
@@ -32,8 +35,13 @@ async function fetchSeries(seriesId) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
+  const fredKey = process.env.FRED_API_KEY?.trim();
+  const url = fredKey
+    ? `${FRED_API}?${new URLSearchParams({ series_id: seriesId, api_key: fredKey, file_type: 'json', sort_order: 'desc', limit: String(OBS_LIMIT * 2) })}`
+    : `${FRED_CSV}?id=${seriesId}`;
+
   try {
-    const response = await fetch(`${FRED_CSV}?id=${seriesId}`, {
+    const response = await fetch(url, {
       method: 'GET',
       signal: controller.signal,
       // ponytail: FRED sits behind Akamai, which refuses this request from
@@ -48,6 +56,15 @@ async function fetchSeries(seriesId) {
 
     if (!response.ok) {
       throw new Error(`FRED ${seriesId} returned HTTP ${response.status}`);
+    }
+
+    // JSON API (with a key) is already newest first; missing values are "." and drop out below.
+    if (fredKey) {
+      const json = await response.json();
+      return (json.observations || [])
+        .map(o => ({ date: o.date, value: Number(o.value) }))
+        .filter(o => Number.isFinite(o.value))
+        .slice(0, OBS_LIMIT);
     }
 
     // CSV is "DATE,value" rows in ascending date order; missing values are ".".
