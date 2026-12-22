@@ -128,13 +128,15 @@ on the years it never saw.
 day average) has its worst close in 10 days, buy. When it has its best close in
 10 days, sell. It passed everywhere we tried it:
 
+<!-- results:winner -->
 | Tested on | Graded on | Trades that made money | Average gain per trade | Trades |
 |---|---|---|---|---|
 | 429 S&P 500 stocks | 2020 to now | 67% | 0.39% | 22,614 |
 | 16 index funds | 2020 to now | 71% | 0.44% | 807 |
-| Our TradingView watchlist, 28 symbols from their first day (S&P 500 since 1927, Dow, gold, silver, oil, copper, Bitcoin, stocks) | second half of each life | 69% | 0.62% | 3,508 |
-| Bitcoin | 2020 to now | 71% | | 104 |
+| Our TradingView watchlist, 27 symbols from their first day (S&P 500 since 1927, Dow, gold, silver, oil, copper, Bitcoin, stocks) | second half of each life | 69% | 0.63% | 3,434 |
+| Bitcoin | 2012 to now, tuning years included | 71% | | 104 |
 | Index funds, only when the VIX is spiking | 2020 to now | 73% | 0.52% | 610 |
+<!-- /results -->
 
 The watchlist row reads the symbols straight off our TradingView watchlist
 (`backtest.py watchlist`), so the test follows whatever is on the list.

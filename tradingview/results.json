@@ -507,5 +507,36 @@
         "worst": 0.271
       }
     }
+  },
+  "winner": {
+    "btc": {
+      "symbols": 1,
+      "trades": 104,
+      "win": 0.71
+    },
+    "etfs": {
+      "avg_trade": 0.0044,
+      "symbols": 16,
+      "trades": 807,
+      "win": 0.71
+    },
+    "etfs_vix": {
+      "avg_trade": 0.0052,
+      "symbols": 16,
+      "trades": 610,
+      "win": 0.73
+    },
+    "sp500": {
+      "avg_trade": 0.0039,
+      "symbols": 429,
+      "trades": 22614,
+      "win": 0.67
+    },
+    "watchlist": {
+      "avg_trade": 0.0063,
+      "symbols": 27,
+      "trades": 3434,
+      "win": 0.69
+    }
   }
 }

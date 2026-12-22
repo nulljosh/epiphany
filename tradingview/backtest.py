@@ -418,6 +418,9 @@ def universe(syms=None, label="S&P 500", origin=False, data=None, save=None):
                        "win": round(win, 4), "avg_trade": round(avg, 6), "trades": len(pooled)}
     if save:
         save_results(save, saved)
+        save_winner(save, saved["Double 7s"], len(ok))
+        if save == "etfs":
+            save_winner("etfs_vix", saved["D7 + VIX fear"], len(ok))
 
 
 def btc_years():
@@ -436,6 +439,8 @@ def btc_years():
     rows = [score(m, picks[m], bars, (o, h, l, c), lo, hi) for m in show]
     print(f"{'wins':6}" + "".join(f"{(sum(x > 0 for x in r['rets']) / max(len(r['rets']), 1)):>15.0%}" for r in rows))
     print(f"{'trades':6}" + "".join(f"{len(r['rets']):>15}" for r in rows))
+    rets = rows[show.index("Double 7s")]["rets"]
+    save_winner("btc", {"win": round(sum(x > 0 for x in rets) / max(len(rets), 1), 4), "trades": len(rets)}, 1)
 
 
 # TradingView symbol -> Yahoo symbol, for the ones that don't map by just dropping the exchange.
@@ -467,7 +472,7 @@ def watchlist():
             data[y] = fetch_yahoo(y)
         except Exception as e:  # a new listing or a Yahoo gap skips one symbol, not the run
             print(f"  skip {y}: {e}")
-    universe(list(data), f"TradingView watchlist + phone ({len(data)})", origin=True, data=data)
+    universe(list(data), f"TradingView watchlist + phone ({len(data)})", origin=True, data=data, save="watchlist")
 
 
 def sp_century(save=None):
@@ -702,6 +707,13 @@ def save_results(key, value):
     open(RESULTS, "a").write("\n")
 
 
+def save_winner(name, r, symbols):
+    """One row of the Double 7s winner table. Its rows come from separate runs, so only this one is replaced."""
+    rows = json.load(open(RESULTS)).get("winner", {}) if os.path.exists(RESULTS) else {}
+    rows[name] = {"symbols": symbols, **{k: r[k] for k in ("win", "avg_trade", "trades") if k in r}}
+    save_results("winner", rows)
+
+
 def render(key, data):
     """Markdown for one generated WHITEPAPER block. Tables without a results block are still typed in."""
     if key == "assets":
@@ -737,6 +749,16 @@ def render(key, data):
             r = data[mode]["blind"]
             lines.append(f"| {name} | {r['win']:.0%} | {r['n']} | {r['dd']:.0%} |")
         lines.append(f"| Buy and hold | | | {data['Hold']['blind']['dd']:.0%} |")
+        return "\n".join(lines)
+    if key == "winner":
+        lines = ["| Tested on | Graded on | Trades that made money | Average gain per trade | Trades |", "|---|---|---|---|---|"]
+        for run_, name, graded in (
+                ("sp500", "{} S&P 500 stocks", "2020 to now"), ("etfs", "{} index funds", "2020 to now"),
+                ("watchlist", "Our TradingView watchlist, {} symbols from their first day (S&P 500 since 1927, Dow, gold, silver, oil, copper, Bitcoin, stocks)", "second half of each life"),
+                ("btc", "Bitcoin", "2012 to now, tuning years included"), ("etfs_vix", "Index funds, only when the VIX is spiking", "2020 to now")):
+            r = data[run_]
+            avg = f"{r['avg_trade']:.2%} " if "avg_trade" in r else ""
+            lines.append(f"| {name.format(r['symbols'])} | {graded} | {r['win']:.0%} | {avg}| {r['trades']:,} |")
         return "\n".join(lines)
     raise KeyError(key)
 
