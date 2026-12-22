@@ -258,6 +258,8 @@ struct PortfolioView: View {
                 .padding(.horizontal)
             DividendCalendarCard(holdings: portfolio.holdings, stocks: appState.stocks)
                 .padding(.horizontal)
+            GainChartCard()
+                .padding(.horizontal)
             sectionCardWithAccessory("Holdings", accessory: {
                 Menu {
                     Picker("Sort by", selection: $holdingSort) {
