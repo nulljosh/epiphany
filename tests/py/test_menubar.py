@@ -152,6 +152,29 @@ class Summarize(Base):
             self.assertEqual(mb.snapshot()[0], "!")
 
 
+class LivePnl(unittest.TestCase):
+    def test_text_and_nothing_before_real_data(self):
+        self.assertEqual(mb.day_pnl(1234.5), " +1,234.50 today")
+        self.assertEqual(mb.day_pnl(-3.2), " \u22123.20 today")
+        for none_yet in (None, math.nan, math.inf, 1.7976931348623157e308):
+            self.assertEqual(mb.day_pnl(none_yet), "")
+
+    def test_stream_subscribes_to_the_account_and_stays_open(self):
+        with mock.patch.object(mb, "IB") as ib:
+            ib.return_value.managedAccounts.return_value = ["DU1"]
+            got, pnl = mb.stream_pnl()
+        got.reqPnL.assert_called_once_with("DU1")
+        self.assertIs(pnl, got.reqPnL.return_value)
+        got.disconnect.assert_not_called()
+
+    def test_failed_stream_closes_its_connection(self):
+        with mock.patch.object(mb, "IB") as ib:
+            ib.return_value.managedAccounts.return_value = []
+            with self.assertRaises(IndexError):
+                mb.stream_pnl()
+        ib.return_value.disconnect.assert_called_once()
+
+
 class SingleInstance(Base):
     def test_second_copy_exits_before_touching_the_ui(self):
         import fcntl, sys
