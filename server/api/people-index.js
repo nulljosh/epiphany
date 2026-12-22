@@ -1,6 +1,7 @@
 import { getKv } from './_kv.js';
 import { getSessionUser, errorResponse } from './auth-helpers.js';
 import { isPro } from './gates.js';
+import { aiConfigured } from './people-enrich.js';
 
 const KV_PREFIX = 'people-index';
 
@@ -42,7 +43,7 @@ export default async function handler(req, res) {
       );
       return res.status(200).json({ people: filtered });
     }
-    return res.status(200).json({ people });
+    return res.status(200).json({ people, aiEnabled: aiConfigured() });
   }
 
   // POST -- create or update a person

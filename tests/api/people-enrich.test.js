@@ -31,8 +31,8 @@ describe('People enrich API', () => {
       people: [{
         id: 'elon-musk',
         name: 'Elon Musk',
-        bio: null,
-        tags: ['tech'],
+        bio: 'private bio',
+        tags: ['private tag'],
         notes: 'private note',
         searchData: {
           results: [{ title: 'Elon Musk - Wikipedia', snippet: 'CEO of Tesla', url: 'https://en.wikipedia.org/wiki/Elon_Musk', displayUrl: 'en.wikipedia.org' }],
@@ -48,12 +48,14 @@ describe('People enrich API', () => {
       setHeader: vi.fn(),
     };
     process.env.PEOPLE_AI_API_KEY = 'test-ai-key';
-    delete process.env.PEOPLE_AI_BASE_URL;
-    delete process.env.PEOPLE_AI_MODEL;
+    process.env.PEOPLE_AI_BASE_URL = 'https://ai.example.com/v1/';
+    process.env.PEOPLE_AI_MODEL = 'test-model';
   });
 
   afterEach(() => {
     delete process.env.PEOPLE_AI_API_KEY;
+    delete process.env.PEOPLE_AI_BASE_URL;
+    delete process.env.PEOPLE_AI_MODEL;
   });
 
   it('rejects non-POST requests', async () => {
@@ -62,10 +64,17 @@ describe('People enrich API', () => {
     expect(statusCode).toBe(405);
   });
 
-  it('returns 503 and calls nothing when no AI key is set', async () => {
-    delete process.env.PEOPLE_AI_API_KEY;
+  it.each(['PEOPLE_AI_API_KEY', 'PEOPLE_AI_BASE_URL', 'PEOPLE_AI_MODEL'])('returns 503 and calls nothing when %s is not set', async (name) => {
+    delete process.env[name];
     await handler(mockReq, mockRes);
     expect(statusCode).toBe(503);
+    expect(global.fetch).not.toHaveBeenCalled();
+  });
+
+  it('returns 422 and sends nothing for a contact with no search results', async () => {
+    kvStore.set('people-index:u1', { people: [{ id: 'elon-musk', name: 'Elon Musk', searchData: null }] });
+    await handler(mockReq, mockRes);
+    expect(statusCode).toBe(422);
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
@@ -76,7 +85,7 @@ describe('People enrich API', () => {
     expect(global.fetch).not.toHaveBeenCalled();
   });
 
-  it('asks the model, saves the parsed enrichment, and leaves notes out of the prompt', async () => {
+  it('asks the model, saves the parsed enrichment, and leaves bio, tags and notes out of the prompt', async () => {
     global.fetch.mockResolvedValueOnce({
       ok: true,
       json: async () => ({
@@ -103,12 +112,14 @@ describe('People enrich API', () => {
     expect(jsonData.enrichment.enrichedAt).toBeTruthy();
 
     const [url, init] = global.fetch.mock.calls[0];
-    expect(url).toBe('https://dashscope-intl.aliyuncs.com/compatible-mode/v1/chat/completions');
+    expect(url).toBe('https://ai.example.com/v1/chat/completions');
     expect(init.headers.Authorization).toBe('Bearer test-ai-key');
     const body = JSON.parse(init.body);
-    expect(body.model).toBe('qwen-plus');
+    expect(body.model).toBe('test-model');
     expect(body.messages[1].content).toContain('CEO of Tesla');
     expect(body.messages[1].content).not.toContain('private note');
+    expect(body.messages[1].content).not.toContain('private bio');
+    expect(body.messages[1].content).not.toContain('private tag');
 
     const saved = kvStore.get('people-index:u1').people[0];
     expect(saved.enrichment.role).toBe('CEO');

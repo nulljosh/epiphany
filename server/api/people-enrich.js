@@ -2,33 +2,29 @@ import { getKv } from './_kv.js';
 import { getSessionUser, errorResponse } from './auth-helpers.js';
 import { isPro } from './gates.js';
 
-// AI enrichment for an indexed person. Any OpenAI-compatible chat endpoint works.
-// Default is Qwen through Alibaba DashScope's compatible mode; set PEOPLE_AI_BASE_URL,
-// PEOPLE_AI_MODEL and PEOPLE_AI_API_KEY to use another provider.
+// AI enrichment for an indexed person. Any OpenAI-compatible chat endpoint works (Qwen etc).
+// There is no default provider: who receives people's names is the owner's choice, so this
+// stays off until PEOPLE_AI_BASE_URL, PEOPLE_AI_MODEL and PEOPLE_AI_API_KEY are all set.
 const KV_PREFIX = 'people-index';
 const AI_TIMEOUT = 20000;
 const MAX_SOURCES = 10;
-const DEFAULT_BASE_URL = 'https://dashscope-intl.aliyuncs.com/compatible-mode/v1';
-const DEFAULT_MODEL = 'qwen-plus';
+
+export const aiConfigured = () => Boolean(process.env.PEOPLE_AI_BASE_URL && process.env.PEOPLE_AI_MODEL && process.env.PEOPLE_AI_API_KEY);
 
 const SYSTEM_PROMPT = 'You summarise public information about a person. Reply with JSON only, using keys: '
   + 'role, company, location (strings or null), keyFacts, associates, industryTags (arrays of strings), '
   + 'sentiment (one short string or null). Use only the material provided. Leave a field empty when the material does not support it.';
 
 function buildPrompt(person) {
-  // notes are left out on purpose: they are private and not needed for a public summary
-  const sources = (person.searchData?.results || []).slice(0, MAX_SOURCES)
+  // Only the name and public search results leave the app. Bio, tags and notes are
+  // the user's own contact data and are left out on purpose.
+  const sources = person.searchData.results.slice(0, MAX_SOURCES)
     .map((r, i) => `${i + 1}. ${r.title} (${r.displayUrl || r.url}): ${r.snippet}`);
-  return [
-    `Name: ${person.name}`,
-    person.bio ? `Bio: ${person.bio}` : null,
-    person.tags?.length ? `Tags: ${person.tags.join(', ')}` : null,
-    sources.length ? `Search results:\n${sources.join('\n')}` : 'No search results.',
-  ].filter(Boolean).join('\n');
+  return `Name: ${person.name}\nSearch results:\n${sources.join('\n')}`;
 }
 
 async function askModel(prompt) {
-  const base = (process.env.PEOPLE_AI_BASE_URL || DEFAULT_BASE_URL).replace(/\/$/, '');
+  const base = process.env.PEOPLE_AI_BASE_URL.replace(/\/$/, '');
   const res = await fetch(`${base}/chat/completions`, {
     method: 'POST',
     headers: {
@@ -36,7 +32,7 @@ async function askModel(prompt) {
       Authorization: `Bearer ${process.env.PEOPLE_AI_API_KEY}`,
     },
     body: JSON.stringify({
-      model: process.env.PEOPLE_AI_MODEL || DEFAULT_MODEL,
+      model: process.env.PEOPLE_AI_MODEL,
       messages: [
         { role: 'system', content: SYSTEM_PROMPT },
         { role: 'user', content: prompt },
@@ -89,7 +85,7 @@ export default async function handler(req, res) {
   if (!session) return errorResponse(res, 401, 'Authentication required');
   if (!(await isPro(session, req))) return errorResponse(res, 402, 'Premium required');
 
-  if (!process.env.PEOPLE_AI_API_KEY) return errorResponse(res, 503, 'AI enrichment not configured');
+  if (!aiConfigured()) return errorResponse(res, 503, 'AI enrichment not configured');
 
   const personId = req.body?.personId;
   if (!personId || typeof personId !== 'string') return errorResponse(res, 400, 'Missing personId');
@@ -98,6 +94,8 @@ export default async function handler(req, res) {
   const data = await kv.get(kvKey);
   const person = (data?.people || []).find(p => p.id === personId);
   if (!person) return errorResponse(res, 404, 'Person not found');
+  // Imported contacts have no public results, so there is nothing to summarise or send
+  if (!person.searchData?.results?.length) return errorResponse(res, 422, 'No search results to summarise');
 
   let enrichment;
   try {
