@@ -2118,6 +2118,10 @@ private struct VenueDetailSheet: View {
                 }
                 .padding(.vertical, 2)
             }
+            if let yelpUrl = details.yelpUrl, let url = URL(string: yelpUrl) {
+                Link("Reviews on Yelp", destination: url)
+                    .font(.caption)
+            }
         }
     }
 
