@@ -32,7 +32,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 
 ## Markets and stocks
 - [ ] Ticker bar: Wall Street tape look (dotted font).
-- [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
+- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
 - [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
 - [ ] Menu bar P&L second by second: needs IB's streaming P&L feed.
