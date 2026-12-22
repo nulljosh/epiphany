@@ -165,24 +165,29 @@ async function reverseGeocode(lat, lon) {
 async function fetchIncidentNews(cityName) {
   if (!cityName) return [];
   const query = encodeURIComponent(`${cityName} "gas leak" OR "gas line" OR "gas main" OR explosion OR "structure fire" OR "house fire"`);
+  const maxAgeMs = 24 * 3600 * 1000;
   try {
     const rss = await fetchText(`https://news.google.com/rss/search?q=${query}&hl=en&gl=CA&ceid=CA:en`);
     const items = rss.match(/<item>[\s\S]*?<\/item>/g) || [];
     return items.slice(0, 10).flatMap(item => {
-      const titleMatch = item.match(/<title><!\[CDATA\[(.*?)\]\]>/);
+      // Google News titles are plain text, sometimes wrapped in CDATA; accept both
+      const titleMatch = item.match(/<title>(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?<\/title>/);
       const dateMatch = item.match(/<pubDate>(.*?)<\/pubDate>/);
-      const title = titleMatch ? titleMatch[1] : null;
+      const title = titleMatch ? titleMatch[1].trim() : null;
       if (!title) return [];
       const lower = title.toLowerCase();
       const isIncident = ['gas leak', 'gas line', 'gas main', 'explosion', 'structure fire', 'house fire']
         .some(k => lower.includes(k));
       if (!isIncident) return [];
+      // Drop stories with no usable date or older than a day: a stale headline is not a live incident
+      const published = dateMatch ? Date.parse(dateMatch[1]) : NaN;
+      if (!Number.isFinite(published) || Date.now() - published > maxAgeMs) return [];
       return [{
         lat: null, lng: null,
         type: 'emergency', category: 'news',
         title: title.length > 80 ? title.slice(0, 77) + '...' : title,
         severity: 'medium',
-        timestamp: dateMatch ? new Date(dateMatch[1]).toISOString() : new Date().toISOString(),
+        timestamp: new Date(published).toISOString(),
         source: 'news_rss',
       }];
     });
