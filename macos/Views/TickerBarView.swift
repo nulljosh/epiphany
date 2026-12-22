@@ -109,11 +109,11 @@ private struct TickerItemView: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(stock.symbol)
+            DotMatrixText(text: stock.symbol, pitch: 1.5)
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.primary)
 
-            Text(CurrencyFormatter.formatPrice(stock.price))
+            DotMatrixText(text: CurrencyFormatter.formatPrice(stock.price), pitch: 1.5)
                 .font(.caption.monospacedDigit())
                 .foregroundStyle(changeColor)
         }
