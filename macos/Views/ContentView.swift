@@ -216,7 +216,6 @@ extension View {
             .font(.body)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.08)))
+            .liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
     }
 }

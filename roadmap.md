@@ -31,7 +31,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Gain chart toggles (value, invested, cost basis): needs a value history.
 
 ## Markets and stocks
-- [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
+- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
 - [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
 - [ ] Move the other WHITEPAPER benchmark tables into results.json when each is rerun.
