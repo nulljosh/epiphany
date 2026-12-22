@@ -20,8 +20,8 @@ import sys
 TEAL = (165, 200)
 PURPLE = (255, 310)
 
-# Real companies' brand colours, used to tint their ticker rows in App.jsx's
-# ASSETS map. These are *data* — a company's actual identity — not a design
+# Real companies' brand colours, used to tint their ticker rows in the
+# ASSETS map (src/utils/simAssets.js). These are *data* — a company's actual identity — not a design
 # choice, so recolouring them would make the app wrong rather than compliant.
 # Anything not on this list is ours and must comply.
 BRAND_ALLOWLIST = {
