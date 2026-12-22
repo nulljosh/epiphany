@@ -1,7 +1,8 @@
 import { applyCors } from '../_cors.js';
 import { verifyWebhookSecret } from '../_shared-secret.js';
 // TradingView alert → Alpaca paper order
-// POST { ticker, action, price?, qty? }
+// POST { secret, ticker, action, price?, qty? }
+// `secret` is WEBHOOK_SECRET; callers that can set headers may send x-webhook-secret instead.
 const BASE = process.env.ALPACA_BASE_URL || 'https://paper-api.alpaca.markets';
 
 function alpacaHeaders() {
@@ -17,10 +18,14 @@ export default async function handler(req, res) {
   if (req.method === 'OPTIONS') return res.status(200).end();
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
-  const auth = verifyWebhookSecret(req);
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = null; }
+  }
+
+  const auth = verifyWebhookSecret(req, body?.secret);
   if (!auth.ok) return res.status(auth.status).json({ error: auth.error });
 
-  const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body;
   const { ticker, action, qty = 1 } = body || {};
   if (!ticker || !action) return res.status(400).json({ error: 'Missing ticker or action' });
 
