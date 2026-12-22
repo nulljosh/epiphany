@@ -17,6 +17,7 @@ export const PILOTS = [
 const SEC_UA = { 'User-Agent': 'Epiphany info@jaybulb.com', Accept: 'application/json, text/xml' };
 const KV_KEY = 'pilots:v2';
 const FIGI_KEY = 'pilots:figi';
+const SEEN_KEY = 'pilots:seen'; // pilot id to the accession number of the 13F last built
 const TTL_SEC = 12 * 3600;
 const TOP = 10;
 
@@ -37,6 +38,12 @@ export function parseInfoTable(xml) {
   const rows = [...byCusip.values()].sort((a, b) => b.value - a.value);
   const total = rows.reduce((s, r) => s + r.value, 0);
   return { total, count: rows.length, rows: rows.map(r => ({ ...r, weight: total ? r.value / total : 0 })) };
+}
+
+// True when a pilot's latest 13F accession differs from the one last built. No record yet means the
+// first build, which only records it.
+export function isNewFiling(seen, id, accession) {
+  return !!seen[id] && seen[id] !== accession;
 }
 
 // Weighted return of the holdings between two closes; holdings without a price are left out and the
@@ -69,7 +76,7 @@ async function latestFiling(cik) {
   if (!table) return null;
   const r = await fetch(`${dir}/${table.name}`, { headers: SEC_UA, signal: AbortSignal.timeout(10000) });
   if (!r.ok) return null;
-  return { filedAt: f.filingDate[i], quarterEnd: f.reportDate[i], url: `${dir}/`, ...parseInfoTable(await r.text()) };
+  return { accession: acc, filedAt: f.filingDate[i], quarterEnd: f.reportDate[i], url: `${dir}/`, ...parseInfoTable(await r.text()) };
 }
 
 // CUSIP to US ticker through OpenFIGI (no key: 10 per request). The answers live in one KV map, read
@@ -114,9 +121,13 @@ async function build(kv) {
   const pilots = [];
   const known = (kv ? await kv.get(FIGI_KEY).catch(() => null) : null) || {};
   const before = Object.keys(known).length;
+  const seen = (kv ? await kv.get(SEEN_KEY).catch(() => null) : null) || {};
+  let seenChanged = false;
   for (const p of PILOTS) {
     const f = await latestFiling(p.cik).catch(() => null);
     if (!f || !f.rows.length) continue;
+    const newFiling = isNewFiling(seen, p.id, f.accession);
+    if (seen[p.id] !== f.accession) { seen[p.id] = f.accession; seenChanged = true; }
     const top = f.rows.slice(0, TOP);
     const map = await tickers(known, top.map(r => r.cusip));
     const holdings = top.map(r => ({ ticker: map[r.cusip] || null, name: r.name, weight: r.weight }));
@@ -124,12 +135,13 @@ async function build(kv) {
     const { start, end } = await closes(syms, f.quarterEnd);
     const topWeight = holdings.reduce((s, h) => s + h.weight, 0);
     pilots.push({
-      ...p, filedAt: f.filedAt, quarterEnd: f.quarterEnd, filing: f.url, positions: f.count, topWeight, holdings,
+      ...p, filedAt: f.filedAt, quarterEnd: f.quarterEnd, filing: f.url, newFiling, positions: f.count, topWeight, holdings,
       returnSince: weightedReturn(holdings, start, end),
       spySince: start.SPY > 0 && end.SPY > 0 ? end.SPY / start.SPY - 1 : null,
     });
   }
   if (kv && Object.keys(known).length > before) await kv.set(FIGI_KEY, known).catch(() => {});
+  if (kv && seenChanged) await kv.set(SEEN_KEY, seen).catch(() => {});
   return { pilots, builtAt: new Date().toISOString() };
 }
 

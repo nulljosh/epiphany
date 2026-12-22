@@ -40,7 +40,10 @@ export default function PilotsCard({ dark, t, holdings = [] }) {
               <button type="button" onClick={() => setOpen(isOpen ? null : p.id)} aria-expanded={isOpen}
                 style={{ all: 'unset', boxSizing: 'border-box', width: '100%', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 0', gap: 12 }}>
                 <div style={{ minWidth: 0 }}>
-                  <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>{p.name}</div>
+                  <div style={{ fontSize: 14, fontWeight: 600, color: t.text }}>
+                    {p.name}
+                    {p.newFiling && <span style={{ marginLeft: 6, fontSize: 10, fontWeight: 600, color: t.accent || t.blue }}>New 13F</span>}
+                  </div>
                   <div style={{ fontSize: 11, color: t.textTertiary, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                     {p.fund}{shared.length ? ` · you both own ${shared.join(', ')}` : ''}
                   </div>

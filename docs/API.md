@@ -83,7 +83,7 @@ which run inside the page and are not filtered.
 | `/search` | `?q=shopify`, ticker and company search |, |
 | `/earnings-history` | `?symbol=`, last four quarters, price target, insider trades |, |
 | `/fomc` |, Fed decision days |, |
-| `/pilots` |, famous investors' top 13F holdings |, |
+| `/pilots` |, famous investors' top 13F holdings; `newFiling` when a newer 13F appeared since the last build |, |
 
 `/crypto` and `/prices` try CoinGecko first, then Kraken, then Coinbase when CoinGecko refuses. Cloudflare Workers share IP addresses, and CoinGecko rate-limits by IP.
 
