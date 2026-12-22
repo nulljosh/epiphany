@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { parseInfoTable, weightedReturn } from '../../server/api/pilots.js';
+import { parseInfoTable, weightedReturn, isNewFiling } from '../../server/api/pilots.js';
 
 const row = (name, cusip, value, extra = '') => `<ns1:infoTable><ns1:nameOfIssuer>${name}</ns1:nameOfIssuer><ns1:cusip>${cusip}</ns1:cusip><ns1:value>${value}</ns1:value><ns1:shrsOrPrnAmt><ns1:sshPrnamt>1</ns1:sshPrnamt><ns1:sshPrnamtType>SH</ns1:sshPrnamtType></ns1:shrsOrPrnAmt>${extra}</ns1:infoTable>`;
 
@@ -15,5 +15,11 @@ describe('pilots', () => {
     const h = [{ ticker: 'A', weight: 0.5 }, { ticker: 'B', weight: 0.25 }, { ticker: null, weight: 0.25 }];
     expect(weightedReturn(h, { A: 100, B: 100 }, { A: 110, B: 70 })).toBeCloseTo((0.5 * 0.1 + 0.25 * -0.3) / 0.75);
     expect(weightedReturn(h, {}, {})).toBeNull();
+  });
+  it('flags a new 13F only after a filing was seen before', () => {
+    const seen = { berkshire: '0001-26-000001' };
+    expect(isNewFiling(seen, 'berkshire', '0001-26-000001')).toBe(false);
+    expect(isNewFiling(seen, 'berkshire', '0001-26-000002')).toBe(true);
+    expect(isNewFiling(seen, 'pershing', '0001-26-000003')).toBe(false);
   });
 });
