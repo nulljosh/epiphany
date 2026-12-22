@@ -418,7 +418,13 @@ struct SituationView: View {
             if showRainRadar, !radarFrames.isEmpty { RadarClock(frames: radarFrames).padding(.leading, 12).padding(.bottom, 96) }
         }
         .background(GeometryReader { g in
-            Color.clear.onAppear { mapWidth = g.size.width }.onChange(of: g.size.width) { _, w in mapWidth = w }
+            // Stored once the width settles: writing it on every resize frame redrew the whole map and its pins.
+            Color.clear.task(id: g.size.width) {
+                let width = g.size.width
+                if mapWidth > 0 { try? await Task.sleep(for: .milliseconds(200)) }
+                guard !Task.isCancelled else { return }
+                mapWidth = width
+            }
         })
         .overlay(alignment: .topLeading) { mapSearchBar }
         .overlay(alignment: .bottomTrailing) {
