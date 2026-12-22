@@ -192,6 +192,38 @@ describe('statements upload handler', () => {
   });
 });
 
+describe('stored statements after a parser update', () => {
+  it('re-parses an empty older statement once and leaves one with rows alone', async () => {
+    const bank = {
+      id: 'jan', filename: 'jan.pdf',
+      transactions: [{ date: '2026-01-05', description: 'Mystery Shop', amount: -5, category: 'uncategorized', reviewed: true }],
+      spendingMonth: { month: 'Jan 2026', sortKey: '2026-01', total: 5, categories: {}, version: 4 },
+    };
+    const tfsa = {
+      id: 'tfsa', filename: 'tfsa.pdf', transactions: [],
+      spendingMonth: { month: 'tfsa', sortKey: 'tfsa.pdf', total: 0, categories: {}, version: 4 },
+    };
+    store.set('statements:user-1', [bank, tfsa]);
+    const contentBase64 = Buffer.from('pdf-bytes').toString('base64');
+    store.set('statement-file:jan', { contentBase64 });
+    store.set('statement-file:tfsa', { contentBase64 });
+    const rows = [{ date: '2026-10-03', description: 'TFSA Contribution', amount: 500, category: null }];
+    summarizeStatementBuffer.mockResolvedValue({
+      spendingMonth: { ...tfsa.spendingMonth, version: 5 },
+      transactions: rows,
+    });
+
+    await handler(mockReq(), mockRes());
+    const res = mockRes();
+    await handler(mockReq(), res);
+
+    expect(res.statusCode).toBe(200);
+    expect(summarizeStatementBuffer).toHaveBeenCalledTimes(1);
+    expect(res.body.statements.find((s) => s.id === 'tfsa').transactions).toEqual(rows);
+    expect(res.body.statements.find((s) => s.id === 'jan')).toEqual(bank);
+  });
+});
+
 describe('categorization that sticks', () => {
   const txnId = (t) => `${t.date}|${t.description}|${t.amount}`;
   const tim = (date, description, amount = -6.5) => ({ date, description, amount, category: 'uncategorized' });

@@ -7,6 +7,7 @@ import { checkRateLimit } from './_ratelimit.js';
 import {
   summarizeTransactions,
   SUMMARY_VERSION,
+  ROWS_VERSION,
   normalizeMerchant,
   applyCategoryRules,
   summarizeCashflow,
@@ -91,14 +92,15 @@ async function refreshStoredStatements(kv, statements, rules = {}) {
   const refreshed = await Promise.all(
     statements.map(async (statement) => {
       // Skip re-parsing if spendingMonth and transactions already exist AND the
-      // summary was produced by the current parser. Records below SUMMARY_VERSION
+      // summary was produced by the current parser. Records below ROWS_VERSION
       // carry a month derived the old way (first transaction, not dominant month),
-      // so they re-parse once and self-heal.
+      // so they re-parse once and self-heal. Empty records below SUMMARY_VERSION get
+      // one more try; ones with rows don't, as a re-parse drops reviewed marks and edits.
       if (
-        statement?.spendingMonth?.version >= SUMMARY_VERSION &&
+        statement?.spendingMonth?.version >= (statement?.transactions?.length > 0 ? ROWS_VERSION : SUMMARY_VERSION) &&
         statement?.spendingMonth?.month &&
         statement?.spendingMonth?.total != null &&
-        // A zero-row result from the current parser is final (a TFSA statement, say);
+        // A zero-row result from the current parser is final (an unknown layout, say);
         // requiring rows here made every GET re-parse it, up to 12s a time.
         Array.isArray(statement?.transactions)
       ) {

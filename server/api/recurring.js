@@ -24,7 +24,7 @@ export function detectRecurring(transactions = [], today = new Date(), { income 
       .replace(/^(pre ?authorized debit( to)?|pad( to)?|pos purchase|purchase)\s+/, '')
       .split(' ').slice(0, 2).join(' ');
     // Money moved between your own accounts or to people is not a bill.
-    if (key.length < MIN_MERCHANT_KEY_LENGTH || /^(transfer|e transfer|interac|withdrawal|atm)\b/.test(key)) continue;
+    if (key.length < MIN_MERCHANT_KEY_LENGTH || /^(transfer|e transfer|interac|withdrawal|atm|tfsa (buy|withdrawal))\b/.test(key)) continue;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(txn);
   }

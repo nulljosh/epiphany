@@ -13,6 +13,22 @@ describe('categorizeTransaction', () => {
     expect(categorizeTransaction('PAYMENT - THANK YOU')).toBeNull();
   });
 
+  it('returns null for TFSA contributions, withdrawals, buys and sells', () => {
+    expect(categorizeTransaction('TFSA Contribution')).toBeNull();
+    expect(categorizeTransaction('TFSA Withdrawal')).toBeNull();
+    expect(categorizeTransaction('TFSA Buy VFV ETF')).toBeNull();
+    expect(categorizeTransaction('TFSA Sell XEQT')).toBeNull();
+    // Without the TFSA prefix it is an ordinary bank line, and stays in spending.
+    expect(categorizeTransaction('Withdrawal')).toBe('uncategorized');
+    expect(categorizeTransaction('WITHDRAWAL BRANCH 0123')).toBe('uncategorized');
+    expect(categorizeTransaction('BUY BUY BABY')).toBe('uncategorized');
+    expect(categorizeTransaction('SHELL GAS LANGLEY BC')).toBe('gas');
+    expect(categorizeTransaction('Best Buy')).toBe('tech');
+    expect(categorizeTransaction('BUY-LOW FOODS #42 LANGLEY')).not.toBeNull();
+    expect(categorizeTransaction('Buy Low Foods')).not.toBeNull();
+    expect(categorizeTransaction('ABM WITHDRAWAL 1234')).toBe('atm_withdrawals');
+  });
+
   it('categorizes food', () => {
     expect(categorizeTransaction('SUBWAY 23104 LANGLEY BC')).toBe('food');
     expect(categorizeTransaction("WENDY'S RESTAURANTS LANGLEY BC")).toBe('food');
@@ -105,6 +121,41 @@ describe('parseStatementText - Wealthsimple format', () => {
   it('returns empty for unparseable text', () => {
     const result = parseStatementText('This is not a statement');
     expect(result).toEqual([]);
+  });
+});
+
+describe('parseStatementText - TFSA statement', () => {
+  const rows = [
+    'Date Transaction Description Charged ($) Credit ($) Balance ($)',
+    '2026-10-03 CONT Contribution (executed at 2026-10-03) $0.00 $500.00 $500.00',
+    '2026-10-05 BUY VFV - Vanguard S&P 500 Index ETF: Bought 3.0000 shares',
+    '(executed at 2026-10-04) $480.00 $0.00 $20.00',
+    '2026-10-20 SELL XEQT - iShares Core Equity ETF: Sold 4.0000 shares (executed at 2026-10-19) $0.00 $1,120.00 $1,140.00',
+    '2026-10-25 WITHDRAWAL Withdrawal (executed at 2026-10-25) $60.00 $0.00 $1,080.00',
+  ];
+  const text = ['Tax-Free Savings Account', ...rows].join('\n');
+
+  it('reads contributions, buys, sells and withdrawals, wrapped rows included', () => {
+    const result = parseStatementText(text);
+    expect(result.map((t) => [t.date, t.description, t.amount, t.balance, t.category])).toEqual([
+      ['2026-10-03', 'TFSA Contribution', 500, 500, null],
+      ['2026-10-05', 'TFSA Buy VFV - Vanguard S&P 500 Index ETF: Bought 3.0000 shares', -480, 20, null],
+      ['2026-10-20', 'TFSA Sell XEQT - iShares Core Equity ETF: Sold 4.0000 shares', 1120, 1140, null],
+      ['2026-10-25', 'TFSA Withdrawal', -60, 1080, null],
+    ]);
+    expect(summarizeCashflow(result)).toEqual([{ month: '2026-10', in: 0, out: 0 }]);
+  });
+
+  it('reads the same rows with one column per line', () => {
+    expect(parseStatementText(text.replace(/ (?=\$\d)/g, '\n'))).toEqual(parseStatementText(text));
+  });
+
+  it('keeps the filename as its month, so it never replaces a bank statement', () => {
+    expect(summarizeTransactions(parseStatementText(text), 'tfsa-oct.pdf')).toMatchObject({ month: 'tfsa-oct', total: 0 });
+  });
+
+  it('ignores the layout when the statement is not a TFSA', () => {
+    expect(parseStatementText(rows.join('\n'))).toEqual([]);
   });
 });
 
@@ -263,6 +314,16 @@ describe('summarizeCashflow', () => {
 
   it('keeps only the last N months', () => {
     expect(summarizeCashflow(txns, 1).map((r) => r.month)).toEqual(['2026-09']);
+  });
+
+  it('does not count TFSA contributions or sell proceeds as money in', () => {
+    const tfsa = [
+      { date: '2026-10-03', description: 'TFSA Contribution', amount: 500, category: null },
+      { date: '2026-10-04', description: 'TFSA Buy VFV ETF', amount: -480, category: null },
+      { date: '2026-10-20', description: 'TFSA Sell XEQT', amount: 120, category: null },
+      { date: '2026-10-25', description: 'TFSA Withdrawal', amount: 60, category: null },
+    ];
+    expect(summarizeCashflow(tfsa)).toEqual([{ month: '2026-10', in: 0, out: 0 }]);
   });
 });
 
