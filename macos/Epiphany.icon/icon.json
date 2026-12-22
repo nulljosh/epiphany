@@ -23,7 +23,7 @@
       "layers": [
         {
           "glass": false,
-          "image-name": "glyph.png",
+          "image-name": "glyph.svg",
           "name": "Epiphany"
         }
       ],
