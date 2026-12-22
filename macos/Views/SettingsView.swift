@@ -346,11 +346,14 @@ struct SettingsView: View {
                 )
             }
             if appState.situationFlightsEnabled {
-                HStack(spacing: 18) {
+                VStack(alignment: .leading, spacing: 8) {
                     Text("Planes to show").font(.subheadline.weight(.semibold))
-                    FlightKindToggles()
-                    Spacer(minLength: 0)
+                    HStack(spacing: 18) {
+                        FlightKindToggles()
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.top, 4)
             }
         }
