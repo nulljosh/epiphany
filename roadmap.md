@@ -76,5 +76,4 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
 - [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
 - [ ] (Note "Epiphany") Get the People feature working somewhat. There are people APIs. (See the open Keys item.)
-- [ ] (Note "Epiphany") Situation (map) should zoom to an appropriate level automatically and intelligently, so that enough events show, and should go to the user's location automatically.
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.

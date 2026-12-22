@@ -105,6 +105,8 @@ struct SituationView: View {
     @State private var selectedEvent: MapEventDetail?
     @State private var loadTask: Task<Void, Never>?
     @State private var lastLoadedRegion: MKCoordinateRegion?
+    /// Where the map went for your location, held until it has zoomed to fit the events there.
+    @State private var fitRegion: MKCoordinateRegion?
     @State private var isLoadingData = false
     @State private var isOffline = false
     @State private var networkMonitor: NWPathMonitor?
@@ -195,6 +197,7 @@ struct SituationView: View {
             if needsFlyTo {
                 mapPosition = .region(region)
             }
+            fitRegion = needsFlyTo ? region : mapPosition.region
             guard !isOffline else { return }
             Task {
                 await loadData(region: region)
@@ -1087,10 +1090,11 @@ struct SituationView: View {
         await completion.waitForAll()
 
         // Auto-widen: if results are sparse, expand search area and re-fetch sparse sources
-        let currentTotal = totalEventCount
+        // The first load around you looks further, and planes don't count, so the map can zoom out to real events.
+        let currentTotal = fitRegion == nil ? totalEventCount : eventCoordinates.count
         let currentSpan = span.latitudeDelta
         if currentTotal < 5 && currentSpan < 0.5 {
-            let wideFactor = 3.0
+            let wideFactor = fitRegion == nil ? 3.0 : max(3.0, 1.4 / max(span.latitudeDelta, span.longitudeDelta))
             let wideLamin = center.latitude - (span.latitudeDelta * wideFactor / 2)
             let wideLamax = center.latitude + (span.latitudeDelta * wideFactor / 2)
             let wideLomin = center.longitude - (span.longitudeDelta * wideFactor / 2)
@@ -1129,6 +1133,7 @@ struct SituationView: View {
         }
 
         isLoadingData = false
+        if loadRegionId == regionId { fitToEvents() }
 
         let failures = await completion.errors
         if !failures.isEmpty {
@@ -1144,6 +1149,25 @@ struct SituationView: View {
         }
 
         throttledSaveSnapshot()
+    }
+
+    /// Things that happened, for picking a zoom: no planes, hospitals, schools or parks.
+    private var eventCoordinates: [CLLocationCoordinate2D] {
+        var out = activeIncidents.map(\.coordinate)
+        out += crimeIncidents.filter { MapWindow.allows($0.timestamp, hours: mapWindowHours) }.map(\.coordinate)
+        out += (trafficData?.incidents ?? []).compactMap(\.coordinate)
+        out += localEvents.filter { $0.kind == "event" }.compactMap(\.coordinate)
+        out += earthquakes.filter { MapWindow.allows($0.occurredAt, hours: mapWindowHours) }.map(\.coordinate)
+        out += wildfires.map(\.coordinate)
+        return out
+    }
+
+    /// Once, when the first load around you lands: zoom until enough events show. A map you already moved stays put.
+    private func fitToEvents() {
+        guard let home = fitRegion else { return }
+        fitRegion = nil
+        guard mapPosition.isStill(at: home), let fitted = regionShowingEvents(eventCoordinates, around: home) else { return }
+        withAnimation { mapPosition = .region(fitted) }
     }
 
     private func loadFlights(
