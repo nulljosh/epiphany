@@ -16,7 +16,8 @@ function validatePerson(data) {
 }
 
 function personId(name) {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // Names with no Latin letters slug to '', so they keep the name itself as the id
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || name.trim().toLowerCase();
 }
 
 export default async function handler(req, res) {
@@ -56,10 +57,11 @@ export default async function handler(req, res) {
     const id = body.id || personId(body.name);
     const now = new Date().toISOString();
 
-    const existing = people.findIndex(p => p.id === id);
+    // Older records can hold an empty id; match them by the id their name gives, and keep the stored id
+    const existing = people.findIndex(p => (p.id || personId(p.name || '')) === id);
     const prev = existing >= 0 ? people[existing] : {};
     const record = {
-      id,
+      id: existing >= 0 ? people[existing].id : id,
       name: body.name.trim(),
       image: body.image || prev.image || null,
       bio: body.bio || prev.bio || null,

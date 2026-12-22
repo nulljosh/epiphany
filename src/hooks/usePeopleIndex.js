@@ -67,6 +67,10 @@ export function usePeopleIndex(isAuthenticated) {
         return null;
       }
       const data = await res.json();
+      // The server assigns the id, so swap the optimistic entry for the saved one
+      if (data.person.id !== person.id) {
+        setPeople(prev => [data.person, ...prev.filter(p => p.id !== person.id && p.id !== data.person.id)]);
+      }
       return data.person;
     } catch {
       fetchAll();

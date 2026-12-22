@@ -847,13 +847,14 @@ function PersonDetail({ person, onUpdate, onDelete, onClose, dark, t, peopleInde
     borderRadius: 12,
   };
 
-  // Fetch mentions on mount
+  // Fetch mentions on mount. Depend on crossref, not peopleIndex, which is a new object every render
+  const { crossref } = peopleIndex;
   useEffect(() => {
     setMentionsLoading(true);
-    peopleIndex.crossref(person.id).then(data => {
+    crossref(person.id).then(data => {
       setMentions(data?.mentions || []);
     }).finally(() => setMentionsLoading(false));
-  }, [person.id, peopleIndex]);
+  }, [person.id, crossref]);
 
   const handleNotesChange = (val) => {
     setNotes(val);
