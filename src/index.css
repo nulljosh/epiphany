@@ -13,7 +13,8 @@ html, body, #root {
   width: 100%;
   max-width: 100vw;
   overflow-x: hidden;
-  background: var(--epiphany-bg);
+  /* --boot-bg starts from the system theme (index.html), then follows the app's theme (utils/theme.js), so light mode does not flash dark on load. */
+  background: var(--boot-bg, var(--epiphany-bg));
 }
 
 body {
