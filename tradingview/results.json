@@ -37,6 +37,176 @@
       }
     }
   },
+  "etfs": {
+    "Cumulative RSI": {
+      "avg_trade": 0.0029,
+      "beat_hold": 0.0,
+      "median_cagr": 0.018,
+      "median_mdd": 0.14,
+      "trades": 764,
+      "win": 0.67
+    },
+    "D7 + RSI2": {
+      "avg_trade": 0.0022,
+      "beat_hold": 0.0,
+      "median_cagr": 0.018,
+      "median_mdd": 0.12,
+      "trades": 776,
+      "win": 0.66
+    },
+    "D7 + VIX fear": {
+      "avg_trade": 0.0052,
+      "beat_hold": 0.0,
+      "median_cagr": 0.033,
+      "median_mdd": 0.31,
+      "trades": 610,
+      "win": 0.73
+    },
+    "D7 + market": {
+      "avg_trade": 0.0048,
+      "beat_hold": 0.0,
+      "median_cagr": 0.026,
+      "median_mdd": 0.31,
+      "trades": 786,
+      "win": 0.72
+    },
+    "D7 first up close": {
+      "avg_trade": -0.0001,
+      "beat_hold": 0.0,
+      "median_cagr": -0.0,
+      "median_mdd": 0.17,
+      "trades": 1438,
+      "win": 0.56
+    },
+    "D7 stacked": {
+      "avg_trade": -0.0008,
+      "beat_hold": 0.0,
+      "median_cagr": -0.005,
+      "median_mdd": 0.13,
+      "trades": 626,
+      "win": 0.54
+    },
+    "Donchian": {
+      "avg_trade": 0.045,
+      "beat_hold": 0.0,
+      "median_cagr": 0.037,
+      "median_mdd": 0.25,
+      "trades": 115,
+      "win": 0.52
+    },
+    "Double 7s": {
+      "avg_trade": 0.0044,
+      "beat_hold": 0.0,
+      "median_cagr": 0.027,
+      "median_mdd": 0.33,
+      "trades": 807,
+      "win": 0.71
+    },
+    "Epiphany Kelly": {
+      "avg_trade": 0.0014,
+      "beat_hold": 0.0,
+      "median_cagr": -0.0,
+      "median_mdd": 0.01,
+      "trades": 1393,
+      "win": 0.31
+    },
+    "Epiphany all-in": {
+      "avg_trade": 0.0014,
+      "beat_hold": 0.0,
+      "median_cagr": 0.016,
+      "median_mdd": 0.22,
+      "trades": 1393,
+      "win": 0.31
+    },
+    "Hold": {
+      "avg_trade": 0,
+      "beat_hold": 0.0,
+      "median_cagr": 0.099,
+      "median_mdd": 0.37,
+      "trades": 0,
+      "win": 0.0
+    },
+    "IBS": {
+      "avg_trade": 0.0047,
+      "beat_hold": 0.19,
+      "median_cagr": 0.079,
+      "median_mdd": 0.18,
+      "trades": 1835,
+      "win": 0.63
+    },
+    "IBS + RSI2": {
+      "avg_trade": 0.0023,
+      "beat_hold": 0.0,
+      "median_cagr": 0.018,
+      "median_mdd": 0.13,
+      "trades": 880,
+      "win": 0.65
+    },
+    "IBS + trend": {
+      "avg_trade": 0.0014,
+      "beat_hold": 0.0,
+      "median_cagr": 0.026,
+      "median_mdd": 0.17,
+      "trades": 2188,
+      "win": 0.61
+    },
+    "RSI2 exit high": {
+      "avg_trade": 0.0016,
+      "beat_hold": 0.0,
+      "median_cagr": 0.006,
+      "median_mdd": 0.13,
+      "trades": 948,
+      "win": 0.64
+    },
+    "RSI2 pullback": {
+      "avg_trade": 0.0014,
+      "beat_hold": 0.0,
+      "median_cagr": -0.001,
+      "median_mdd": 0.31,
+      "trades": 836,
+      "win": 0.68
+    },
+    "Single MA": {
+      "avg_trade": 0.013,
+      "beat_hold": 0.0,
+      "median_cagr": 0.043,
+      "median_mdd": 0.28,
+      "trades": 522,
+      "win": 0.25
+    },
+    "Supertrend+RSI": {
+      "avg_trade": 0.0186,
+      "beat_hold": 0.0,
+      "median_cagr": 0.059,
+      "median_mdd": 0.28,
+      "trades": 390,
+      "win": 0.48
+    },
+    "Three MA": {
+      "avg_trade": 0.0149,
+      "beat_hold": 0.0,
+      "median_cagr": 0.022,
+      "median_mdd": 0.2,
+      "trades": 283,
+      "win": 0.43
+    },
+    "Two MA": {
+      "avg_trade": 0.0389,
+      "beat_hold": 0.0,
+      "median_cagr": 0.025,
+      "median_mdd": 0.33,
+      "trades": 143,
+      "win": 0.43
+    },
+    "VIX stretch": {
+      "avg_trade": 0.0012,
+      "beat_hold": 0.0,
+      "median_cagr": 0.001,
+      "median_mdd": 0.3,
+      "trades": 719,
+      "win": 0.66
+    }
+  },
   "portfolio_sp500": [
     {
       "cagr": 0.1005,
@@ -506,6 +676,207 @@
         "from": 2008,
         "worst": 0.271
       }
+    }
+  },
+  "watchlist": {
+    "Cumulative RSI": {
+      "avg_trade": 0.0041,
+      "beat_hold": 0.0,
+      "median_cagr": 0.017,
+      "median_mdd": 0.31,
+      "trades": 2407,
+      "win": 0.68
+    },
+    "D7 + RSI2": {
+      "avg_trade": 0.0045,
+      "beat_hold": 0.07,
+      "median_cagr": 0.02,
+      "median_mdd": 0.26,
+      "trades": 2637,
+      "win": 0.67
+    },
+    "D7 + VIX fear": {
+      "avg_trade": 0.0066,
+      "beat_hold": 0.04,
+      "median_cagr": 0.032,
+      "median_mdd": 0.33,
+      "trades": 2453,
+      "win": 0.7
+    },
+    "D7 + market": {
+      "avg_trade": 0.0051,
+      "beat_hold": 0.07,
+      "median_cagr": 0.029,
+      "median_mdd": 0.39,
+      "trades": 3407,
+      "win": 0.68
+    },
+    "D7 first up close": {
+      "avg_trade": 0.0008,
+      "beat_hold": 0.07,
+      "median_cagr": 0.004,
+      "median_mdd": 0.32,
+      "trades": 5554,
+      "win": 0.57
+    },
+    "D7 stacked": {
+      "avg_trade": 0.0021,
+      "beat_hold": 0.07,
+      "median_cagr": 0.006,
+      "median_mdd": 0.16,
+      "trades": 2188,
+      "win": 0.59
+    },
+    "Donchian": {
+      "avg_trade": 0.0518,
+      "beat_hold": 0.07,
+      "median_cagr": 0.059,
+      "median_mdd": 0.48,
+      "trades": 890,
+      "win": 0.44
+    },
+    "Double 7s": {
+      "avg_trade": 0.0063,
+      "beat_hold": 0.07,
+      "median_cagr": 0.034,
+      "median_mdd": 0.36,
+      "trades": 3434,
+      "win": 0.69
+    },
+    "Epiphany Kelly": {
+      "avg_trade": 0.0012,
+      "beat_hold": 0.07,
+      "median_cagr": 0.0,
+      "median_mdd": 0.01,
+      "trades": 5474,
+      "win": 0.32
+    },
+    "Epiphany all-in": {
+      "avg_trade": 0.0012,
+      "beat_hold": 0.07,
+      "median_cagr": 0.005,
+      "median_mdd": 0.3,
+      "trades": 5474,
+      "win": 0.32
+    },
+    "Hold": {
+      "avg_trade": 0,
+      "beat_hold": 0.0,
+      "median_cagr": 0.109,
+      "median_mdd": 0.59,
+      "trades": 0,
+      "win": 0.0
+    },
+    "IBS": {
+      "avg_trade": 0.004,
+      "beat_hold": 0.11,
+      "median_cagr": 0.056,
+      "median_mdd": 0.46,
+      "trades": 8117,
+      "win": 0.6
+    },
+    "IBS + RSI2": {
+      "avg_trade": 0.0042,
+      "beat_hold": 0.04,
+      "median_cagr": 0.017,
+      "median_mdd": 0.3,
+      "trades": 2946,
+      "win": 0.67
+    },
+    "IBS + trend": {
+      "avg_trade": 0.0018,
+      "beat_hold": 0.11,
+      "median_cagr": 0.004,
+      "median_mdd": 0.4,
+      "trades": 6633,
+      "win": 0.59
+    },
+    "RSI2 exit high": {
+      "avg_trade": 0.0036,
+      "beat_hold": 0.07,
+      "median_cagr": 0.017,
+      "median_mdd": 0.24,
+      "trades": 2916,
+      "win": 0.67
+    },
+    "RSI2 pullback": {
+      "avg_trade": 0.0042,
+      "beat_hold": 0.04,
+      "median_cagr": 0.022,
+      "median_mdd": 0.36,
+      "trades": 2725,
+      "win": 0.68
+    },
+    "Single MA": {
+      "avg_trade": 0.019,
+      "beat_hold": 0.11,
+      "median_cagr": 0.063,
+      "median_mdd": 0.45,
+      "trades": 2717,
+      "win": 0.26
+    },
+    "Supertrend+RSI": {
+      "avg_trade": 0.0281,
+      "beat_hold": 0.19,
+      "median_cagr": 0.05,
+      "median_mdd": 0.49,
+      "trades": 1614,
+      "win": 0.43
+    },
+    "Three MA": {
+      "avg_trade": 0.0222,
+      "beat_hold": 0.11,
+      "median_cagr": 0.04,
+      "median_mdd": 0.41,
+      "trades": 1611,
+      "win": 0.42
+    },
+    "Two MA": {
+      "avg_trade": 0.0563,
+      "beat_hold": 0.19,
+      "median_cagr": 0.064,
+      "median_mdd": 0.47,
+      "trades": 1027,
+      "win": 0.38
+    },
+    "VIX stretch": {
+      "avg_trade": 0.0028,
+      "beat_hold": 0.0,
+      "median_cagr": 0.006,
+      "median_mdd": 0.37,
+      "trades": 2543,
+      "win": 0.65
+    }
+  },
+  "winner": {
+    "btc": {
+      "symbols": 1,
+      "trades": 104,
+      "win": 0.7115
+    },
+    "etfs": {
+      "avg_trade": 0.0044,
+      "symbols": 16,
+      "trades": 807,
+      "win": 0.71
+    },
+    "etfs_vix": {
+      "avg_trade": 0.0052,
+      "symbols": 16,
+      "trades": 610,
+      "win": 0.73
+    },
+    "sp500": {
+      "avg_trade": 0.0039,
+      "symbols": 429,
+      "trades": 22614,
+      "win": 0.67
+    },
+    "watchlist": {
+      "avg_trade": 0.0063,
+      "symbols": 27,
+      "trades": 3434,
+      "win": 0.69
     }
   }
 }
