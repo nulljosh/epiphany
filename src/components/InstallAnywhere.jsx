@@ -11,7 +11,8 @@ const CSS = `
 #install-anywhere .xp-also a{color:inherit;}
 `;
 
-// Phones and tablets get nothing here: the native apps are the install path there, and Android Chrome offers its own install prompt.
+// Phones and tablets get nothing here: iOS Safari shows Apple's smart banner up top
+// (the apple-itunes-app meta in index.html) and Android Chrome offers its own install prompt.
 export function detectPlatform(nav = typeof navigator === 'undefined' ? {} : navigator) {
   const ua = nav.userAgent || '';
   // iPadOS reports a Mac user agent; touch points give it away.
