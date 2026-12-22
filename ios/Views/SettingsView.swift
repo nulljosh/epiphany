@@ -618,9 +618,18 @@ struct MapSourcesSettingsView: View {
     @AppStorage("showWildfires") private var showWildfires = true
     @AppStorage("showRainRadar") private var showRainRadar = false
     @AppStorage("showStorms") private var showStorms = true
+    @AppStorage("showAQI") private var showAQI = true
+    @AppStorage("situation.mapLayer") private var mapLayerRaw = MapLayerStyle.standard.rawValue
 
     var body: some View {
         List {
+            Section {
+                Picker("Map Style", selection: $mapLayerRaw) {
+                    ForEach(MapLayerStyle.allCases, id: \.rawValue) { style in
+                        Label(style.label, systemImage: style.icon).tag(style.rawValue)
+                    }
+                }
+            }
             Section {
                 Toggle("Earthquakes", isOn: $showEarthquakes)
                 Toggle("Flights", isOn: $showFlights)
@@ -638,6 +647,7 @@ struct MapSourcesSettingsView: View {
                 Toggle("Local Events", isOn: $showLocalEvents)
                 Toggle("Traffic", isOn: $showTraffic)
                 Toggle("Wildfires", isOn: $showWildfires)
+                Toggle("Air Quality", isOn: $showAQI)
                 Toggle("Rain Radar", isOn: $showRainRadar)
                 Toggle("Tropical Storms", isOn: $showStorms)
             }

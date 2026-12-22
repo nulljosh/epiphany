@@ -1,4 +1,4 @@
-import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo,useCallback, useEffect, useRef, useState } from 'react';
 import Supercluster from 'supercluster';
 import { routeHTML } from '../utils/flightRoute';
 import { currentFix, retarget, step } from '../utils/flightMotion';
@@ -28,9 +28,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 // Emoji pins at Joshua's ask (2026-10-29): the glyph says what it is, no legend needed.
 const EMOJI_CSS = 'width:24px;height:24px;font-size:18px;line-height:24px;text-align:center;cursor:pointer;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));';
 const WINDOW_CHOICES = [[1, 'Last hour'], [6, 'Last 6 hours'], [24, 'Last 24 hours'], [0, 'Any time']];
-const FILTER_LAYERS = [['incidents', 'Incidents'], ['crime', 'Crime'], ['traffic', 'Traffic'], ['flights', 'Flights'], ['weather', 'Weather'], ['earthquakes', 'Earthquakes'], ['wildfires', 'Wildfires'], ['aqi', 'Air quality'], ['storms', 'Storms'], ['rain', 'Rain radar']];
-// Sub-filters under Flights, keyed into mapLayers like the layers above; `kind` comes from /api/flights.
-const FLIGHT_KINDS = [['passenger', 'Passenger'], ['cargo', 'Cargo'], ['military', 'Military'], ['private', 'Private']];
+// Per-kind flight switches live in mapLayers (set in Settings); `kind` comes from /api/flights.
 const flightKey = (kind) => `flights_${kind || 'private'}`;
 const ALERT_FILL = { red: '#ef4444', orange: '#f97316', yellow: '#eab308' };
 const CATEGORY_EMOJI = { Restaurants: '🍽️', Coffee: '☕', Gas: '⛽', Parks: '🌳', Shopping: '🛍️', Groceries: '🛒' };
@@ -269,7 +267,7 @@ function createMarker(maplibregl, map, markersArray, css, title, data, lon, lat,
   );
 }
 
-function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo = true, chrome = true }) {
+function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome = true }) {
   const storedGeoRef = useRef(loadStoredGeo());
   const storedGeo = storedGeoRef.current;
   const initPos = useRef(storedGeo || DEFAULT_CENTER).current;
@@ -1471,31 +1469,6 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
                   {text}
                 </label>
               ))}
-              {onLayersChange && (
-                <>
-                  <div style={{ fontSize: 11, color: P.sub, margin: '6px 0 2px' }}>Show</div>
-                  {FILTER_LAYERS.map(([key, text]) => (
-                    <Fragment key={key}>
-                    <label style={{ display: 'flex', gap: 8, alignItems: 'center', minHeight: 28, cursor: 'pointer' }}>
-                      <input type="checkbox" checked={mapLayers[key] !== false}
-                        onChange={(e) => onLayersChange((prev) => ({ ...prev, [key]: e.target.checked }))} />
-                      {text}
-                    </label>
-                  {key === 'flights' && mapLayers.flights !== false && (
-                    <div role="group" aria-label="Flight kinds" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 12px', paddingLeft: 24 }}>
-                      {FLIGHT_KINDS.map(([kind, text]) => (
-                        <label key={kind} style={{ display: 'flex', gap: 6, alignItems: 'center', minHeight: 28, cursor: 'pointer', color: P.sub }}>
-                          <input type="checkbox" checked={mapLayers[flightKey(kind)] !== false}
-                            onChange={(e) => onLayersChange((prev) => ({ ...prev, [flightKey(kind)]: e.target.checked }))} />
-                          {text}
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                    </Fragment>
-                  ))}
-                </>
-              )}
               <div style={{ fontSize: 11, color: P.sub, margin: '6px 0 2px' }}>Saved places</div>
               {savedPlaces.map((sp) => {
                 const n = nearbyCount(sp, [...payload.incidents, ...payload.crimeIncidents, ...payload.trafficIncidents.filter((t) => t.status !== 'resolved').map((t) => t.position || {})]);
