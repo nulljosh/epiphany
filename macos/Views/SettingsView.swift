@@ -166,6 +166,7 @@ struct SettingsView: View {
                     brokerageCard
                     if bankLink.configured { settingsCard("Bank statements", subtitle: BankLink.footer) { BankRows(link: bankLink) } }
                     mapSourcesCard
+                    settingsCard("Notifications", subtitle: NotificationToggles.footer) { NotificationToggles() }
                     appearanceCard
                     signOutCard
                     dangerZoneCard

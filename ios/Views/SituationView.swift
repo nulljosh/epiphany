@@ -1434,6 +1434,7 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
+        AlertWatcher.savePlace(location.coordinate)
         Task { @MainActor in
             guard !hasResolved else { return }
             hasResolved = true
