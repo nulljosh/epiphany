@@ -53,7 +53,7 @@ compose.desktop {
             )
             packageName = "Epiphany"
             packageVersion = "1.0.0"
-            description = "Lost and found pets, posted by neighbours."
+            description = "Map, markets, portfolio and people on one screen."
         }
     }
 }
