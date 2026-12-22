@@ -10,8 +10,9 @@ const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7,
 const MONTH_NAMES = Object.keys(MONTHS).join('|');
 const STATEMENT_YEAR_RE = /STATEMENT\s+(?:FROM|PERIOD)\s+\w+\.?\s+\d{1,2},?\s+(?:TO\s+)?\w+\.?\s+\d{1,2},?\s+(\d{4})/i;
 const STATEMENT_YEAR_RE2 = /(?:STATEMENT|PERIOD)\s+.*?(\d{4})/i;
-// TFSA statement activity. Whole words, so "Shell" and "Buyers" don't match.
-const TFSA_ACTIVITY_RE = /\b(contributions?|withdrawals?|buys?|sells?)\b/;
+// TFSA statement activity, at the start of the description (optionally after "TFSA"),
+// so a merchant like "Best Buy" or "Shell" is not mistaken for a trade.
+const TFSA_ACTIVITY_RE = /^(tfsa\s+)?(contributions?|withdrawals?|buys?|sells?)\b/i;
 const CC_LINE_RE = new RegExp(
   `^(${MONTH_NAMES})\\.?\\s+(\\d{1,2})\\s+(${MONTH_NAMES})\\.?\\s+(\\d{1,2})\\s+(.+?)\\s+(-?\\$?[\\d,]+\\.\\d{2})$`,
   'i'
@@ -95,7 +96,7 @@ export function categorizeTransaction(description = '') {
   if (lower.includes('abm withdrawal') || lower.includes('atm withdrawal') || lower.includes('cash withdrawal')) return 'atm_withdrawals';
   // TFSA activity: contributions, withdrawals, buys and sells move money between
   // the account and its holdings. Not spending, so no category and no review.
-  if (TFSA_ACTIVITY_RE.test(lower)) return null;
+  if (TFSA_ACTIVITY_RE.test(description)) return null;
   // Internal account-to-account moves (e.g. funding the prepaid card) are not
   // spending — the card's purchases already appear as their own transactions.
   if (lower.includes('transfer out')) return null;
@@ -315,7 +316,7 @@ export function summarizeTransactions(transactions = [], filename = '') {
 // your own accounts. ponytail: description heuristic; a refund counts as money in
 // until statements carry an account tag.
 // TFSA contributions, withdrawals and sell proceeds are moves between your own accounts or holdings, not income.
-const NOT_INCOME = /payment|paiement|transfer (in|from)|internal|\b(contributions?|withdrawals?|buys?|sells?)\b/i;
+const NOT_INCOME = /payment|paiement|transfer (in|from)|internal|^(tfsa\s+)?(contributions?|withdrawals?|buys?|sells?)\b/i;
 export function isMoneyIn(txn) {
   return txn.amount > 0 && (/e-?transfer/i.test(txn.description) || !NOT_INCOME.test(txn.description || ''));
 }

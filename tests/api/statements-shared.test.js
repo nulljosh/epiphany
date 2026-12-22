@@ -18,8 +18,9 @@ describe('categorizeTransaction', () => {
     expect(categorizeTransaction('TFSA Withdrawal')).toBeNull();
     expect(categorizeTransaction('Buy VFV ETF')).toBeNull();
     expect(categorizeTransaction('Sell XEQT')).toBeNull();
-    // Whole words only, and a bank ATM withdrawal is still cash.
+    // Only at the start of the description, and a bank ATM withdrawal is still cash.
     expect(categorizeTransaction('SHELL GAS LANGLEY BC')).toBe('gas');
+    expect(categorizeTransaction('Best Buy')).toBe('tech');
     expect(categorizeTransaction('ABM WITHDRAWAL 1234')).toBe('atm_withdrawals');
   });
 
