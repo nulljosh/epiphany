@@ -33,7 +33,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Markets and stocks
 - [ ] Ticker bar: Wall Street tape look (dotted font).
 - [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
-- [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
+- [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders. The iPhone and Mac apps now do all five on the device (no web or watch), and iOS decides when the background check runs. Still open: instant server push, which needs an APNs key.
 - [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
 - [ ] Menu bar P&L second by second: needs IB's streaming P&L feed.
 - [ ] Move the other WHITEPAPER benchmark tables into results.json when each is rerun.

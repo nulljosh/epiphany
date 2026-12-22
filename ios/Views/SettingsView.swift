@@ -200,6 +200,8 @@ struct SettingsView: View {
                     }
                 }
 
+                Section { NotificationToggles() } header: { Text("Notifications") } footer: { Text(NotificationToggles.footer) }
+
                 if appState.user?.tier != "pro" {
                     Section {
                         Button("Get Epiphany Pro") { showPro = true }
