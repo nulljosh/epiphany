@@ -259,6 +259,8 @@ struct PortfolioView: View {
                 .padding(.horizontal)
             DividendCalendarCard(holdings: portfolio.holdings, stocks: appState.stocks)
                 .padding(.horizontal)
+            GainChartCard()
+                .padding(.horizontal)
             sectionCard("Holdings") {
                 if portfolio.holdings.isEmpty {
                     emptyState("No holdings in portfolio")

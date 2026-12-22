@@ -462,6 +462,11 @@ final class EpiphanyAPI {
         return try decode(FinanceData.self, from: data)
     }
 
+    func fetchGainHistory() async throws -> [GainHistory.Point] {
+        let url = try makeURL("/api/portfolio/history", query: ["limit": "365"])
+        return try GainHistory.points(from: try await perform(URLRequest(url: url)))
+    }
+
     func updateFinanceData(_ financeData: FinanceData) async throws {
         let url = try makeURL("/api/portfolio", query: ["action": "update"])
         var request = URLRequest(url: url)
