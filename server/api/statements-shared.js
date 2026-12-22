@@ -11,8 +11,8 @@ const MONTH_NAMES = Object.keys(MONTHS).join('|');
 const STATEMENT_YEAR_RE = /STATEMENT\s+(?:FROM|PERIOD)\s+\w+\.?\s+\d{1,2},?\s+(?:TO\s+)?\w+\.?\s+\d{1,2},?\s+(\d{4})/i;
 const STATEMENT_YEAR_RE2 = /(?:STATEMENT|PERIOD)\s+.*?(\d{4})/i;
 // TFSA statement activity, at the start of the description (optionally after "TFSA"),
-// so a merchant like "Best Buy" or "Shell" is not mistaken for a trade.
-const TFSA_ACTIVITY_RE = /^(tfsa\s+)?(contributions?|withdrawals?|buys?|sells?)\b/i;
+// so a merchant like "Best Buy" or "Shell" is not mistaken for a trade. Buy-Low Foods is a grocery store.
+const TFSA_ACTIVITY_RE = /^(tfsa\s+)?(contributions?|withdrawals?|buys?(?!\W*low\b)|sells?)\b/i;
 const CC_LINE_RE = new RegExp(
   `^(${MONTH_NAMES})\\.?\\s+(\\d{1,2})\\s+(${MONTH_NAMES})\\.?\\s+(\\d{1,2})\\s+(.+?)\\s+(-?\\$?[\\d,]+\\.\\d{2})$`,
   'i'
@@ -316,7 +316,7 @@ export function summarizeTransactions(transactions = [], filename = '') {
 // your own accounts. ponytail: description heuristic; a refund counts as money in
 // until statements carry an account tag.
 // TFSA contributions, withdrawals and sell proceeds are moves between your own accounts or holdings, not income.
-const NOT_INCOME = /payment|paiement|transfer (in|from)|internal|^(tfsa\s+)?(contributions?|withdrawals?|buys?|sells?)\b/i;
+const NOT_INCOME = /payment|paiement|transfer (in|from)|internal|^(tfsa\s+)?(contributions?|withdrawals?|buys?(?!\W*low\b)|sells?)\b/i;
 export function isMoneyIn(txn) {
   return txn.amount > 0 && (/e-?transfer/i.test(txn.description) || !NOT_INCOME.test(txn.description || ''));
 }

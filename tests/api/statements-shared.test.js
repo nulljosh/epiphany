@@ -21,6 +21,8 @@ describe('categorizeTransaction', () => {
     // Only at the start of the description, and a bank ATM withdrawal is still cash.
     expect(categorizeTransaction('SHELL GAS LANGLEY BC')).toBe('gas');
     expect(categorizeTransaction('Best Buy')).toBe('tech');
+    expect(categorizeTransaction('BUY-LOW FOODS #42 LANGLEY')).not.toBeNull();
+    expect(categorizeTransaction('Buy Low Foods')).not.toBeNull();
     expect(categorizeTransaction('ABM WITHDRAWAL 1234')).toBe('atm_withdrawals');
   });
 
