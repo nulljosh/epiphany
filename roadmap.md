@@ -20,7 +20,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Landing light mode** conflicts with the "web is dark only" rule: retire the rule or drop the item.
 - [ ] **Stale App Store links** (P1): every link in code points at id6779522175. Which page has an old one?
 - [ ] **Promo video** like the Joshua Tree one, for the README and landing: which video is the model?
-- [ ] **Main feature:** Markets or the map? (notes 2026-11-23; screenshots `notes/attachments/2026-11-23/22738-*.png` not yet read)
+- [ ] **Main feature:** Markets or the map? Working answer: the map, with markets second. Web, iPhone and Mac already open on it, and the web search and share text now matches the landing (the watch has no map). Open: Joshua to confirm, and the screenshots are not yet read (notes 2026-11-23; `notes/attachments/2026-11-23/22738-*.png`, not in this repo).
 
 ## Portfolio and money
 - [ ] Pilots, next: congress trades, new-filing alerts, and iOS/Mac (web v1 shipped 6.7.0: six investors' top 10 from their latest 13F, return since the quarter ended against the S&P 500, holdings you share).
