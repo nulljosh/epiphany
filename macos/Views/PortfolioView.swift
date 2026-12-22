@@ -829,7 +829,7 @@ struct PortfolioView: View {
                             .padding(.bottom, 10)
                         } label: {
                             HStack {
-                                Text(statement.filename)
+                                Text(statement.spendingMonth?.month ?? statement.filename)
                                     .font(.headline)
                                 Spacer()
                                 Text("\(statement.transactions.count)")
