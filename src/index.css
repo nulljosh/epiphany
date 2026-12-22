@@ -13,7 +13,8 @@ html, body, #root {
   width: 100%;
   max-width: 100vw;
   overflow-x: hidden;
-  background: var(--epiphany-bg);
+  /* --boot-bg follows the system theme (index.html), so light mode does not flash dark under Safari's App Store banner. */
+  background: var(--boot-bg, var(--epiphany-bg));
 }
 
 body {

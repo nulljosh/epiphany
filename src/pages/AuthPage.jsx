@@ -7,7 +7,7 @@ const FONT = '-apple-system, BlinkMacSystemFont, system-ui, sans-serif';
 export default function AuthPage({ authLoading, isAuthenticated, authView, setAuthView, authError, resetToken, login, register, t }) {
   if (authLoading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0a0a0a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--boot-bg, #111111)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ color: '#888', fontSize: 14, fontFamily: FONT }}>Loading...</div>
       </div>
     );
