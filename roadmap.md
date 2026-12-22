@@ -17,7 +17,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Statements:** re-upload June 2026 and upload April 2026 from the Wealthsimple Cash account.
 - [ ] **Sign in on iOS** with Google or Facebook: the server is done, the client needs the provider apps configured.
 - [ ] **Predictions** (Polymarket, Kalshi, Wealthsimple Predict): integrate or build?
-- [ ] **Landing light mode** conflicts with the "web is dark only" rule: retire the rule or drop the item.
 - [ ] **Stale App Store links** (P1): every link in code points at id6779522175. Which page has an old one?
 - [ ] **Promo video** like the Joshua Tree one, for the README and landing: which video is the model?
 - [ ] **Main feature:** Markets or the map? Working answer: the map, with markets second. Web, iPhone and Mac already open on it, and the web search and share text now matches the landing (the watch has no map). Open: Joshua to confirm, and the screenshots are not yet read (notes 2026-11-23; `notes/attachments/2026-11-23/22738-*.png`, not in this repo).

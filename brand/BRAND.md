@@ -16,7 +16,7 @@ One bold flat white glyph on an accent gradient tile. No text, no outline, no em
 | Accent | `#1462e0` |
 | Gradient top | `#5aaeff` |
 | Text | `#1d1d1f` light, `#f5f5f7` dark |
-| Background | `#ffffff` light, `#000000` dark; web and landing use night `#070b16` |
+| Background | `#ffffff` light, `#000000` dark; the landing uses paper `#fbfbfd` light, night `#070b16` dark |
 | Surface | `#f5f5f7` light, `#1c1c1e` dark; night surface `#0f1526`, line `#1e2740` |
 
 The accent is for actions, links and the icon. Never brown, beige, purple or teal.
