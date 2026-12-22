@@ -81,6 +81,7 @@ export function applyResolvedTheme(themeName) {
   root.dataset.theme = resolved;
   root.style.colorScheme = resolved;
   root.style.backgroundColor = resolved === 'dark' ? '#111111' : '#fafafa';
+  root.style.setProperty('--boot-bg', resolved === 'dark' ? '#111111' : '#fafafa');
   document.body.style.backgroundColor = resolved === 'dark' ? '#111111' : '#fafafa';
   const themeMeta = document.querySelector('meta[name="theme-color"]');
   if (themeMeta) {
