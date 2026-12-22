@@ -41,6 +41,11 @@ describe('detectRecurring', () => {
   });
 });
 
+it('never calls a monthly TFSA buy a bill', () => {
+  const rows = ['2026-08-05', '2026-09-05', '2026-10-05'].map((date) => txn(date, 'TFSA Buy VFV', -480));
+  expect(detectRecurring(rows, new Date('2026-10-20'))).toEqual([]);
+});
+
 it('never calls a repeat pizza a subscription', () => {
   const rows = (category) => ['2026-09-28', '2026-10-28', '2026-11-28'].map((date) => ({ date, description: 'DOMINOS', amount: -30, category }));
   expect(detectRecurring(rows('food'), new Date('2026-11-30'))).toEqual([]);

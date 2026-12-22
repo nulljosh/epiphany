@@ -98,7 +98,7 @@ async function refreshStoredStatements(kv, statements, rules = {}) {
         statement?.spendingMonth?.version >= SUMMARY_VERSION &&
         statement?.spendingMonth?.month &&
         statement?.spendingMonth?.total != null &&
-        // A zero-row result from the current parser is final (a TFSA statement, say);
+        // A zero-row result from the current parser is final (an unknown layout, say);
         // requiring rows here made every GET re-parse it, up to 12s a time.
         Array.isArray(statement?.transactions)
       ) {

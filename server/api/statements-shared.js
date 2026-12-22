@@ -10,9 +10,17 @@ const MONTHS = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7,
 const MONTH_NAMES = Object.keys(MONTHS).join('|');
 const STATEMENT_YEAR_RE = /STATEMENT\s+(?:FROM|PERIOD)\s+\w+\.?\s+\d{1,2},?\s+(?:TO\s+)?\w+\.?\s+\d{1,2},?\s+(\d{4})/i;
 const STATEMENT_YEAR_RE2 = /(?:STATEMENT|PERIOD)\s+.*?(\d{4})/i;
-// TFSA statement activity, at the start of the description (optionally after "TFSA"),
-// so a merchant like "Best Buy" or "Shell" is not mistaken for a trade. Buy-Low Foods is a grocery store.
-const TFSA_ACTIVITY_RE = /^(tfsa\s+)?(contributions?|withdrawals?|buys?(?!\W*low\b)|sells?)\b/i;
+// TFSA activity by description. The "TFSA" prefix (parseTfsa adds it) is required, so a bank
+// line like "Withdrawal" or a shop like "Buy-Low Foods" is never mistaken for it.
+const TFSA_ACTIVITY_RE = /^tfsa\s+(contributions?|withdrawals?|buys?|sells?)\b/i;
+// One TFSA statement row: date, activity code, description, charged, credit, balance.
+// Long descriptions wrap, so this runs over the joined lines and stops at the next dated row.
+const TFSA_MONEY = '([–−-]?\\$?[\\d,]+\\.\\d{2})';
+const TFSA_ROW_RE = new RegExp(
+  `(\\d{4}-\\d{2}-\\d{2})\\s*(cont(?:ribution)?|withdrawal|wd|buy|sell)\\b((?:(?!\\d{4}-\\d{2}-\\d{2}\\s*[a-z]{2}).)*?)\\s*${TFSA_MONEY}\\s*${TFSA_MONEY}\\s*${TFSA_MONEY}(?!\\d)`,
+  'gi'
+);
+const TFSA_KINDS = { c: 'Contribution', w: 'Withdrawal', b: 'Buy', s: 'Sell' };
 const CC_LINE_RE = new RegExp(
   `^(${MONTH_NAMES})\\.?\\s+(\\d{1,2})\\s+(${MONTH_NAMES})\\.?\\s+(\\d{1,2})\\s+(.+?)\\s+(-?\\$?[\\d,]+\\.\\d{2})$`,
   'i'
@@ -92,11 +100,11 @@ export function categorizeTransaction(description = '') {
 
   if (lower.includes('payment') && (lower.includes('thank you') || lower.includes('merci') || lower.includes('paiement'))) return null;
 
-  if (lower.includes('e-transfer') || lower.includes('interac e-transfer')) return 'etransfer_friends';
-  if (lower.includes('abm withdrawal') || lower.includes('atm withdrawal') || lower.includes('cash withdrawal')) return 'atm_withdrawals';
   // TFSA activity: contributions, withdrawals, buys and sells move money between
   // the account and its holdings. Not spending, so no category and no review.
   if (TFSA_ACTIVITY_RE.test(description)) return null;
+  if (lower.includes('e-transfer') || lower.includes('interac e-transfer')) return 'etransfer_friends';
+  if (lower.includes('abm withdrawal') || lower.includes('atm withdrawal') || lower.includes('cash withdrawal')) return 'atm_withdrawals';
   // Internal account-to-account moves (e.g. funding the prepaid card) are not
   // spending — the card's purchases already appear as their own transactions.
   if (lower.includes('transfer out')) return null;
@@ -179,6 +187,24 @@ function parseWealthsimple(lines) {
   return transactions;
 }
 
+function parseTfsa(lines) {
+  const text = lines.join(' ');
+  if (!/\bTFSA\b|tax-free savings account/i.test(text)) return [];
+
+  return [...text.matchAll(TFSA_ROW_RE)].map((m) => {
+    const detail = m[3].replace(/\(executed at[^)]*\)/i, '').replace(/^\s*(contribution|withdrawal)\b/i, '').trim();
+    const description = `TFSA ${TFSA_KINDS[m[2][0].toLowerCase()]} ${detail}`.trim();
+    return {
+      date: m[1],
+      postedDate: m[1],
+      description,
+      amount: roundMoney(Math.abs(parseMoney(m[5])) - Math.abs(parseMoney(m[4]))),
+      balance: parseMoney(m[6]),
+      category: categorizeTransaction(description),
+    };
+  });
+}
+
 function parseCreditCard(lines, fullText) {
   let year = null;
   const yearMatch = STATEMENT_YEAR_RE.exec(fullText) || STATEMENT_YEAR_RE2.exec(fullText);
@@ -229,6 +255,9 @@ export function parseStatementText(text = '') {
 
   const wealthsimple = parseWealthsimple(lines);
   if (wealthsimple.length > 0) return wealthsimple;
+
+  const tfsa = parseTfsa(lines);
+  if (tfsa.length > 0) return tfsa;
 
   const creditCard = parseCreditCard(lines, text);
   if (creditCard.length > 0) return creditCard;
@@ -294,7 +323,11 @@ export function summarizeTransactions(transactions = [], filename = '') {
   // July then silently deleted June and replaced it. That is the "June was fine,
   // July no luck" bug. Ties break to the later month (statements are named for the
   // month they close in).
-  const periodDate = dominantMonthDate(filtered.length > 0 ? filtered : transactions);
+  // TFSA rows don't name a month: the upload dedupe would then replace that month's
+  // bank statement with the TFSA one. A TFSA statement keeps its filename instead.
+  const periodDate = dominantMonthDate(
+    (filtered.length > 0 ? filtered : transactions).filter((txn) => !TFSA_ACTIVITY_RE.test(txn?.description || ''))
+  );
   const sortKey = periodDate ? periodDate.slice(0, 7) : filename;
   const month = periodDate ? monthLabelFromDate(periodDate) : filename.replace(/\.pdf$/i, '');
   const total = roundMoney(Object.values(cleanCategories).reduce((sum, amount) => sum + amount, 0));
@@ -316,8 +349,9 @@ export function summarizeTransactions(transactions = [], filename = '') {
 // your own accounts. ponytail: description heuristic; a refund counts as money in
 // until statements carry an account tag.
 // TFSA contributions, withdrawals and sell proceeds are moves between your own accounts or holdings, not income.
-const NOT_INCOME = /payment|paiement|transfer (in|from)|internal|^(tfsa\s+)?(contributions?|withdrawals?|buys?(?!\W*low\b)|sells?)\b/i;
+const NOT_INCOME = /payment|paiement|transfer (in|from)|internal/i;
 export function isMoneyIn(txn) {
+  if (TFSA_ACTIVITY_RE.test(txn.description || '')) return false;
   return txn.amount > 0 && (/e-?transfer/i.test(txn.description) || !NOT_INCOME.test(txn.description || ''));
 }
 
