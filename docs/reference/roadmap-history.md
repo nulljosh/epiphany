@@ -306,7 +306,7 @@ User confirmed live on-device it's not as fluid as native iOS Stocks, across thr
   an orphan; otherwise just re-upload June, then July, and confirm both now appear as separate
   months.
 - [ ] iOS: fix "Login with …" (social sign-in buttons), **blocked, not a code bug.** `server/api/auth.js` already has complete hand-rolled Google (`:202-268`) and Facebook (`:270-329`) flows; `GOOGLE_CLIENT_ID`/`SECRET` are present but empty and `FACEBOOK_CLIENT_ID`/`SECRET` are unset. Needs Joshua to register the apps in Google Cloud Console / Meta for Developers, then set them as Worker secrets (`npx wrangler secret put`). No code change unblocks this.
-- [ ] Web landing page needs a light mode (looks great otherwise), note `CLAUDE.md`'s standing rule "Web: dark only (Gotham brand, hardcoded dark surfaces)"; this item contradicts it, so confirm the rule is being retired before implementing.
+- [x] Web landing page needs a light mode (looks great otherwise). **Done:** the landing follows the system setting (`.lp.light` in `src/pages/landing.css`), and `CLAUDE.md` no longer has the "Web: dark only" rule this item contradicted.
 - [ ] Mac app: thorough end-to-end test pass
 
 ## Design debt, standing colour rule violations
