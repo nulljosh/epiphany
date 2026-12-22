@@ -354,7 +354,7 @@ Goal: a benchmark solid enough to quote in WHITEPAPER.md. Engine is `tradingview
 ## QA loop 2026-10-01
 Pass 1 (simulator, signed in): Map B (emoji pins, dense construction markers), place card A (Look Around nil on simulator only, works on device), Markets B (rows blank in demo, ticker fixed), Portfolio A-, Settings A.
 Pass 2: Map B+ (no emoji, incidents and traffic cluster, venues merge into one grey badge per block at wide zoom; traffic and incident badges still overlap each other), icon A- (lines readable, hub glows; hub flat, uniform line weight), place card A, Portfolio A-, Settings A.
-- [x] Promo video in the spirit of the Joshua Tree one, add to README and landing. **Done:** the Epiphany 6 film (`public/epiphany-6.mp4`) was already on the landing and is now linked from the README; no Joshua Tree video was picked as a model.
+- [ ] Promo video in the spirit of the Joshua Tree one, add to README and landing (which Joshua Tree video, the landing hero or something else?). **Partly done:** the Epiphany 6 film (`public/epiphany-6.mp4`) was already on the landing and is now linked from the README; the model video is still the owner's call.
 - [ ] Refresh screenshots: App Store (fastlane, UITEST_DEMO), README, landing, after the icon and map land
 - [ ] Statements: April 2026 is still missing from the account, upload it from the Wealthsimple Cash account; verify an upload from the phone after 2.5.15 ships
 - [ ] Statements: teach the parser the TFSA statement (contributions, withdrawals, buys, sells) so it feeds holdings instead of being skipped

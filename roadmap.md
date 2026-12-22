@@ -19,6 +19,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Predictions** (Polymarket, Kalshi, Wealthsimple Predict): integrate or build?
 - [ ] **Landing light mode** conflicts with the "web is dark only" rule: retire the rule or drop the item.
 - [ ] **Stale App Store links** (P1): every link in code points at id6779522175. Which page has an old one?
+- [ ] **Promo video** like the Joshua Tree one, for the README and landing: which video is the model?
 - [ ] **Main feature:** Markets or the map? (notes 2026-11-23; screenshots `notes/attachments/2026-11-23/22738-*.png` not yet read)
 
 ## Portfolio and money
