@@ -13,6 +13,16 @@ describe('categorizeTransaction', () => {
     expect(categorizeTransaction('PAYMENT - THANK YOU')).toBeNull();
   });
 
+  it('returns null for TFSA contributions, withdrawals, buys and sells', () => {
+    expect(categorizeTransaction('Contribution')).toBeNull();
+    expect(categorizeTransaction('TFSA Withdrawal')).toBeNull();
+    expect(categorizeTransaction('Buy VFV ETF')).toBeNull();
+    expect(categorizeTransaction('Sell XEQT')).toBeNull();
+    // Whole words only, and a bank ATM withdrawal is still cash.
+    expect(categorizeTransaction('SHELL GAS LANGLEY BC')).toBe('gas');
+    expect(categorizeTransaction('ABM WITHDRAWAL 1234')).toBe('atm_withdrawals');
+  });
+
   it('categorizes food', () => {
     expect(categorizeTransaction('SUBWAY 23104 LANGLEY BC')).toBe('food');
     expect(categorizeTransaction("WENDY'S RESTAURANTS LANGLEY BC")).toBe('food');
@@ -263,6 +273,16 @@ describe('summarizeCashflow', () => {
 
   it('keeps only the last N months', () => {
     expect(summarizeCashflow(txns, 1).map((r) => r.month)).toEqual(['2026-09']);
+  });
+
+  it('does not count TFSA contributions or sell proceeds as money in', () => {
+    const tfsa = [
+      { date: '2026-10-03', description: 'Contribution', amount: 500, category: null },
+      { date: '2026-10-04', description: 'Buy VFV ETF', amount: -480, category: null },
+      { date: '2026-10-20', description: 'Sell XEQT', amount: 120, category: null },
+      { date: '2026-10-25', description: 'TFSA Withdrawal', amount: 60, category: null },
+    ];
+    expect(summarizeCashflow(tfsa)).toEqual([{ month: '2026-10', in: 0, out: 0 }]);
   });
 });
 
