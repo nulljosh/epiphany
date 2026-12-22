@@ -34,7 +34,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Ticker bar: Wall Street tape look (dotted font).
 - [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
-- [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
+- [ ] Chart metric tabs, next: web, iPhone and Mac show Market cap and P/E tabs by quarter in a card under the chart (Yahoo's history, about six points; the watch has no chart). Open: the same tabs on the price chart itself, following its range.
 - [ ] Move the last WHITEPAPER benchmark table from `backtest.py` (the Double 7s winner table: stocks, index funds, watchlist, Bitcoin) into results.json when the watchlist and Bitcoin are rerun. The S&P 500 and sp-century tables are done.
 
 ## Mobbin: stock view (2026-11-20: Robinhood, TradingView, Yahoo Finance, Apple Stocks, Webull, Public, Stock Events, moomoo)

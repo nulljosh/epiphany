@@ -81,7 +81,7 @@ which run inside the page and are not filtered.
 | `/sp500` |, constituents |, |
 | `/polymarket-whales` |, prediction-market flow |, |
 | `/search` | `?q=shopify`, ticker and company search |, |
-| `/earnings-history` | `?symbol=`, last four quarters, price target, insider trades |, |
+| `/earnings-history` | `?symbol=`, last four quarters, price target, insider trades, market cap and P/E by quarter |, |
 | `/fomc` |, Fed decision days |, |
 | `/pilots` |, famous investors' top 13F holdings; `newFiling` from when a newer 13F first appears until the next one |, |
 

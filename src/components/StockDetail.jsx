@@ -808,6 +808,8 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
   const [analysts, setAnalysts] = useState(null);
   const [insiders, setInsiders] = useState(null);
   const [ownership, setOwnership] = useState(null);
+  const [valuation, setValuation] = useState(null);
+  const [metric, setMetric] = useState('marketCap');
   useEffect(() => {
     if (!stock?.symbol) return undefined;
     let gone = false;
@@ -815,8 +817,9 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
     setAnalysts(null);
     setInsiders(null);
     setOwnership(null);
+    setValuation(null);
     fetch(`/api/earnings-history?symbol=${encodeURIComponent(stock.symbol)}`).then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (gone || !d) return; if (Array.isArray(d.quarters)) setEarnings(d.quarters); setAnalysts(d.analysts || null); setInsiders(d.insiders || null); setOwnership(d.ownership || null); }).catch(() => {});
+      .then((d) => { if (gone || !d) return; if (Array.isArray(d.quarters)) setEarnings(d.quarters); setAnalysts(d.analysts || null); setInsiders(d.insiders || null); setOwnership(d.ownership || null); setValuation(d.valuation || null); }).catch(() => {});
     return () => { gone = true; };
   }, [stock?.symbol]);
   const signed = (n) => `${n >= 0 ? '+' : '-'}${formatCurrency(Math.abs(n))}`;
@@ -1318,6 +1321,38 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
             </div>
           ))}
         </div>
+
+        {/* Market cap and P/E by quarter, one tab each; the price is the chart above */}
+        {(() => {
+          const tabs = [['marketCap', 'Market Cap'], ['pe', 'P/E']].filter(([key]) => valuation?.[key]?.length > 1);
+          if (!tabs.length) return null;
+          const [key] = tabs.find(([k]) => k === metric) || tabs[0];
+          const points = valuation[key];
+          const top = Math.max(...points.map((p) => Math.abs(p.value)), 0.01);
+          return (
+            <div style={{ ...glass, padding: 14, marginBottom: 12 }}>
+              <div role="tablist" aria-label="Chart metric" style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+                {tabs.map(([k, label]) => (
+                  <button key={k} type="button" role="tab" aria-selected={k === key} onClick={() => setMetric(k)}
+                    style={{ padding: '5px 10px', borderRadius: 7, border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 12, fontWeight: 600, background: k === key ? (dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.08)') : 'transparent', color: k === key ? t.text : t.textSecondary }}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${points.length}, 1fr)`, gap: 6 }}>
+                {points.map((p) => (
+                  <div key={p.date} style={{ textAlign: 'center' }}>
+                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', height: 56 }}>
+                      <div style={{ width: 16, height: `${Math.abs(p.value) / top * 100}%`, background: '#0A84FF', borderRadius: 2 }} />
+                    </div>
+                    <div style={{ fontSize: 11, fontWeight: 600, color: t.text, marginTop: 4 }}>{key === 'pe' ? p.value.toFixed(1) : formatMarketCap(p.value)}</div>
+                    <div style={{ fontSize: 10, color: t.textTertiary || t.textSecondary }}>{new Date(p.date).toLocaleDateString(undefined, { month: 'short', year: '2-digit', timeZone: 'UTC' })}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          );
+        })()}
 
         {/* Analysts: consensus and mean price target against today's price */}
         {analysts && price > 0 && (
