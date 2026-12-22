@@ -22,7 +22,7 @@ private data class Sp500Response(val constituents: List<Sp500Constituent>)
 // broker/, stripe*.js are session-auth-gated and hold real bank/brokerage
 // data, deliberately not touched here. See roadmap.md's own prior ranking
 // of this split (2026-08-30).
-class EpiphanyClient(private val baseUrl: String = "https://epiphany.jaybulb.com") {
+class EpiphanyClient(private val baseUrl: String = "https://epiphany.heyitsmejosh.com") {
     private val http = HttpClient {
         install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
     }

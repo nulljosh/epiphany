@@ -32,7 +32,7 @@ data class Portfolio(
 // macOS apps read. No write path (POST/save) wired here -- this pass is
 // scoped to viewing, not editing, real financial data from a new,
 // less-battle-tested client.
-class PortfolioClient(private val baseUrl: String = "https://epiphany.jaybulb.com") {
+class PortfolioClient(private val baseUrl: String = "https://epiphany.heyitsmejosh.com") {
     private val http = HttpClient {
         install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
     }
