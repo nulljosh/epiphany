@@ -99,6 +99,332 @@
       "win": 0.6827
     }
   ],
+  "sp500": {
+    "Cumulative RSI": {
+      "avg_trade": 0.0025,
+      "beat_hold": 0.11,
+      "median_cagr": 0.006,
+      "median_mdd": 0.23,
+      "trades": 17091,
+      "win": 0.65
+    },
+    "D7 + RSI2": {
+      "avg_trade": 0.0026,
+      "beat_hold": 0.13,
+      "median_cagr": 0.008,
+      "median_mdd": 0.2,
+      "trades": 17675,
+      "win": 0.64
+    },
+    "D7 + VIX fear": {
+      "avg_trade": 0.0051,
+      "beat_hold": 0.14,
+      "median_cagr": 0.004,
+      "median_mdd": 0.34,
+      "trades": 13420,
+      "win": 0.67
+    },
+    "D7 + market": {
+      "avg_trade": 0.004,
+      "beat_hold": 0.14,
+      "median_cagr": 0.008,
+      "median_mdd": 0.35,
+      "trades": 20480,
+      "win": 0.67
+    },
+    "D7 first up close": {
+      "avg_trade": -0.0004,
+      "beat_hold": 0.1,
+      "median_cagr": -0.014,
+      "median_mdd": 0.24,
+      "trades": 38242,
+      "win": 0.56
+    },
+    "D7 stacked": {
+      "avg_trade": -0.0004,
+      "beat_hold": 0.12,
+      "median_cagr": -0.004,
+      "median_mdd": 0.14,
+      "trades": 14017,
+      "win": 0.55
+    },
+    "Donchian": {
+      "avg_trade": 0.0321,
+      "beat_hold": 0.14,
+      "median_cagr": 0.025,
+      "median_mdd": 0.41,
+      "trades": 5057,
+      "win": 0.41
+    },
+    "Double 7s": {
+      "avg_trade": 0.0039,
+      "beat_hold": 0.14,
+      "median_cagr": 0.007,
+      "median_mdd": 0.37,
+      "trades": 22614,
+      "win": 0.67
+    },
+    "Epiphany Kelly": {
+      "avg_trade": -0.0007,
+      "beat_hold": 0.13,
+      "median_cagr": -0.0,
+      "median_mdd": 0.01,
+      "trades": 43701,
+      "win": 0.3
+    },
+    "Epiphany all-in": {
+      "avg_trade": -0.0007,
+      "beat_hold": 0.07,
+      "median_cagr": -0.02,
+      "median_mdd": 0.34,
+      "trades": 43701,
+      "win": 0.3
+    },
+    "Hold": {
+      "avg_trade": 0,
+      "beat_hold": 0.0,
+      "median_cagr": 0.091,
+      "median_mdd": 0.5,
+      "trades": 0,
+      "win": 0.0
+    },
+    "IBS": {
+      "avg_trade": 0.005,
+      "beat_hold": 0.33,
+      "median_cagr": 0.061,
+      "median_mdd": 0.38,
+      "trades": 52697,
+      "win": 0.61
+    },
+    "IBS + RSI2": {
+      "avg_trade": 0.0027,
+      "beat_hold": 0.14,
+      "median_cagr": 0.009,
+      "median_mdd": 0.22,
+      "trades": 20474,
+      "win": 0.64
+    },
+    "IBS + trend": {
+      "avg_trade": 0.0016,
+      "beat_hold": 0.16,
+      "median_cagr": 0.009,
+      "median_mdd": 0.31,
+      "trades": 47678,
+      "win": 0.6
+    },
+    "RSI2 exit high": {
+      "avg_trade": 0.0027,
+      "beat_hold": 0.13,
+      "median_cagr": 0.008,
+      "median_mdd": 0.21,
+      "trades": 20654,
+      "win": 0.64
+    },
+    "RSI2 pullback": {
+      "avg_trade": 0.0025,
+      "beat_hold": 0.13,
+      "median_cagr": 0.005,
+      "median_mdd": 0.25,
+      "trades": 19156,
+      "win": 0.65
+    },
+    "Single MA": {
+      "avg_trade": 0.009,
+      "beat_hold": 0.14,
+      "median_cagr": 0.018,
+      "median_mdd": 0.43,
+      "trades": 18760,
+      "win": 0.24
+    },
+    "Supertrend+RSI": {
+      "avg_trade": 0.0159,
+      "beat_hold": 0.18,
+      "median_cagr": 0.026,
+      "median_mdd": 0.4,
+      "trades": 11534,
+      "win": 0.42
+    },
+    "Three MA": {
+      "avg_trade": 0.0106,
+      "beat_hold": 0.16,
+      "median_cagr": 0.014,
+      "median_mdd": 0.35,
+      "trades": 11669,
+      "win": 0.4
+    },
+    "Two MA": {
+      "avg_trade": 0.0282,
+      "beat_hold": 0.15,
+      "median_cagr": 0.021,
+      "median_mdd": 0.44,
+      "trades": 6509,
+      "win": 0.37
+    },
+    "VIX stretch": {
+      "avg_trade": 0.0007,
+      "beat_hold": 0.1,
+      "median_cagr": -0.01,
+      "median_mdd": 0.35,
+      "trades": 18399,
+      "win": 0.65
+    }
+  },
+  "sp_century": {
+    "Cumulative RSI": {
+      "1930s": 0.031,
+      "1940s": 0.012,
+      "1950s": 0.002,
+      "1960s": -0.036,
+      "1970s": -0.013,
+      "1980s": 0.002,
+      "1990s": 0.057,
+      "2000s": 0.023,
+      "2010s": 0.012,
+      "2020s": 0.025,
+      "all": {
+        "dd": 0.48,
+        "n": 468,
+        "win": 0.69
+      },
+      "blind": {
+        "dd": 0.3,
+        "n": 243,
+        "win": 0.75
+      }
+    },
+    "Donchian": {
+      "1930s": -0.0,
+      "1940s": 0.036,
+      "1950s": 0.1,
+      "1960s": 0.004,
+      "1970s": 0.041,
+      "1980s": 0.069,
+      "1990s": 0.085,
+      "2000s": 0.005,
+      "2010s": 0.036,
+      "2020s": 0.079,
+      "all": {
+        "dd": 0.44,
+        "n": 116,
+        "win": 0.54
+      },
+      "blind": {
+        "dd": 0.39,
+        "n": 58,
+        "win": 0.53
+      }
+    },
+    "Double 7s": {
+      "1930s": 0.058,
+      "1940s": 0.007,
+      "1950s": 0.018,
+      "1960s": -0.049,
+      "1970s": 0.007,
+      "1980s": 0.026,
+      "1990s": 0.072,
+      "2000s": 0.034,
+      "2010s": 0.041,
+      "2020s": 0.051,
+      "all": {
+        "dd": 0.48,
+        "n": 581,
+        "win": 0.71
+      },
+      "blind": {
+        "dd": 0.31,
+        "n": 327,
+        "win": 0.74
+      }
+    },
+    "Hold": {
+      "1930s": -0.052,
+      "1940s": 0.028,
+      "1950s": 0.135,
+      "1960s": 0.042,
+      "1970s": 0.015,
+      "1980s": 0.128,
+      "1990s": 0.151,
+      "2000s": -0.025,
+      "2010s": 0.11,
+      "2020s": 0.136,
+      "all": {
+        "dd": 0.86,
+        "n": 0,
+        "win": 0.0
+      },
+      "blind": {
+        "dd": 0.57,
+        "n": 0,
+        "win": 0.0
+      }
+    },
+    "RSI2 pullback": {
+      "1930s": 0.027,
+      "1940s": 0.015,
+      "1950s": 0.01,
+      "1960s": -0.047,
+      "1970s": -0.013,
+      "1980s": 0.014,
+      "1990s": 0.078,
+      "2000s": 0.034,
+      "2010s": 0.025,
+      "2020s": -0.007,
+      "all": {
+        "dd": 0.59,
+        "n": 690,
+        "win": 0.7
+      },
+      "blind": {
+        "dd": 0.37,
+        "n": 377,
+        "win": 0.77
+      }
+    },
+    "Supertrend+RSI": {
+      "1930s": 0.022,
+      "1940s": 0.001,
+      "1950s": 0.065,
+      "1960s": 0.046,
+      "1970s": 0.035,
+      "1980s": 0.027,
+      "1990s": 0.038,
+      "2000s": -0.024,
+      "2010s": 0.048,
+      "2020s": 0.081,
+      "all": {
+        "dd": 0.48,
+        "n": 512,
+        "win": 0.43
+      },
+      "blind": {
+        "dd": 0.47,
+        "n": 207,
+        "win": 0.43
+      }
+    },
+    "Two MA": {
+      "1930s": 0.055,
+      "1940s": 0.04,
+      "1950s": 0.121,
+      "1960s": 0.045,
+      "1970s": 0.013,
+      "1980s": 0.103,
+      "1990s": 0.09,
+      "2000s": 0.024,
+      "2010s": 0.063,
+      "2020s": 0.118,
+      "all": {
+        "dd": 0.47,
+        "n": 141,
+        "win": 0.41
+      },
+      "blind": {
+        "dd": 0.37,
+        "n": 68,
+        "win": 0.44
+      }
+    }
+  },
   "walkforward": {
     "BTC": {
       "Donchian": {

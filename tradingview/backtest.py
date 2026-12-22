@@ -703,7 +703,7 @@ def save_results(key, value):
 
 
 def render(key, data):
-    """Markdown for one generated WHITEPAPER block. Only `assets` is generated so far; the other tables are still typed in."""
+    """Markdown for one generated WHITEPAPER block. Tables without a results block are still typed in."""
     if key == "assets":
         lines = ["| Asset | Hold, yearly | Hold, worst drop | Double 7s, yearly | Double 7s, worst drop | Double 7s trades |", "|---|---|---|---|---|---|"]
         for name, r in data.items():
@@ -721,6 +721,22 @@ def render(key, data):
             lines.append(f"| {r['cap']:.0%} | {r['lookback']} | {r['cagr']:.1%} | {r['mdd']:.0%} | {r['win']:.0%} | {r['invested']:.0%} |")
         r = data[0]
         lines.append(f"| Hold SPY | | {r['spy_cagr']:.1%} | {r['spy_mdd']:.0%} | | 100% |")
+        return "\n".join(lines)
+    if key == "sp500":
+        lines = ["| Strategy | Trades that made money | Average gain per trade | Typical yearly return |", "|---|---|---|---|"]
+        for mode, name in (("Double 7s", "Double 7s"), ("D7 + VIX fear", "Double 7s, only when the VIX is spiking"),
+                           ("RSI2 pullback", "RSI(2) pullback"), ("IBS", "IBS dip buy"), ("Donchian", "Donchian breakout"),
+                           ("Two MA", "Moving average crossover"), ("Epiphany all-in", "Epiphany Kelly (our original strategy)")):
+            r = data[mode]
+            lines.append(f"| {name} | {r['win']:.0%} | {r['avg_trade']:.2%} | {r['median_cagr']:.1%} |")
+        lines.append(f"| Buy and hold | | | {data['Hold']['median_cagr']:.1%} |")
+        return "\n".join(lines)
+    if key == "sp_century":
+        lines = ["| Strategy | Trades that made money | Trades | Worst drop |", "|---|---|---|---|"]
+        for mode, name in (("RSI2 pullback", "RSI(2) pullback"), ("Cumulative RSI", "Cumulative RSI"), ("Double 7s", "Double 7s")):
+            r = data[mode]["blind"]
+            lines.append(f"| {name} | {r['win']:.0%} | {r['n']} | {r['dd']:.0%} |")
+        lines.append(f"| Buy and hold | | | {data['Hold']['blind']['dd']:.0%} |")
         return "\n".join(lines)
     raise KeyError(key)
 
