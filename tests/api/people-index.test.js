@@ -31,12 +31,12 @@ describe('People index API', () => {
     expect(store.get('people-index:u1').people.map(p => p.id)).toEqual(['黒澤明', '宮崎駿']);
   });
 
-  it('gives an older record with an empty id a real one, keeping its notes', async () => {
+  it('updates an older record with an empty id in place, keeping its id and notes', async () => {
     store.set('people-index:u1', { people: [{ id: '', name: '宮崎駿', notes: 'director' }] });
     await index({ name: '宮崎駿' });
     const { people } = store.get('people-index:u1');
     expect(people).toHaveLength(1);
-    expect(people[0]).toMatchObject({ id: '宮崎駿', notes: 'director' });
+    expect(people[0]).toMatchObject({ id: '', notes: 'director' });
   });
 
   it('imports a contact onto an older record with an empty id instead of copying it', async () => {
@@ -45,6 +45,13 @@ describe('People index API', () => {
     await importPeople({ method: 'POST', query: {}, headers: {}, body: [{ name: '宮崎駿', email: 'hm@example.com' }] }, res);
     const { people } = store.get('people-index:u1');
     expect(people).toHaveLength(1);
-    expect(people[0]).toMatchObject({ id: '宮崎駿', notes: 'director' });
+    expect(people[0]).toMatchObject({ id: '', notes: 'director' });
+  });
+
+  it('does not drop older records that share a key when importing', async () => {
+    store.set('people-index:u1', { people: [{ id: '', name: '宮崎駿' }, { id: '', name: '宮崎駿' }] });
+    const res = { status: () => res, json: (data) => data };
+    await importPeople({ method: 'POST', query: {}, headers: {}, body: [{ name: '宮崎駿' }] }, res);
+    expect(store.get('people-index:u1').people).toHaveLength(2);
   });
 });

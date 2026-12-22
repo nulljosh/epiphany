@@ -57,11 +57,11 @@ export default async function handler(req, res) {
     const id = body.id || personId(body.name);
     const now = new Date().toISOString();
 
-    // Older records can hold an empty id; match those by name so they pick up a real one
-    const existing = people.findIndex(p => p.id === id || (!p.id && p.name === body.name.trim()));
+    // Older records can hold an empty id; match them by the id their name gives, and keep the stored id
+    const existing = people.findIndex(p => (p.id || personId(p.name || '')) === id);
     const prev = existing >= 0 ? people[existing] : {};
     const record = {
-      id,
+      id: existing >= 0 ? people[existing].id : id,
       name: body.name.trim(),
       image: body.image || prev.image || null,
       bio: body.bio || prev.bio || null,

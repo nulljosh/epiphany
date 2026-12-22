@@ -106,13 +106,19 @@ export default async function handler(req, res) {
   const kvKey = `${KV_PREFIX}:${session.userId}`;
   const data = await kv.get(kvKey) || { people: [] };
   const people = data.people || [];
-  // Older records can hold an empty id; give them a real one, or importing them again makes a second copy
-  const existingMap = new Map(people.map(p => { const id = p.id || personId(p.name || ''); return [id, { ...p, id }]; }));
+  // Stored records keep their ids. An older record with an empty id is matched by the id its name gives
+  const keyOf = p => p.id || personId(p.name || '');
+  const records = people.map(p => ({ ...p }));
+  const rowOf = new Map();
+  records.forEach((p, i) => { const key = keyOf(p); if (!rowOf.has(key)) rowOf.set(key, i); });
 
   let imported = 0;
   let skipped = 0;
   let merged = 0;
   const now = new Date().toISOString();
+  // New people from this import; two rows with the same name merge here
+  const added = [];
+  const addedRow = new Map();
 
   for (const contact of valid) {
     const id = personId(contact.name.trim());
@@ -135,35 +141,25 @@ export default async function handler(req, res) {
     if (contact.email) incoming.socials.push({ platform: 'email', url: `mailto:${contact.email}` });
     if (contact.phone) incoming.socials.push({ platform: 'phone', url: `tel:${contact.phone}` });
 
-    const existing = existingMap.get(id);
-    if (existing) {
-      const mergedRecord = mergeFields(existing, incoming);
-      existingMap.set(id, mergedRecord);
+    if (rowOf.has(id)) {
+      const row = rowOf.get(id);
+      records[row] = mergeFields(records[row], incoming);
+      merged++;
+    } else if (addedRow.has(id)) {
+      const row = addedRow.get(id);
+      added[row] = mergeFields(added[row], incoming);
       merged++;
     } else {
-      existingMap.set(id, { ...incoming, createdAt: now, updatedAt: now });
+      addedRow.set(id, added.length);
+      added.push({ ...incoming, createdAt: now, updatedAt: now });
       imported++;
     }
   }
 
   skipped += valid.length - imported - merged - skipped >= 0 ? 0 : 0;
 
-  // Rebuild array preserving order -- existing first, then new
-  const updatedPeople = [];
-  const seen = new Set();
-  // Existing people in original order (possibly merged)
-  for (const p of people) {
-    if (existingMap.has(p.id)) {
-      updatedPeople.push(existingMap.get(p.id));
-      seen.add(p.id);
-    }
-  }
-  // New imports at the front
-  const newPeople = [];
-  for (const [id, p] of existingMap) {
-    if (!seen.has(id)) newPeople.push(p);
-  }
-  const finalPeople = [...newPeople, ...updatedPeople];
+  // New imports at the front, then existing people in their original order
+  const finalPeople = [...added, ...records];
 
   await kv.set(kvKey, { people: finalPeople });
 
