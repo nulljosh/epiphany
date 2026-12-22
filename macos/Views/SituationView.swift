@@ -1,7 +1,7 @@
 import MapKit
 import SwiftUI
 
-private enum MapLayerStyle: String, CaseIterable {
+enum MapLayerStyle: String, CaseIterable {
     case hybrid, satellite, standard, terrain
 
     var label: String {
@@ -109,12 +109,6 @@ struct SituationView: View {
 
     @AppStorage("situation.mapLayer") private var mapLayerRaw = MapLayerStyle.standard.rawValue
     @AppStorage("mapWindowHours") private var mapWindowHours = 0
-    // Same keys AppState reads, so the filter menu redraws the map when a switch flips.
-    @AppStorage("settings.situation.incidents") private var showIncidents = true
-    @AppStorage("settings.situation.crime") private var showCrime = true
-    @AppStorage("settings.situation.traffic") private var showTraffic = true
-    @AppStorage("settings.situation.localEvents") private var showLocalEvents = true
-    @AppStorage("settings.situation.flights") private var showFlights = true
     @AppStorage("flights.hidden") private var hiddenFlightKinds = ""
     @AppStorage("showRainRadar") private var showRainRadar = false
     @AppStorage("showStorms") private var showStorms = true
@@ -123,9 +117,6 @@ struct SituationView: View {
     @State private var radarCenter: CLLocationCoordinate2D?
     @State private var radarLonDelta: Double = 0
     @State private var mapWidth: CGFloat = 0
-    @AppStorage("settings.situation.weather") private var showWeather = true
-    @AppStorage("settings.situation.earthquakes") private var showEarthquakes = true
-    @AppStorage("settings.situation.wildfires") private var showWildfires = true
     @State private var selectedVenueCategory: VenueCategory?
     @State private var venueResults: [MKMapItem] = []
     @State private var selectedVenue: MKMapItem?
@@ -422,12 +413,9 @@ struct SituationView: View {
         })
         .overlay(alignment: .topLeading) { mapSearchBar }
         .overlay(alignment: .bottomTrailing) {
-            VStack(spacing: 10) {
-                currentLocationButton
-                layerPickerButton
-            }
-            .padding(.trailing, 12)
-            .padding(.bottom, 76)
+            currentLocationButton
+                .padding(.trailing, 12)
+                .padding(.bottom, 76)
         }
         .venueDetail($selectedVenue)
         .sheet(isPresented: $showPlaces) {
@@ -502,23 +490,11 @@ struct SituationView: View {
         withAnimation { mapPosition = .region(MKCoordinateRegion(center: coordinate, span: next)) }
     }
 
-    /// What shows on the map and how far back, first in the chip row so it's found.
+    /// How far back the map looks, first in the chip row so it's found. Layers are in Settings.
     private var filterMenu: some View {
         Menu {
             Picker("Time", selection: $mapWindowHours) {
                 ForEach(MapWindow.choices, id: \.hours) { Text($0.label).tag($0.hours) }
-            }
-            Section("Show") {
-                Toggle("Incidents", isOn: $showIncidents)
-                Toggle("Crime", isOn: $showCrime)
-                Toggle("Traffic", isOn: $showTraffic)
-                Toggle("Flights", isOn: $showFlights)
-                Toggle("Weather", isOn: $showWeather)
-                Toggle("Earthquakes", isOn: $showEarthquakes)
-                Toggle("Wildfires", isOn: $showWildfires)
-                Toggle("Local events", isOn: $showLocalEvents)
-                Toggle("Rain radar", isOn: $showRainRadar)
-                Toggle("Tropical storms", isOn: $showStorms)
             }
         } label: {
             Label(MapWindow.shortLabel(mapWindowHours), systemImage: "line.3.horizontal.decrease")
@@ -728,30 +704,6 @@ struct SituationView: View {
         .buttonStyle(.plain)
         .help("Go to my location")
         .accessibilityLabel("Go to my location")
-    }
-
-    private var layerPickerButton: some View {
-        Menu {
-            ForEach(MapLayerStyle.allCases, id: \.rawValue) { style in
-                Button {
-                    mapLayerRaw = style.rawValue
-                } label: {
-                    Label(style.label, systemImage: style.icon)
-                }
-            }
-        } label: {
-            Image(systemName: MapLayerStyle(rawValue: mapLayerRaw)?.icon ?? "map.fill")
-                .font(.body.weight(.medium))
-                .foregroundStyle(.primary)
-                .frame(width: 36, height: 36)
-                .background(.ultraThinMaterial, in: Circle())
-        }
-        .menuStyle(.button)
-        .buttonStyle(.plain)
-        .menuIndicator(.hidden)
-        .fixedSize()
-        .help("Map style")
-        .accessibilityLabel("Map style")
     }
 
     private func searchVenues(_ category: VenueCategory) async {
