@@ -242,6 +242,12 @@ struct PortfolioView: View {
             }
             .padding(.top, 6)
 
+            if let accounts = appState.financeData?.accounts, accounts.contains(where: { $0.balance >= 1 }) {
+                sectionCard("Accounts") {
+                    AccountGroupsList(accounts: accounts, holdings: appState.financeData?.holdings ?? [], stocks: appState.stocks).padding()
+                }
+            }
+
             AllocationDonut(slices: Allocation.slices(
                 holdings: portfolio.holdings,
                 cash: (appState.financeData?.accounts ?? []).reduce(0) { $0 + ($1.cash ?? ($1.type == "investment" ? 0 : $1.balance)) }
@@ -253,11 +259,6 @@ struct PortfolioView: View {
                 .padding(.horizontal)
             DividendCalendarCard(holdings: portfolio.holdings, stocks: appState.stocks)
                 .padding(.horizontal)
-            if let accounts = appState.financeData?.accounts, accounts.contains(where: { $0.balance >= 1 }) {
-                sectionCard("Accounts") {
-                    AccountGroupsList(accounts: accounts, holdings: appState.financeData?.holdings ?? [], stocks: appState.stocks).padding()
-                }
-            }
             sectionCard("Holdings") {
                 if portfolio.holdings.isEmpty {
                     emptyState("No holdings in portfolio")
