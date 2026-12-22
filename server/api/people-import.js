@@ -9,7 +9,8 @@ const RATE_WINDOW = 60; // seconds
 const RATE_LIMIT = 10; // max imports per window
 
 function personId(name) {
-  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  // Same ids as people-index.js
+  return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || name.trim().toLowerCase();
 }
 
 function parseVcf(text) {
