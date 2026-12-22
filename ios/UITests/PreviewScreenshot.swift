@@ -12,9 +12,10 @@ final class PreviewScreenshot: XCTestCase {
         setupSnapshot(app)
         app.launchArguments.append("UITEST_SNAPSHOT")
         // Real login only if SNAPSHOT_EMAIL/SNAPSHOT_PASSWORD are passed (TEST_RUNNER_ prefix). Otherwise the app
-        // fills in sample data (UITEST_DEMO), so no account or password is needed.
+        // fills in sample data (UITEST_DEMO), so no account or password is needed. The scheme always declares both
+        // vars, so unset ones can arrive empty or as a literal "$(SNAPSHOT_EMAIL)": the "@" check skips those.
         let env = ProcessInfo.processInfo.environment
-        if let email = env["SNAPSHOT_EMAIL"], let password = env["SNAPSHOT_PASSWORD"] {
+        if let email = env["SNAPSHOT_EMAIL"], email.contains("@"), let password = env["SNAPSHOT_PASSWORD"] {
             app.launchEnvironment["SNAPSHOT_EMAIL"] = email
             app.launchEnvironment["SNAPSHOT_PASSWORD"] = password
         } else {
