@@ -14,7 +14,7 @@ import ReviewQueue from './ReviewQueue';
 import { vsMarket, holdingFilters, filterHoldings, yearlyDividends, unrealizedGain, dividendCalendar, earningsDates, earningsIcs, todayGain, groupAccounts, holdingsByCountry, concentration } from '../utils/allocation';
 import { holdingsBySector } from '../utils/sectors';
 import { yearToDate, recentActivity, sinceLastVisit, billsByMonth, spendRace, recurringKey, biggestExpense, lastSevenDays, monthlyPay } from '../utils/moneyGlance';
-import { groupSpending, spendGroup, SPEND_GROUPS, GROUP_COLORS } from '../utils/spendGroups';
+import { groupSpending, spendGroup } from '../utils/spendGroups';
 // The Trade tab shows Autopilot only (paper by default, live capped). The manual recommend-and-review flow in
 // TradeWorkflow stays off: it adds USD trade values to CAD cash and needs the same currency conversion first.
 import { AutopilotCard } from './TradeWorkflow';
@@ -162,52 +162,24 @@ function GoalRing({ value, max, t }) {
   );
 }
 
-function StackedBarChart({ spending, t }) {
+function MonthBars({ spending, t }) {
   if (!spending || spending.length === 0) return null;
 
-  const grouped = spending.map((entry) => Object.fromEntries(groupSpending(entry.categories).rows.map((row) => [row.name, row.amount])));
-  const categories = SPEND_GROUPS.map((g) => g.key).filter((key) => grouped.some((g) => g[key] > 0));
   const maxTotal = Math.max(1, ...spending.map((e) => e.total));
 
   return (
-    <div>
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-        {spending.map((entry, entryIndex) => (
-          <div key={entry.month || entryIndex}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: t.textTertiary, marginBottom: 2 }}>
-              <span>{monthLabelShort(entry.month)}</span>
-              <span style={{ fontVariantNumeric: 'tabular-nums' }}>{compactCurrency(entry.total)}</span>
-            </div>
-            <div style={{ display: 'flex', height: 18, borderRadius: 4, overflow: 'hidden', background: t.glass }}>
-              {categories.map((cat) => {
-                const amount = grouped[entryIndex][cat] || 0;
-                if (amount <= 0) return null;
-                const pct = (amount / maxTotal) * 100;
-                return (
-                  <div
-                    key={cat}
-                    title={`${cat}: ${compactCurrency(amount)}`}
-                    style={{
-                      width: `${pct}%`,
-                      background: GROUP_COLORS[cat],
-                      transition: 'width 0.3s ease',
-                      minWidth: pct > 0 ? 2 : 0,
-                    }}
-                  />
-                );
-              })}
-            </div>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+      {spending.map((entry, entryIndex) => (
+        <div key={entry.month || entryIndex}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 10, color: t.textTertiary, marginBottom: 2 }}>
+            <span>{monthLabelShort(entry.month)}</span>
+            <span style={{ fontVariantNumeric: 'tabular-nums' }}>{compactCurrency(entry.total)}</span>
           </div>
-        ))}
-      </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10 }}>
-        {categories.map((cat) => (
-          <div key={cat} style={{ display: 'flex', alignItems: 'center', gap: 4, fontSize: 10 }}>
-            <div style={{ width: 8, height: 8, borderRadius: 2, background: GROUP_COLORS[cat] }} />
-            <span style={{ color: t.textSecondary }}>{cat}</span>
+          <div style={{ height: 18, borderRadius: 4, overflow: 'hidden', background: t.glass }}>
+            <div style={{ width: `${(entry.total / maxTotal) * 100}%`, height: '100%', background: '#0071e3', transition: 'width 0.3s ease' }} />
           </div>
-        ))}
-      </div>
+        </div>
+      ))}
     </div>
   );
 }
@@ -285,7 +257,7 @@ function SpendingMonthsCard({ months, dark, t, labelStyle }) {
   return (
     <Card dark={dark} t={t} style={{ marginBottom: 16, padding: 20 }}>
       <div style={labelStyle}>By Month</div>
-      <StackedBarChart spending={[...shown].reverse()} t={t} />
+      <MonthBars spending={[...shown].reverse()} t={t} />
       <div style={{ marginTop: 12 }}>
         {shown.map((entry) => {
           const { rows, unsorted } = groupSpending(entry.categories);
@@ -378,8 +350,8 @@ function SpendingChart({ spending, t, totalIncome, totalExpenses, activeScenario
     total: Math.max(0, Number.isFinite(entry?.total) ? entry.total : 0),
   }));
   const forecast = buildSpendingForecast(actual);
-  const projected = forecast?.points || [];
-  const maxProjected = projected.length > 0 ? Math.max(...projected.map((point) => point.high)) : 0;
+  const projected = forecast?.points.slice(0, 6) || [];
+  const maxProjected = projected.length > 0 ? Math.max(...projected.map((point) => point.median)) : 0;
   const maxTotal = Math.max(1, ...actual.map((point) => point.total), maxProjected);
   const W = 336;
   const H = 170;
@@ -405,8 +377,6 @@ function SpendingChart({ spending, t, totalIncome, totalExpenses, activeScenario
     index,
     x: xForIndex(actual.length + index),
     y: yForValue(point.median),
-    lowY: yForValue(point.low),
-    highY: yForValue(point.high),
   }));
 
   const actualPath = actualPoints.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
@@ -416,13 +386,6 @@ function SpendingChart({ spending, t, totalIncome, totalExpenses, activeScenario
     ? [{ x: actualPoints[actualPoints.length - 1].x, y: actualPoints[actualPoints.length - 1].y }, ...forecastPoints.map((point) => ({ x: point.x, y: point.y }))]
     : [];
   const forecastPath = forecastMedianPoints.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
-  const forecastBandPoints = forecastPoints.length > 0
-    ? [
-        ...forecastPoints.map((point) => `${point.x} ${point.highY}`),
-        ...[...forecastPoints].reverse().map((point) => `${point.x} ${point.lowY}`),
-      ]
-    : [];
-  const forecastBand = forecastBandPoints.length > 0 ? `M ${forecastBandPoints.join(' L ')} Z` : '';
   const showSavings = typeof totalIncome === 'number'
     && Number.isFinite(totalIncome)
     && totalIncome > 0
@@ -430,19 +393,6 @@ function SpendingChart({ spending, t, totalIncome, totalExpenses, activeScenario
     && Number.isFinite(totalExpenses);
   const savings = showSavings ? totalIncome - totalExpenses : 0;
   const savingsRate = showSavings ? ((savings / totalIncome) * 100).toFixed(1) : '0.0';
-  const savingsPoints = showSavings
-    ? actualPoints.map((point) => {
-        const savingsValue = Math.max(0, totalIncome - point.total);
-        return {
-          x: point.x,
-          y: yForValue(savingsValue),
-        };
-      })
-    : [];
-  const savingsPath = savingsPoints.map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
-  const savingsArea = savingsPoints.length > 1
-    ? `${savingsPath} L ${savingsPoints[savingsPoints.length - 1].x} ${chartBottom} L ${savingsPoints[0].x} ${chartBottom} Z`
-    : '';
 
   const firstTotal = actual[0]?.total || 0;
   const lastTotal = actual[actual.length - 1]?.total || 0;
@@ -474,14 +424,6 @@ function SpendingChart({ spending, t, totalIncome, totalExpenses, activeScenario
             <stop offset="0%" stopColor={t.green} stopOpacity="0.26" />
             <stop offset="100%" stopColor={t.green} stopOpacity="0.03" />
           </linearGradient>
-          <linearGradient id="savingsGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={t.paleBlue} stopOpacity="0.32" />
-            <stop offset="100%" stopColor={t.paleBlue} stopOpacity="0.06" />
-          </linearGradient>
-          <linearGradient id="forecastGrad" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={t.green} stopOpacity="0.12" />
-            <stop offset="100%" stopColor={t.green} stopOpacity="0.02" />
-          </linearGradient>
         </defs>
         {[0, 0.25, 0.5, 0.75, 1].map((pct) => (
           <line
@@ -495,30 +437,6 @@ function SpendingChart({ spending, t, totalIncome, totalExpenses, activeScenario
           />
         ))}
         <path d={actualArea} fill="url(#spendGrad)" />
-        {forecastBand && <path d={forecastBand} fill="url(#forecastGrad)" />}
-        {showSavings && savingsArea && <path d={savingsArea} fill="url(#savingsGrad)" />}
-        {showSavings && savingsPath && (
-          <path
-            d={savingsPath}
-            fill="none"
-            stroke={t.paleBlue}
-            strokeWidth="2"
-            strokeOpacity="0.9"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        )}
-        {showSavings && savingsPoints.map((point, i) => {
-          const savingsValue = totalIncome - (actual[i]?.total || 0);
-          return (
-            <g key={`savings-${i}`}>
-              <circle cx={point.x} cy={point.y} r={3.5} fill={t.paleBlue} fillOpacity="0.9" />
-              <text x={point.x} y={point.y - 8} textAnchor="middle" fill={t.paleBlue} fontSize="9" fontWeight="600" fontFamily="-apple-system, system-ui, sans-serif" opacity="0.85">
-                {compactCurrency(Math.max(0, savingsValue))}
-              </text>
-            </g>
-          );
-        })}
         {activeScenarios.map((scenario) => {
           const scenarioIncome = scenario.multiplier
             ? (totalIncome || 0) * scenario.multiplier
