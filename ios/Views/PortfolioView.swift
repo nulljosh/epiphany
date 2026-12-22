@@ -247,11 +247,14 @@ struct PortfolioView: View {
 
     private func holdingsContent(_ portfolio: Portfolio) -> some View {
         VStack(spacing: 24) {
-            AllocationDonut(slices: Allocation.slices(
-                holdings: portfolio.holdings,
-                cash: (appState.financeData?.accounts ?? []).reduce(0) { $0 + ($1.cash ?? ($1.type == "investment" ? 0 : $1.balance)) }
-            ))
-            .padding(.horizontal)
+            VStack(spacing: 0) {
+                AllocationDonut(slices: Allocation.slices(
+                    holdings: portfolio.holdings,
+                    cash: (appState.financeData?.accounts ?? []).reduce(0) { $0 + ($1.cash ?? ($1.type == "investment" ? 0 : $1.balance)) }
+                ))
+                .padding(.horizontal)
+                GainChartCard()
+            }
             SectorBars(holdings: portfolio.holdings)
                 .padding(.horizontal)
             SectorBars(holdings: portfolio.holdings, title: "By Country", split: SectorHeat.byCountry)
