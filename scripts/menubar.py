@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Epiphany Live: a menu bar app for the IBKR practice account. No Terminal, no Dock icon.
 
-The menu bar shows the holdings' return. The menu says one thing: are we beating the market, matching it or trailing it,
+The menu bar shows the holdings' return and, while IB Gateway is up, the account's P&L today, live from IB every second. The menu says one thing: are we beating the market, matching it or trailing it,
 with a line or two on why (holdings against the S&P 500, the best or worst position, and what Trend 2x holds now).
 Under that sit the phone watchlist, Pause/Resume, Open Log and Quit. It starts scripts/ibkr-live.py as a child (alerts, and
 the daily paper trade at 3:45pm New York, 12:45pm Pacific) and stops it on Quit. Demo accounts only.
@@ -289,6 +289,26 @@ def snapshot():
     return summarize(port, read_json(STATE, {}), read_json(TREND, {}))
 
 
+def stream_pnl():
+    """(ib, pnl): a connection that stays open, and IB's own P&L feed on it. IB pushes about once a second and
+    ib_async updates `pnl` in place while the connection's loop runs. Raises if Gateway won't talk."""
+    ib = IB()
+    try:
+        ib.connect("127.0.0.1", 4002, clientId=24, timeout=8, readonly=True)
+        return ib, ib.reqPnL(ib.managedAccounts()[0])
+    except Exception:
+        ib.disconnect()
+        raise
+
+
+def day_pnl(x):
+    """The title's live part: the whole account's gain today in its own currency. Empty until IB sends a real number
+    (it starts as NaN, and IB sends the largest float there is for "not available")."""
+    if x is None or not math.isfinite(x) or abs(x) > 1e300:
+        return ""
+    return f" {x:+,.2f} today".replace("-", "\u2212")
+
+
 VERDICT = {"up": "Beating the market", "even": "Matching the market", "down": "Trailing the market"}
 SIGN = {"up": 1, "even": 0, "down": -1}
 
@@ -449,6 +469,7 @@ def main():
         def __init__(self):
             super().__init__("Epiphany Live", title="..", icon=os.path.join(ROOT, "scripts", "menubar-icon.png"), template=True, quit_button=None)
             self.child = None
+            self.lead, self.stream = "..", None  # the title without the live P&L, and (ib, pnl) while the feed is open
             self.plain = self._icon_nsimage
             try:
                 self.ensure_runner()
@@ -531,9 +552,28 @@ def main():
                 self.refresh()
             except Exception:
                 log(traceback.format_exc())
-                self.title = "!"
+                self.title = self.lead = "!"
                 if hasattr(self, "rows"):
                     fill(*self.rows[0], "Error, see Open Log", -1)
+
+        @rumps.timer(1)
+        def live(self, _):
+            """Take in what IB pushed since the last second and repaint the title. Never connects: that can block for
+            seconds, so it waits for the minute tick."""
+            text = ""
+            try:
+                if self.stream:
+                    ib, pnl = self.stream
+                    ib.sleep(0.02)  # runs ib_async's loop, which only moves when asked
+                    if ib.isConnected():
+                        text = day_pnl(pnl.dailyPnL)
+                    else:  # Gateway went to sleep
+                        self.stream = None
+            except Exception:
+                log(traceback.format_exc())
+                self.stream = None
+            if self.title != self.lead + text:
+                self.title = self.lead + text
 
         def refresh(self):
             if not hasattr(self, "rows"):
@@ -549,7 +589,13 @@ def main():
                 hide_gateway()
             except Exception:
                 log(traceback.format_exc())
-            self.title, rows, v = snapshot()
+            self.lead, rows, v = snapshot()
+            if not self.stream and self.lead != "!" and gateway_up():
+                try:
+                    self.stream = stream_pnl()
+                except Exception:  # no feed: the title still has the minute numbers
+                    log(traceback.format_exc())
+            self.live(None)
             self.paint(v)
             for (item, label), (text, n) in zip(self.rows, rows + [("", None)] * len(self.rows)):
                 fill(item, label, text, n)
@@ -584,7 +630,7 @@ def main():
                     if not gateway_up():  # stocks are asleep, so the title is both crypto sleeves against the S&P
                         both = (ours + (carry["eq"] / SLEEVE - 1)) / 2 if carry else ours
                         v = verdict(both, mkt)
-                        self.title = "Crypto " + lead_title(v, both - mkt)
+                        self.title = self.lead = "Crypto " + lead_title(v, both - mkt)
                         self.paint(v)
             except Exception:
                 log(traceback.format_exc())

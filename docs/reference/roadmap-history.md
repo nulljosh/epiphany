@@ -237,7 +237,7 @@ One theme per major, built from the open items below. Each major ships on web, i
 ## 2026-10-29 QA leftovers (open)
 
 ## 2026-10-01 brain dump (open)
-- [ ] Menu bar second-by-second P&L: needs IB's streaming P&L feed, the 60 second poll only refreshes what Gateway already updates every few minutes.
+- [x] Menu bar second-by-second P&L: `scripts/menubar.py` reads IB's streaming P&L feed (`reqPnL`) while Gateway is up; the 60 second poll only refreshed what Gateway updates every few minutes.
 
 ## 2026-10-04 map QA leftovers (open)
 
