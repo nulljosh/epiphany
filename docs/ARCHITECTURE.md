@@ -241,7 +241,7 @@ Epiphany is a personal intelligence dashboard for your money, location, and mark
 - **NOAA / Environment Canada**: Weather alerts
 - **USGS**: Earthquake data
 - **EONET / NASA**: Wildfire tracking
-- **Polymarket**: Prediction-market odds and whale trades, read only through its public Gamma and CLOB APIs (no key). The one prediction market integrated. Kalshi and Wealthsimple Predict are not built: no account or key exists for either
+- **Polymarket**: Prediction-market odds and whale trades, read only through its public Gamma and CLOB APIs (no key). The only prediction market integrated so far. Kalshi and Wealthsimple Predict are not integrated (see roadmap.md)
 - **Yelp**: Venue details (photos, reviews, hours)
 - **Nominatim**: Geocoding
 - **Google News / GDELT**: News feed
