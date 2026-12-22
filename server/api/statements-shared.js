@@ -1,4 +1,6 @@
-export const SUMMARY_VERSION = 4;
+export const SUMMARY_VERSION = 5;
+// Version 5 only taught the parser a new layout (TFSA), so rows read by version 4 still stand.
+export const ROWS_VERSION = 4;
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const MONEY_RE = /^[–-]?\$?[\d,]+\.\d{2}$/;
@@ -339,7 +341,8 @@ export function summarizeTransactions(transactions = [], filename = '') {
     categories: cleanCategories,
     source: filename,
     // Bumped to 4 when the month became the dominant month rather than the first
-    // transaction's. refreshStoredStatements re-parses anything below this.
+    // transaction's, and to 5 when TFSA statements became readable. refreshStoredStatements
+    // re-parses anything below ROWS_VERSION, and empty statements below this.
     version: SUMMARY_VERSION,
     importedAt: new Date().toISOString(),
   };
