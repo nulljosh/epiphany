@@ -10,10 +10,11 @@ function compare(expected, provided) {
 // Shared-secret checks for the endpoints no session ever reaches: TradingView
 // webhooks and cron triggers. Both fail CLOSED — an unset secret means "not
 // configured", never "let everyone in". These endpoints place broker orders.
-export function verifyWebhookSecret(req) {
+// `bodySecret` is for TradingView, whose alerts cannot set a custom header.
+export function verifyWebhookSecret(req, bodySecret) {
   const secret = process.env.WEBHOOK_SECRET;
   if (!secret) return { ok: false, status: 503, error: 'Webhook not configured' };
-  return compare(secret, req.headers['x-webhook-secret'])
+  return compare(secret, req.headers['x-webhook-secret'] ?? bodySecret)
     ? { ok: true }
     : { ok: false, status: 401, error: 'Unauthorized' };
 }

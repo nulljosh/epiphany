@@ -109,7 +109,9 @@ which run inside the page and are not filtered.
 ## Webhooks
 
 `/webhook`, `/broker/webhook` and `/stripe-webhook` are signature-verified
-inbound endpoints. Not for client use. The Stripe webhook takes
+inbound endpoints. Not for client use. TradingView alerts cannot send headers, so
+`/broker/webhook` also takes `WEBHOOK_SECRET` in the alert message:
+`{"secret": "...", "ticker": "{{ticker}}", "action": "buy", "qty": 1}`. The Stripe webhook takes
 `checkout.session.completed` and `customer.subscription.updated`/`deleted` and writes the
 `sub:<customerId>` record the Pro gate reads. `/cron`, `/earnings-digest` and
 `/portfolio-snapshot` are cron jobs (Bearer `CRON_SECRET`), not for clients, as is `/broker/refresh`, the hourly brokerage and bank sync. `/broker/ibkr-report` is the Mac IBKR runner's
