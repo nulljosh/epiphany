@@ -1052,14 +1052,9 @@ struct PortfolioView: View {
                             .foregroundStyle(.secondary)
                     }
                     if let savings = savingsForecast {
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(Palette.warningAmberAlt)
-                                .frame(width: 6, height: 6)
-                            Text("Avg savings: \(savings.avgMonthlySavings, format: .currency(code: currencyCode))/mo")
-                                .font(.caption)
-                                .foregroundStyle(Palette.warningAmberAlt)
-                        }
+                        Text("Avg savings: \(savings.avgMonthlySavings, format: .currency(code: currencyCode))/mo")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 } else {
                     Text("Add at least 3 months of reports to generate a forecast.")
@@ -1096,41 +1091,12 @@ struct PortfolioView: View {
 
                 if let forecast {
                     ForEach(forecast.points) { point in
-                        AreaMark(
-                            x: .value("Month", point.month),
-                            yStart: .value("Low", point.low),
-                            yEnd: .value("High", point.high),
-                            series: .value("Line", "Spending range")
-                        )
-                        .foregroundStyle(Palette.successGreen.opacity(0.18))
-
                         LineMark(
                             x: .value("Month", point.month),
                             y: .value("Median Forecast", point.median),
                             series: .value("Line", "Spending forecast")
                         )
                         .foregroundStyle(Palette.successGreen)
-                        .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
-                        .interpolationMethod(.catmullRom)
-                    }
-                }
-
-                if let savings = savingsForecast {
-                    ForEach(savings.points) { point in
-                        AreaMark(
-                            x: .value("Month", point.month),
-                            yStart: .value("Savings Low", max(0, point.low)),
-                            yEnd: .value("Savings High", max(0, point.high)),
-                            series: .value("Line", "Savings range")
-                        )
-                        .foregroundStyle(Palette.warningAmberAlt.opacity(0.15))
-
-                        LineMark(
-                            x: .value("Month", point.month),
-                            y: .value("Savings Forecast", max(0, point.median)),
-                            series: .value("Line", "Savings forecast")
-                        )
-                        .foregroundStyle(Palette.warningAmberAlt)
                         .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
                         .interpolationMethod(.catmullRom)
                     }
@@ -1395,13 +1361,11 @@ struct PortfolioView: View {
             } else {
                 Chart {
                     ForEach(months) { month in
-                        ForEach(SpendGroup.rows(month.categories)) { row in
-                            BarMark(
-                                x: .value("Month", month.month),
-                                y: .value("Amount", row.amount)
-                            )
-                            .foregroundStyle(row.group.color)
-                        }
+                        BarMark(
+                            x: .value("Month", month.month),
+                            y: .value("Amount", month.total)
+                        )
+                        .foregroundStyle(Palette.appleBlue)
                     }
                 }
                 .frame(height: 200)
@@ -1439,7 +1403,6 @@ struct PortfolioView: View {
                         }
                     }
                 }
-                SpendGroupLegend(months: months)
             }
         }
         .padding(Spacing.smPlus)
