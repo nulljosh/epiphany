@@ -114,6 +114,28 @@ describe('People enrich API', () => {
     expect(saved.enrichment.role).toBe('CEO');
   });
 
+  it('keeps edits made while the AI call was running', async () => {
+    global.fetch.mockImplementationOnce(async () => {
+      // another request edits the list during the slow AI call
+      const current = kvStore.get('people-index:u1');
+      kvStore.set('people-index:u1', {
+        people: [...current.people, { id: 'jane-doe', name: 'Jane Doe', tags: [] }],
+      });
+      return {
+        ok: true,
+        json: async () => ({ choices: [{ message: { content: '{"role":"Designer"}' } }] }),
+      };
+    });
+
+    await handler(mockReq, mockRes);
+
+    expect(statusCode).toBe(200);
+    const saved = kvStore.get('people-index:u1').people;
+    expect(saved.map(p => p.id)).toEqual(['elon-musk', 'jane-doe']);
+    expect(saved[0].enrichment.role).toBe('Designer');
+    expect(saved[1].enrichment).toBeUndefined();
+  });
+
   it('returns 502 and saves nothing when the model reply is not JSON', async () => {
     global.fetch.mockResolvedValueOnce({
       ok: true,

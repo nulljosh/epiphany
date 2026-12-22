@@ -96,13 +96,12 @@ export default async function handler(req, res) {
 
   const kvKey = `${KV_PREFIX}:${session.userId}`;
   const data = await kv.get(kvKey);
-  const people = data?.people || [];
-  const index = people.findIndex(p => p.id === personId);
-  if (index < 0) return errorResponse(res, 404, 'Person not found');
+  const person = (data?.people || []).find(p => p.id === personId);
+  if (!person) return errorResponse(res, 404, 'Person not found');
 
   let enrichment;
   try {
-    const reply = await askModel(buildPrompt(people[index]));
+    const reply = await askModel(buildPrompt(person));
     const raw = parseJsonReply(reply);
     if (!raw) return errorResponse(res, 502, 'AI reply was not JSON');
     enrichment = normalise(raw);
@@ -111,7 +110,14 @@ export default async function handler(req, res) {
     return errorResponse(res, 502, 'AI enrichment failed');
   }
 
+  // The AI call is slow, so the list may have changed meanwhile. Re-read it and
+  // write only this person's enrichment, so other edits are not overwritten.
+  const fresh = await kv.get(kvKey);
+  const people = fresh?.people || [];
+  const index = people.findIndex(p => p.id === personId);
+  if (index < 0) return errorResponse(res, 404, 'Person not found');
+
   people[index] = { ...people[index], enrichment };
-  await kv.set(kvKey, { people });
+  await kv.set(kvKey, { ...fresh, people });
   return res.status(200).json({ ok: true, enrichment });
 }
