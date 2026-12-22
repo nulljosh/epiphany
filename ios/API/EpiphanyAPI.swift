@@ -290,11 +290,11 @@ final class EpiphanyAPI: @unchecked Sendable, AuthAPI {
     }
 
     /// The last four quarters of EPS against the estimate (/api/earnings-history).
-    func fetchEarningsHistory(symbol: String) async throws -> (quarters: [EarningsQuarter], analysts: AnalystTarget?, insiders: InsiderActivity?, ownership: Ownership?) {
-        struct Wrapper: Decodable { let quarters: [EarningsQuarter]; let analysts: AnalystTarget?; let insiders: InsiderActivity?; let ownership: Ownership? }
+    func fetchEarningsHistory(symbol: String) async throws -> (quarters: [EarningsQuarter], analysts: AnalystTarget?, insiders: InsiderActivity?, ownership: Ownership?, valuation: ValuationHistory?) {
+        struct Wrapper: Decodable { let quarters: [EarningsQuarter]; let analysts: AnalystTarget?; let insiders: InsiderActivity?; let ownership: Ownership?; let valuation: ValuationHistory? }
         let url = try makeURL("/api/earnings-history", query: ["symbol": symbol])
         let w = try decode(Wrapper.self, from: try await perform(URLRequest(url: url)))
-        return (w.quarters, w.analysts, w.insiders, w.ownership)
+        return (w.quarters, w.analysts, w.insiders, w.ownership, w.valuation)
     }
 
     func fetchQuotes(symbols: [String]) async throws -> [Stock] {
