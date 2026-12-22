@@ -106,7 +106,8 @@ export default async function handler(req, res) {
   const kvKey = `${KV_PREFIX}:${session.userId}`;
   const data = await kv.get(kvKey) || { people: [] };
   const people = data.people || [];
-  const existingMap = new Map(people.map(p => [p.id, p]));
+  // Older records can hold an empty id; give them a real one, or importing them again makes a second copy
+  const existingMap = new Map(people.map(p => { const id = p.id || personId(p.name || ''); return [id, { ...p, id }]; }));
 
   let imported = 0;
   let skipped = 0;
