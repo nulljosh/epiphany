@@ -29,7 +29,7 @@ private data class LoginError(val error: String? = null)
 
 class AuthException(message: String) : Exception(message)
 
-class EpiphanyAuth(private val baseUrl: String = "https://epiphany.heyitsmejosh.com") {
+class EpiphanyAuth(private val baseUrl: String = "https://epiphany.jaybulb.com") {
     private val http = HttpClient {
         install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
     }

@@ -30,7 +30,7 @@ data class BrokerSyncResponse(
  * the web/iOS/macOS Settings screens drive. Session-auth-gated like PortfolioClient.
  * `action = "connect-additional"` links a second brokerage (Pro-gated server-side).
  */
-class BrokerClient(private val baseUrl: String = "https://epiphany.heyitsmejosh.com") {
+class BrokerClient(private val baseUrl: String = "https://epiphany.jaybulb.com") {
     private val http = HttpClient {
         install(ContentNegotiation) { json(Json { ignoreUnknownKeys = true }) }
     }
