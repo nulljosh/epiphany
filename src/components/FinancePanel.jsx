@@ -1796,7 +1796,7 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
                     </summary>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
                     {statementFilesRecentFirst.map((statement) => (
-                      <div key={statement.filename} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: t.glass, border: `1px solid ${t.border}` }}>
+                      <div key={statement.id || statement.filename} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: t.glass, border: `1px solid ${t.border}` }}>
                         <div>
                           <div style={{ fontSize: 13, fontWeight: 600, color: t.text }}>{statement.spendingMonth.month}</div>
                           <div style={{ fontSize: 11, color: t.textTertiary }}>

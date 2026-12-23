@@ -339,7 +339,7 @@ export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, ti
         {section === 'brokerage' && bank?.configured && (
           <div style={{ marginTop: 24 }}>
             <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: t.textTertiary, marginBottom: 12 }}>Bank account</div>
-            <p style={{ fontSize: 12, color: t.textSecondary, margin: '0 0 12px' }}>Link chequing, savings and investment accounts at RBC (Direct Investing too) and other Canadian banks. Link as many as you like; they sync beside your brokerages. You sign in with Plaid, so Epiphany never sees your password. Read only.</p>
+            <p style={{ fontSize: 12, color: t.textSecondary, margin: '0 0 12px' }}>Link chequing, savings and investment accounts at Wealthsimple, RBC (Direct Investing too) and other Canadian banks. Each month becomes a statement on its own, with no PDF to upload. Link as many as you like; they sync beside your brokerages. You sign in with Plaid, so Epiphany never sees your password. Read only.</p>
             {bank.banks.map(b => (
               <Row key={b.itemId} label={b.stopped ? `${b.name} stopped syncing, numbers are old` : `Connected: ${b.name}`} t={t}>
                 {b.stopped && <button onClick={() => callBank({ action: 'connect' })} disabled={bankBusy} style={btnStyle(true)}>Reconnect</button>}

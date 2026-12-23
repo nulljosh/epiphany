@@ -8,7 +8,7 @@ import SwiftUI
     var message: String?
     var configured: Bool { response?.configured == true }
 
-    static let footer = "RBC banking and Direct Investing, and other Canadian banks, read only through Plaid. Link as many as you like. Each month becomes a statement on its own."
+    static let footer = "Wealthsimple, RBC banking and Direct Investing, and other Canadian banks, read only through Plaid. Link as many as you like. Each month becomes a statement on its own, with no PDF to upload."
 
     /// Returns a hosted Plaid sign-in URL to open, if the action produced one.
     func run(_ action: String, itemId: String? = nil, appState: AppState) async -> URL? {

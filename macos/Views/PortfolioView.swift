@@ -831,7 +831,8 @@ struct PortfolioView: View {
                             .padding(.bottom, 10)
                         } label: {
                             HStack {
-                                Text(statement.filename)
+                                // Every synced month has the same filename ("Linked bank"), so the month names the row.
+                                Text(statement.spendingMonth?.month ?? statement.filename)
                                     .font(.headline)
                                 Spacer()
                                 Text("\(statement.transactions.count)")
