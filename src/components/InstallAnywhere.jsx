@@ -11,8 +11,8 @@ const CSS = `
 #install-anywhere .xp-also a{color:inherit;}
 `;
 
-// Phones and tablets get nothing here: iOS Safari shows Apple's smart banner up top
-// (the apple-itunes-app meta in index.html) and Android Chrome offers its own install prompt.
+// Phones and tablets get nothing here: Android Chrome offers its own install prompt,
+// and the web page has no Apple smart banner (it shifted the page on load).
 export function detectPlatform(nav = typeof navigator === 'undefined' ? {} : navigator) {
   const ua = nav.userAgent || '';
   // iPadOS reports a Mac user agent; touch points give it away.
