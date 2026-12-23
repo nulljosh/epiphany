@@ -129,7 +129,7 @@ struct PersonDetailView: View {
     // MARK: - Actions
 
     private var actionButtons: some View {
-        HStack(spacing: 12) {
+        VStack(spacing: 6) {
             Button {
                 performEnrich()
             } label: {
@@ -149,6 +149,11 @@ struct PersonDetailView: View {
             }
             .buttonStyle(.plain)
             .disabled(isEnriching)
+
+            Text("Sends this name and its search results to an AI provider. Your tags and notes are not sent.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
         }
     }
 
