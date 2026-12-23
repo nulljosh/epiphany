@@ -97,15 +97,11 @@ struct SavedPlacesMenu: View {
         } label: {
             Label("Go to", systemImage: store.places.isEmpty ? "globe" : "bookmark.fill")
                 .font(.caption.weight(.semibold))
-                #if os(macOS)
-                .padding(.horizontal, 11).padding(.vertical, 7)
-                .background(Color.black.opacity(0.7), in: Capsule()) // the same chip as Filter and Places beside it
-                .foregroundStyle(.white)
-                #else
+                // The same chip as Filter and Places beside it, on both apps.
                 .padding(.horizontal, 10).padding(.vertical, 7)
                 .foregroundStyle(.primary)
                 .liquidGlass(in: Capsule(), interactive: false, fallback: .ultraThinMaterial)
-                #endif
+                .contentShape(Capsule())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

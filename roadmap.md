@@ -67,7 +67,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 
 ## Ingested 2026-12-22
 - [ ] (Note "Epiphany") Mac app lags badly while resizing. Should be fluid.
-- [ ] (Note "Epiphany") Mac: sync the UI change from the iOS app. For example the filters can go up top.
 - [ ] (Note "Epiphany") Mac: make the nav bar more native and integrated. In the screenshots it is a floating five-tab bar that covers the content behind it.
 - [ ] (Note "Epiphany") Mac Settings UI needs an overhaul, "this is a mess". The screenshot shows Map Sources: a long stack of toggle cards, with the Flights checkboxes (Passenger, Cargo, Military, Private) floating centred and out of line. Local screenshot: notes/attachments/2026-12-22/24519-1.png
 - [ ] (Note "Epiphany") Portfolio should have the value up top, and account information, spending etc. below. Today Accounts sits above Total Value. Local screenshot: notes/attachments/2026-12-22/24519-2.png
