@@ -26,7 +26,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Sync statements from Wealthsimple instead of uploading PDFs.
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] Verify an iOS statement upload with a real PDF.
-- [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots.
+- [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots. Web: built in the Portfolio tab (`PerformancePanel`). iPhone, Mac and watch: not built yet.
 - [ ] Gain chart, next: the web has value and cost basis toggles from the daily snapshots. Open: the amount invested line (deposits are not recorded), and iOS and Mac (the watch has no chart).
 
 ## Markets and stocks

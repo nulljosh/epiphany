@@ -20,6 +20,7 @@ import { groupSpending, spendGroup, SPEND_GROUPS, GROUP_COLORS } from '../utils/
 import { AutopilotCard } from './TradeWorkflow';
 import PilotsCard from './PilotsCard';
 import GainChart from './GainChart';
+import PerformancePanel from './PerformancePanel';
 import MoneyGlance from './MoneyGlance';
 import MoneyFlow from './MoneyFlow';
 import { moneyInFor } from '../utils/moneyFlow';
@@ -1137,6 +1138,7 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
         {tab === 'portfolio' && !isEditingPortfolio && (
           <>
             {isAuthenticated && !isDemo && <GainChart dark={dark} t={t} labelStyle={labelStyle} />}
+            {isAuthenticated && !isDemo && <PerformancePanel dark={dark} t={t} labelStyle={labelStyle} />}
             <ShareBars title="By Sector" rows={holdingsBySector(holdingsCad)} dark={dark} t={t} labelStyle={labelStyle} />
             <ShareBars title="By Country" rows={holdingsByCountry(holdingsCad)} dark={dark} t={t} labelStyle={labelStyle} />
 
