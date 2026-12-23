@@ -337,6 +337,11 @@ export default async function handler(req, res) {
     }
   }
 
+  // GET: which optional sign-ins have their keys, so the apps only show a button that works.
+  if (req.method === 'GET' && action === 'providers') {
+    return res.status(200).json({ facebook: Boolean(process.env.FACEBOOK_CLIENT_ID && process.env.FACEBOOK_CLIENT_SECRET) });
+  }
+
   // GET: Facebook OAuth redirect
   if (req.method === 'GET' && action === 'facebook') {
     const clientId = process.env.FACEBOOK_CLIENT_ID;
@@ -346,18 +351,23 @@ export default async function handler(req, res) {
       client_id: clientId, response_type: 'code', scope: 'email public_profile',
       redirect_uri: `${base}/api/auth?action=facebook-callback`,
     });
+    // Same as Google: state tells the callback to hand the session back to the apps.
+    if (req.query.native === '1') params.set('state', 'native');
     res.writeHead(302, { Location: `https://www.facebook.com/v19.0/dialog/oauth?${params}` });
     return res.end();
   }
 
   // GET: Facebook OAuth callback
   if (req.method === 'GET' && action === 'facebook-callback') {
-    const { code, error: fbError } = req.query;
+    const { code, error: fbError, state } = req.query;
     const base = getBaseUrl();
-    if (fbError || !code) { res.writeHead(302, { Location: `${base}/?auth_error=facebook_denied` }); return res.end(); }
-    if (!process.env.FACEBOOK_CLIENT_ID || !process.env.FACEBOOK_CLIENT_SECRET) {
-      res.writeHead(302, { Location: `${base}/?auth_error=facebook_config` }); return res.end();
-    }
+    const native = state === 'native';
+    const fail = (reason) => {
+      res.writeHead(302, { Location: native ? `epiphany://auth?error=${reason}` : `${base}/?auth_error=${reason}` });
+      return res.end();
+    };
+    if (fbError || !code) return fail('facebook_denied');
+    if (!process.env.FACEBOOK_CLIENT_ID || !process.env.FACEBOOK_CLIENT_SECRET) return fail('facebook_config');
     try {
       const tokenParams = new URLSearchParams({
         client_id: process.env.FACEBOOK_CLIENT_ID, client_secret: process.env.FACEBOOK_CLIENT_SECRET,
@@ -365,11 +375,11 @@ export default async function handler(req, res) {
       });
       const tokenRes = await fetch(`https://graph.facebook.com/v19.0/oauth/access_token?${tokenParams}`);
       const { access_token } = await providerJson(tokenRes, 'facebook/token');
-      if (!access_token) { res.writeHead(302, { Location: `${base}/?auth_error=facebook_token` }); return res.end(); }
+      if (!access_token) return fail('facebook_token');
 
       const fbRes = await fetch(`https://graph.facebook.com/v19.0/me?fields=id,name,email,picture&access_token=${access_token}`);
       const fbUser = await providerJson(fbRes, 'facebook/me');
-      if (!fbUser.email) { res.writeHead(302, { Location: `${base}/?auth_error=facebook_email` }); return res.end(); }
+      if (!fbUser.email) return fail('facebook_email');
 
       const facebookId = String(fbUser.id);
       const normalizedEmail = fbUser.email.toLowerCase();
@@ -393,13 +403,16 @@ export default async function handler(req, res) {
 
       const sessionToken = generateToken();
       await kv.set(`session:${sessionToken}`, { userId: user.id, email: user.email, tier: user.tier || 'free', expiresAt: Date.now() + SESSION_TTL * 1000 }, { ex: SESSION_TTL });
+      if (native) {
+        res.writeHead(302, { Location: `epiphany://auth?token=${encodeURIComponent(sessionToken)}` });
+        return res.end();
+      }
       setSessionCookie(res, sessionToken);
       res.writeHead(302, { Location: base });
       return res.end();
     } catch (err) {
       console.error('[AUTH] Facebook callback error:', err.message);
-      res.writeHead(302, { Location: `${base}/?auth_error=facebook_error` });
-      return res.end();
+      return fail('facebook_error');
     }
   }
 

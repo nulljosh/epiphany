@@ -15,7 +15,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Keys:** Brave Search or Google CSE (without one, People finds only names on Wikidata and Wikipedia), FRED (macro series), a new Yelp key (Fusion went paid).
 - [ ] **SnapTrade:** confirm billing in the dashboard; manual refreshes may be billed per call (sync asks at most every 3 hours per user).
 - [ ] **Statements:** re-upload June 2026 and upload April 2026 from the Wealthsimple Cash account.
-- [ ] **Sign in on iOS** with Google or Facebook: the server is done, the client needs the provider apps configured.
+- [ ] **Sign in on iOS** with Google or Facebook: the code is done for iPhone and Mac. Open: test Google on a real iPhone; create the Facebook app with `https://epiphany.jaybulb.com/api/auth?action=facebook-callback` as its redirect address, then set `FACEBOOK_CLIENT_ID` and `FACEBOOK_CLIENT_SECRET` as Worker secrets. The Facebook button appears by itself once both are set. The web button is still commented out, and the watch has no sign-in buttons.
 - [ ] **Predictions** (Polymarket, Kalshi, Wealthsimple Predict): integrate or build?
 - [ ] **Stale App Store links** (P1): every link in code points at id6779522175. Which page has an old one?
 - [ ] **Promo video** like the Joshua Tree one, for the README and landing: which video is the model?

@@ -369,6 +369,53 @@ describe('Auth API', () => {
         expect((await callback(info(), { body: { error: 'access_denied' } })).writeHeadHeaders.Location).toContain('auth_error=google_denied');
       });
     });
+
+    describe('Facebook sign-in', () => {
+      const get = async (action, query = {}, keys = true) => {
+        if (keys) {
+          process.env.FACEBOOK_CLIENT_ID = 'fid';
+          process.env.FACEBOOK_CLIENT_SECRET = 'fsecret';
+        }
+        const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+          ok: true, json: async () => ({ access_token: 't', id: 'f1', email: 'Fb@X.com', name: 'Fb' }),
+        });
+        const { req, res } = createReqRes({ method: 'GET', action, query });
+        await handler(req, res);
+        fetchSpy.mockRestore();
+        delete process.env.FACEBOOK_CLIENT_ID;
+        delete process.env.FACEBOOK_CLIENT_SECRET;
+        return res;
+      };
+
+      it('tells the apps whether Facebook has its keys', async () => {
+        expect((await get('providers', {}, false)).data).toEqual({ facebook: false });
+        expect((await get('providers')).data).toEqual({ facebook: true });
+      });
+
+      it('marks the redirect as native only for the apps', async () => {
+        expect((await get('facebook', { native: '1' })).writeHeadHeaders.Location).toContain('state=native');
+        expect((await get('facebook')).writeHeadHeaders.Location).not.toContain('state=');
+      });
+
+      it('hands the session back to the apps', async () => {
+        const res = await get('facebook-callback', { code: 'c', state: 'native' });
+        expect(res.writeHeadHeaders.Location).toMatch(/^epiphany:\/\/auth\?token=/);
+        expect(getTestKVStore().get('user:fb@x.com')).toMatchObject({ facebookId: 'f1' });
+      });
+
+      it('sends a failed sign-in back to where it started', async () => {
+        const native = await get('facebook-callback', { error: 'access_denied', state: 'native' });
+        expect(native.writeHeadHeaders.Location).toBe('epiphany://auth?error=facebook_denied');
+        const web = await get('facebook-callback', { error: 'access_denied' });
+        expect(web.writeHeadHeaders.Location).toContain('/?auth_error=facebook_denied');
+      });
+
+      it('still signs in on the web with a cookie', async () => {
+        const res = await get('facebook-callback', { code: 'c' });
+        expect(res.writeHeadHeaders.Location).toMatch(/^https:/);
+        expect(res.headers['Set-Cookie'][0]).toContain('epiphany_session=');
+      });
+    });
   });
 
   describe('me', () => {
