@@ -154,6 +154,8 @@ struct PortfolioView: View {
                             if let portfolio = resolvedPortfolio, !portfolio.holdings.isEmpty {
                                 holdingsContent(portfolio)
                             }
+                            PilotsCard(holdings: resolvedPortfolio?.holdings ?? [])
+                                .padding(.horizontal)
 
                             combinedSpendingCard
                             ReviewQueueCard()

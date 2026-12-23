@@ -289,6 +289,12 @@ final class EpiphanyAPI: @unchecked Sendable, AuthAPI {
         return try decode(Wrapper.self, from: try await perform(URLRequest(url: try makeURL("/api/fomc")))).next
     }
 
+    /// Famous investors' top holdings from their latest 13F, from /api/pilots.
+    func fetchPilots() async throws -> [Pilot] {
+        struct Wrapper: Decodable { let pilots: [Pilot] }
+        return try decode(Wrapper.self, from: try await perform(URLRequest(url: try makeURL("/api/pilots")))).pilots
+    }
+
     /// The last four quarters of EPS against the estimate (/api/earnings-history).
     func fetchEarningsHistory(symbol: String) async throws -> (quarters: [EarningsQuarter], analysts: AnalystTarget?, insiders: InsiderActivity?, ownership: Ownership?) {
         struct Wrapper: Decodable { let quarters: [EarningsQuarter]; let analysts: AnalystTarget?; let insiders: InsiderActivity?; let ownership: Ownership? }

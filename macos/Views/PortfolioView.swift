@@ -187,6 +187,8 @@ struct PortfolioView: View {
         if let portfolio = resolvedPortfolio {
             holdingsContent(portfolio)
         }
+        PilotsCard(holdings: resolvedPortfolio?.holdings ?? [])
+            .padding(.horizontal)
         spendingContent
         budgetContent
         subscriptionsContent
