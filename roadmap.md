@@ -27,13 +27,18 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] Verify an iOS statement upload with a real PDF.
 - [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots.
-- [ ] Gain chart, next: the web has value and cost basis toggles from the daily snapshots. Open: the amount invested line (deposits are not recorded), and iOS and Mac (the watch has no chart).
+- [ ] Gain chart, next: web, iPhone and Mac have value and cost basis toggles from the daily snapshots (the watch has no chart). Open: the amount invested line (deposits are not recorded).
 
 ## Markets and stocks
 - [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders. The iPhone and Mac apps now do all five on the device (no web or watch), and iOS decides when the background check runs. Still open: instant server push, which needs an APNs key.
 - [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
 - [ ] Rerun `backtest.py watchlist`, `etfs`, `sp500` and `btc-years`, then `whitepaper`: the winner table is generated from results.json, but its numbers were copied from the saved `tradingview/results-*.txt` runs, so they are rounded.
+- [ ] Ticker bar: Wall Street tape look (dotted font).
+- [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
+- [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
+- [ ] Chart metric tabs, next: web, iPhone and Mac show Market cap and P/E tabs by quarter in a card under the chart (Yahoo's history, about six points; the watch has no chart). Open: the same tabs on the price chart itself, following its range.
+- [ ] Move the last WHITEPAPER benchmark table from `backtest.py` (the Double 7s winner table: stocks, index funds, watchlist, Bitcoin) into results.json when the watchlist and Bitcoin are rerun. The S&P 500 and sp-century tables are done.
 
 ## Mobbin: stock view (2026-11-20: Robinhood, TradingView, Yahoo Finance, Apple Stocks, Webull, Public, Stock Events, moomoo)
 | Gap | Apps | Size | Status |
@@ -70,9 +75,8 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] (Note "Epiphany") Mac: make the nav bar more native and integrated. In the screenshots it is a floating five-tab bar that covers the content behind it.
 - [ ] (Note "Epiphany") Mac Settings UI needs an overhaul, "this is a mess". The screenshot shows Map Sources: a long stack of toggle cards, with the Flights checkboxes (Passenger, Cargo, Military, Private) floating centred and out of line. Local screenshot: notes/attachments/2026-12-22/24519-1.png
 - [ ] (Note "Epiphany") Portfolio should have the value up top, and account information, spending etc. below. Today Accounts sits above Total Value. Local screenshot: notes/attachments/2026-12-22/24519-2.png
-- [ ] (Note "Epiphany") Simplify the graphs, "they're way too complicated": Spending & Savings Forecast (confidence band, and the forecast line doubles back on itself from December to May, which looks like a bug) and the stacked By Month bars. Local screenshot: notes/attachments/2026-12-22/24519-3.png
+- [x] (Note "Epiphany") Simplify the graphs, "they're way too complicated": Spending & Savings Forecast (confidence band, and the forecast line doubles back on itself from December to May, which looks like a bug) and the stacked By Month bars. Local screenshot: notes/attachments/2026-12-22/24519-3.png
 - [ ] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
 - [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
 - [ ] (Note "Epiphany") Get the People feature working somewhat. There are people APIs. (See the open Keys item.)
-- [ ] (Note "Epiphany") Situation (map) should zoom to an appropriate level automatically and intelligently, so that enough events show, and should go to the user's location automatically.
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.

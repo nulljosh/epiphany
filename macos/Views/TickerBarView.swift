@@ -81,7 +81,8 @@ struct TickerBarView: View {
     }
 
     private var animationInputs: [Int] {
-        [stockIdentity, Int(singleTrackWidth), Int(containerWidth), isHovering ? 1 : 0]
+        // Only whether the track overflows matters, so resizing doesn't restart the scroll on every frame.
+        [stockIdentity, Int(singleTrackWidth), singleTrackWidth > containerWidth ? 1 : 0, isHovering ? 1 : 0]
     }
 
     private func syncAnimation() {

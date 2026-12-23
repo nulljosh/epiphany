@@ -106,6 +106,9 @@ struct SituationView: View {
     @State private var loadTask: Task<Void, Never>?
     @State private var settleTask: Task<Void, Never>?
     @State private var lastLoadedRegion: MKCoordinateRegion?
+    /// Where the map went for your location, held until it has zoomed to fit the events there.
+    @State private var fitRegion: MKCoordinateRegion?
+    @State private var hasLocated = false
 
     @AppStorage("situation.mapLayer") private var mapLayerRaw = MapLayerStyle.standard.rawValue
     @AppStorage("mapWindowHours") private var mapWindowHours = 0
@@ -160,15 +163,22 @@ struct SituationView: View {
         }
         .onChange(of: locationManager.currentLocation) { _, location in
             guard let location else { return }
+            let firstFix = !hasLocated
+            hasLocated = true
             let nearCached = abs(location.coordinate.latitude - visibleRegion.center.latitude) < 0.005
                 && abs(location.coordinate.longitude - visibleRegion.center.longitude) < 0.005
-            if nearCached { return }
+            if nearCached {
+                // Already there from last time: keep the view, but still fit it to today's events.
+                if firstFix { fitRegion = mapPosition.region; reload(visibleRegion) }
+                return
+            }
             let region = MKCoordinateRegion(
                 center: location.coordinate,
                 span: MKCoordinateSpan(latitudeDelta: 1.4, longitudeDelta: 1.4)
             )
             visibleRegion = region
             mapPosition = .region(region)
+            if firstFix { fitRegion = region }
             reload(region)
         }
         .onMapCameraChange(frequency: .onEnd) { context in
@@ -409,7 +419,13 @@ struct SituationView: View {
             if showRainRadar, !radarFrames.isEmpty { RadarClock(frames: radarFrames).padding(.leading, 12).padding(.bottom, 96) }
         }
         .background(GeometryReader { g in
-            Color.clear.onAppear { mapWidth = g.size.width }.onChange(of: g.size.width) { _, w in mapWidth = w }
+            // Stored once the width settles: writing it on every resize frame redrew the whole map and its pins.
+            Color.clear.task(id: g.size.width) {
+                let width = g.size.width
+                if mapWidth > 0 { try? await Task.sleep(for: .milliseconds(200)) }
+                guard !Task.isCancelled else { return }
+                mapWidth = width
+            }
         })
         .overlay(alignment: .topLeading) { mapSearchBar }
         .overlay(alignment: .bottomTrailing) {
@@ -837,6 +853,7 @@ struct SituationView: View {
             aqiReadings = aqiResult.value
         }
         flightStatusMessage = flightResult.error
+        fitToEvents()
 
         let failures = [
             earthquakeResult.error,
@@ -849,6 +866,25 @@ struct SituationView: View {
         if !failures.isEmpty {
             error = failures.joined(separator: "  ")
         }
+    }
+
+    /// Things that happened, for picking a zoom: no planes, hospitals, schools or parks. Same as iOS.
+    private var eventCoordinates: [CLLocationCoordinate2D] {
+        var out = incidents.filter { !$0.isInfrastructure && MapWindow.allows($0.reportedAt, hours: mapWindowHours) }.map(\.coordinate)
+        out += crimeIncidents.filter { MapWindow.allows($0.timestamp, hours: mapWindowHours) }.map(\.coordinate)
+        out += trafficIncidentAnnotations.compactMap(\.coordinate)
+        out += localEvents.filter { $0.kind == "event" }.compactMap(\.coordinate)
+        out += earthquakes.filter { MapWindow.allows($0.occurredAt, hours: mapWindowHours) }.map(\.coordinate)
+        out += wildfires.map(\.coordinate)
+        return out
+    }
+
+    /// Once, when the first load around you lands: zoom until enough events show. A map you already moved stays put.
+    private func fitToEvents() {
+        guard let home = fitRegion else { return }
+        fitRegion = nil
+        guard mapPosition.isStill(at: home), let fitted = regionShowingEvents(eventCoordinates, around: home) else { return }
+        withAnimation { mapPosition = .region(fitted) }
     }
 
     private func loadFlights(
