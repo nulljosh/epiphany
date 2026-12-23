@@ -12,7 +12,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **App Store:** 6.13.0 for iPhone and Mac (Pro Monthly and Yearly with their subscription group in the Mac submission) was SUBMITTED 2026-12-21. The iPhone build was rejected by an automated check for a missing Terms of Use link; the link was added and it was resubmitted the same evening (WAITING_FOR_REVIEW). The Mac build and both Pro subscriptions are IN_REVIEW; the Mac description still lacks the Terms link (add it if rejected, or on the next version). 6.11.0 history: submitted for iOS and Mac on 2026-11-25 (build 202611251954, Joshua's yes past the week gate). Done 2026-12-18: 6.11.0 is live, the price is $0 and EPIPHANY_FREE_SINCE is 2026-12-19T19:53:54Z. Still open: the native Pro purchase above, until then only US users can reach checkout from the app.
 - [ ] **6.13.0 review** (2026-12-21): the iPhone app was rejected by an automated check for no Terms of Use link in the description. Link added, resubmitted the same evening, same build. The Mac description still lacks it (locked while in review): add it if the Mac is rejected, or on its next version.
 - [ ] **App icon:** the lyre is the last of the god theme, and Co-Stanza uses the same harp. Pick a new mark (`/icon`).
-- [ ] **Keys:** Brave Search or Google CSE (People finds only Wikipedia names), FRED (macro series), a new Yelp key (Fusion went paid).
+- [ ] **Keys:** Brave Search or Google CSE (without one, People finds only names on Wikidata and Wikipedia), FRED (macro series), a new Yelp key (Fusion went paid).
 - [ ] **SnapTrade:** confirm billing in the dashboard; manual refreshes may be billed per call (sync asks at most every 3 hours per user).
 - [ ] **Statements:** re-upload June 2026 and upload April 2026 from the Wealthsimple Cash account.
 - [ ] **Sign in on iOS** with Google or Facebook: the server is done, the client needs the provider apps configured.
@@ -74,6 +74,5 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] (Note "Epiphany") Simplify the graphs, "they're way too complicated": Spending & Savings Forecast (confidence band, and the forecast line doubles back on itself from December to May, which looks like a bug) and the stacked By Month bars. Local screenshot: notes/attachments/2026-12-22/24519-3.png
 - [ ] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
 - [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
-- [ ] (Note "Epiphany") Get the People feature working somewhat. There are people APIs. (See the open Keys item.)
 - [ ] (Note "Epiphany") Situation (map) should zoom to an appropriate level automatically and intelligently, so that enough events show, and should go to the user's location automatically.
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.
