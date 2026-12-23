@@ -124,6 +124,31 @@ describe('bank link', () => {
     expect(store.has('statements:u1')).toBe(false);
   });
 
+  it('keeps syncing statements from one bank while another needs a new login', async () => {
+    const month = today.slice(0, 7);
+    const saved = [
+      { date: today, description: 'TIM HORTONS', amount: -4, category: 'coffee', reviewed: true },
+      { date: today, description: 'RBC ONLY SHOP', amount: -20, category: 'shopping' },
+    ];
+    store.set('statements:u1', [{ id: `bank:${month}`, bank: true, spendingMonth: { sortKey: month }, transactions: saved }]);
+    store.set('bank:u1', { items: [{ itemId: 'i1', name: 'Wealthsimple', token: seal('good') }, { itemId: 'i2', name: 'RBC', token: seal('expired') }], accounts: [], syncedAt: '2020-01-01' });
+    replies['/transactions/get'] = { total_transactions: 3, transactions: [
+      { account_id: 'a', name: 'TIM HORTONS', amount: 4, date: today },
+      { account_id: 'a', name: 'TIM HORTONS', amount: 4, date: today },
+      { account_id: 'a', name: 'SAFEWAY', amount: 30, date: today },
+    ] };
+    vi.stubGlobal('fetch', vi.fn(async (url, { body }) => {
+      const r = JSON.parse(body).access_token === 'expired' ? { error_code: 'ITEM_LOGIN_REQUIRED' } : replies[new URL(url).pathname];
+      return { ok: !r.error_code, status: r.error_code ? 400 : 200, json: async () => r };
+    }));
+    const record = await refreshBank(kv, 'u1');
+    expect(record.items.map((i) => i.error)).toEqual([null, 'ITEM_LOGIN_REQUIRED']);
+    const [statement, ...rest] = store.get('statements:u1');
+    expect(rest).toEqual([]);
+    expect(statement.transactions.map((t) => t.description)).toEqual(['TIM HORTONS', 'TIM HORTONS', 'SAFEWAY', 'RBC ONLY SHOP']);
+    expect(statement.spendingMonth.total).toBe(58);
+  });
+
   it('never lets a second page load write while one is syncing', async () => {
     store.set('bank:lock:u1', 1);
     store.set('bank:u1', { items: [], accounts: [], pending: { token: 'lt', expires: Date.now() + 1e6 } });
