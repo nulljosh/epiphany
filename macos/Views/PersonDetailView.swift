@@ -8,7 +8,6 @@ struct PersonDetailView: View {
     @State private var person: IndexedPerson
     @State private var mentions: [NewsMention] = []
     @State private var isLoadingMentions = false
-    @State private var isEnriching = false
     @State private var enrichment: PersonEnrichment?
     @State private var tagInput = ""
     @State private var notesText = ""
@@ -28,7 +27,6 @@ struct PersonDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
-                actionButtons
 
                 if let enrichment = enrichment {
                     intelligenceSection(enrichment)
@@ -124,32 +122,6 @@ struct PersonDetailView: View {
                     .font(.title)
                     .foregroundStyle(.secondary)
             }
-    }
-
-    // MARK: - Actions
-
-    private var actionButtons: some View {
-        HStack(spacing: 12) {
-            Button {
-                performEnrich()
-            } label: {
-                HStack(spacing: 6) {
-                    if isEnriching {
-                        ProgressView()
-                            .controlSize(.small)
-                    } else {
-                        Image(systemName: "sparkles")
-                    }
-                    Text(isEnriching ? "Enriching..." : "AI Enrich")
-                }
-                .font(.subheadline.weight(.semibold))
-                .frame(maxWidth: .infinity)
-                .padding(Spacing.xs)
-                .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
-            }
-            .buttonStyle(.plain)
-            .disabled(isEnriching)
-        }
     }
 
     // MARK: - Intelligence
@@ -554,24 +526,6 @@ struct PersonDetailView: View {
     }
 
     // MARK: - Actions
-
-    private func performEnrich() {
-        isEnriching = true
-        Task {
-            do {
-                if let result = try await EpiphanyAPI.shared.enrichPerson(personId: person.id) {
-                    enrichment = result
-                    var updated = person
-                    updated.enrichment = result
-                    person = updated
-                    onUpdate?(updated)
-                }
-            } catch {
-                // Inline handling
-            }
-            isEnriching = false
-        }
-    }
 
     private func performDelete() {
         Task {
