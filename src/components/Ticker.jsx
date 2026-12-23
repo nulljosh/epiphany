@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { formatPrice } from '../utils/math';
+import DotText from './DotText';
 
 const SPEED_PX_PER_SEC = 96;
 
@@ -159,10 +160,10 @@ const Ticker = memo(({ items, theme, onItemClick }) => {
         font: 'inherit',
       }}
     >
-      <span style={{ fontWeight: 600 }}>{item.name}</span>
-      <span>${formatPrice(item.price || 0)}</span>
+      <span style={{ fontWeight: 600 }}><DotText text={String(item.name ?? '')} /></span>
+      <span><DotText text={`$${formatPrice(item.price || 0)}`} /></span>
       <span style={{ color: (item.change || 0) >= 0 ? theme.green : theme.red }}>
-        {(item.change || 0) >= 0 ? '\u25B2' : '\u25BC'}{Math.abs(item.change || 0).toFixed(2)}%
+        <DotText text={`${(item.change || 0) >= 0 ? '\u25B2' : '\u25BC'}${Math.abs(item.change || 0).toFixed(2)}%`} />
       </span>
       {Math.abs(item.change || 0) >= 5 && (
         <span style={{

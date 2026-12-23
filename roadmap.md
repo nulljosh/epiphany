@@ -30,9 +30,8 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Gain chart, next: the web has value and cost basis toggles from the daily snapshots. Open: the amount invested line (deposits are not recorded), and iOS and Mac (the watch has no chart).
 
 ## Markets and stocks
-- [ ] Ticker bar: Wall Street tape look (dotted font).
-- [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
-- [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
+- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass.)
+- [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders. The iPhone and Mac apps now do all five on the device (no web or watch), and iOS decides when the background check runs. Still open: instant server push, which needs an APNs key.
 - [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
 - [ ] Rerun `backtest.py watchlist`, `etfs`, `sp500` and `btc-years`, then `whitepaper`: the winner table is generated from results.json, but its numbers were copied from the saved `tradingview/results-*.txt` runs, so they are rounded.
 
@@ -48,13 +47,13 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Map
 - [ ] Incidents like a local gas line fire: find a feed that carries them.
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
-- [ ] Map overlay UI from the design kit, with the settings moved into Settings.
+- [ ] Map overlay UI from the design kit. (Layer toggles and map style are now in Settings; the restyle is open.)
 ## Apps and settings
 - [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
 
 ## QA (2026-12-07)
-- [ ] Run the iPhone app (no simulator on this Mac). The Mac windows were checked from photos on 2026-12-21; the map location button is still untested.
+- [ ] Run the iPhone app (no simulator on this Mac). The Mac windows were checked from photos on 2026-12-21; the map location button now has its permission and is still untested.
 
 ## Ingested 2026-11-29
 - [ ] UI and icon inspiration (screenshots notes/attachments/2026-11-29/23373-*.png)

@@ -75,6 +75,8 @@ targets:
     platform: macOS
     sources:
       - path: Tests
+      - path: ../ios/Epiphany.storekit   # the plans ProPlansTests buys, one file for both apps
+        buildPhase: resources
     dependencies:
       - target: Epiphany
     settings:

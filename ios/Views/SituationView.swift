@@ -11,7 +11,7 @@ private func aqiSwiftColor(_ aqi: Int) -> Color {
     return .red
 }
 
-private enum MapLayerStyle: String, CaseIterable {
+enum MapLayerStyle: String, CaseIterable {
     case hybrid, satellite, standard, terrain
 
     var label: String {
@@ -775,7 +775,6 @@ struct SituationView: View {
         .overlay(alignment: .top) { errorOverlay }
         .overlay(alignment: .topLeading) { mapSearchBar }
         .overlay(alignment: .bottom) { statusOverlay }
-        .overlay(alignment: .bottomTrailing) { layerPickerButton }
         .overlay(alignment: .bottomTrailing) { currentLocationButton }
     }
 
@@ -837,21 +836,11 @@ struct SituationView: View {
     }
 
     @ViewBuilder
-    /// What shows on the map and how far back, first in the chip row so it's found (Citizen-style).
+    /// How far back the map looks, first in the chip row so it's found (Citizen-style). Layers are in Settings.
     private var filterMenu: some View {
         Menu {
             Picker("Time", selection: $mapWindowHours) {
                 ForEach(MapWindow.choices, id: \.hours) { Text($0.label).tag($0.hours) }
-            }
-            Section("Show") {
-                Toggle("Incidents", isOn: $showIncidents)
-                Toggle("Crime", isOn: $showCrime)
-                Toggle("Traffic", isOn: $showTraffic)
-                Toggle("Flights", isOn: $showFlights)
-                Toggle("Weather", isOn: $showWeatherAlerts)
-                Toggle("Earthquakes", isOn: $showEarthquakes)
-                Toggle("Wildfires", isOn: $showWildfires)
-                Toggle("Air quality", isOn: $showAQI)
             }
         } label: {
             Label(MapWindow.shortLabel(mapWindowHours), systemImage: "line.3.horizontal.decrease")
@@ -861,28 +850,6 @@ struct SituationView: View {
                 .liquidGlass(in: Capsule(), interactive: false, fallback: .ultraThinMaterial)
         }
         .accessibilityLabel("Map filter")
-    }
-
-    private var layerPickerButton: some View {
-        Menu {
-            Section("Map") {
-                ForEach(MapLayerStyle.allCases, id: \.rawValue) { style in
-                    Button {
-                        mapLayerRaw = style.rawValue
-                    } label: {
-                        Label(style.label, systemImage: style.icon)
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: MapLayerStyle(rawValue: mapLayerRaw)?.icon ?? "map.fill")
-                .font(.body.weight(.medium))
-                .foregroundStyle(.primary)
-                .frame(width: 44, height: 44)
-                .background(.ultraThinMaterial, in: Circle())
-        }
-        .padding(.trailing, 12)
-        .padding(.bottom, 172)
     }
 
     @ViewBuilder
@@ -1467,6 +1434,7 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
 
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
+        AlertWatcher.savePlace(location.coordinate)
         Task { @MainActor in
             guard !hasResolved else { return }
             hasResolved = true
@@ -2117,6 +2085,10 @@ private struct VenueDetailSheet: View {
                     Text(review.text).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                 }
                 .padding(.vertical, 2)
+            }
+            if let yelpUrl = details.yelpUrl, let url = URL(string: yelpUrl) {
+                Link("Reviews on Yelp", destination: url)
+                    .font(.caption)
             }
         }
     }

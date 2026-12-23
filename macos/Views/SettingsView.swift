@@ -7,6 +7,7 @@ struct SettingsView: View {
     @AppStorage("epiphany_menu_bar_ticker") private var showMenuBar = true
     @AppStorage("showRainRadar") private var showRainRadar = false
     @AppStorage("showStorms") private var showStorms = true
+    @AppStorage("situation.mapLayer") private var mapLayerRaw = MapLayerStyle.standard.rawValue
     @State private var isUploadingAvatar = false
     @State private var showPro = false
     @State private var showChangeEmail = false
@@ -165,11 +166,14 @@ struct SettingsView: View {
                     brokerageCard
                     if bankLink.configured { settingsCard("Bank statements", subtitle: BankLink.footer) { BankRows(link: bankLink) } }
                     mapSourcesCard
+                    settingsCard("Notifications", subtitle: NotificationToggles.footer) { NotificationToggles() }
                     appearanceCard
                     signOutCard
                     dangerZoneCard
                 } else {
                     signedOutCard
+                    // The map works without an account, and this is now its only layer switch.
+                    mapSourcesCard
                     appearanceCard
                 }
             }
@@ -283,6 +287,12 @@ struct SettingsView: View {
 
     private var mapSourcesCard: some View {
         settingsCard("Map Sources", subtitle: "Choose which live feeds appear on the map.") {
+            Picker("Map style", selection: $mapLayerRaw) {
+                ForEach(MapLayerStyle.allCases, id: \.rawValue) { style in
+                    Text(style.label).tag(style.rawValue)
+                }
+            }
+            .pickerStyle(.segmented)
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 280), spacing: 12)], spacing: 12) {
                 sourceToggleRow(
                     title: "Earthquakes",
@@ -402,7 +412,7 @@ struct SettingsView: View {
     }
 
     private var signedOutCard: some View {
-        settingsCard("Sign In", subtitle: "Authenticate to manage your Epiphany account and source toggles.") {
+        settingsCard("Sign In", subtitle: "Authenticate to manage your Epiphany account.") {
             Button("Open Login") {
                 appState.showLogin = true
             }

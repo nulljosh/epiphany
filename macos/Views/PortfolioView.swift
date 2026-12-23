@@ -168,6 +168,18 @@ struct PortfolioView: View {
                 _ = await (financeLoad, statementsLoad)
             }
         }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            guard hasLoaded else { return }
+            Task { await appState.refreshPortfolio() }
+        }
+        // As on iPhone: polls every 60s while on screen. The server caches the broker sync.
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(60))
+                guard !Task.isCancelled, NSApplication.shared.isActive, hasLoaded else { continue }
+                await appState.refreshPortfolio()
+            }
+        }
         .onChange(of: appState.isLoggedIn) { _, isLoggedIn in
             guard isLoggedIn else { return }
             Task {

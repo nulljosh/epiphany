@@ -22,7 +22,9 @@ final class AppState {
     var fearGreedRating: String?
     var financeData: FinanceData?
     var statements: [Statement] = []
-    var recurring: [RecurringCharge] = []
+    var recurring: [RecurringCharge] = [] {
+        didSet { AlertWatcher.scheduleBills(recurring) }
+    }
     var cashflow: [CashflowMonth] = []
     var insights: [MoneyInsight] = []
     var isLoading = false
@@ -266,6 +268,7 @@ final class AppState {
         crypto = []
         financeData = nil
         statements = []
+        recurring = []  // also cancels this account's bill reminders
     }
 
     func changeEmail(to newEmail: String, password: String) async -> Bool {
@@ -305,6 +308,7 @@ final class AppState {
             alerts = []
             financeData = nil
             statements = []
+            recurring = []
             return true
         } catch {
             self.error = error.localizedDescription

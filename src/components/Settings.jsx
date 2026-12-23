@@ -8,8 +8,14 @@ const BASE_NAV = [
   { id: 'account', label: 'Account' },
   { id: 'security', label: 'Security' },
   { id: 'brokerage', label: 'Brokerage' },
+  { id: 'map', label: 'Map Layers' },
   { id: 'about', label: 'About' },
 ];
+
+const MAP_LAYERS = [['incidents', 'Incidents'], ['crime', 'Crime'], ['traffic', 'Traffic'], ['flights', 'Flights'], ['weather', 'Weather'], ['earthquakes', 'Earthquakes'], ['wildfires', 'Wildfires'], ['aqi', 'Air quality'], ['storms', 'Storms'], ['rain', 'Rain radar'], ['localEvents', 'Local events']];
+// Sub-filters under Flights, stored in mapLayers as flights_<kind>.
+const FLIGHT_KINDS = [['passenger', 'Passenger'], ['cargo', 'Cargo'], ['military', 'Military'], ['private', 'Private']].map(([kind, text]) => [`flights_${kind}`, `${text} flights`]);
+const DEV_LAYERS = [['news', 'News'], ['predictions', 'Predictions'], ['heatmap', 'Heatmap']];
 
 function Row({ label, children, t }) {
   return (
@@ -23,7 +29,7 @@ function Row({ label, children, t }) {
 export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, tickerVisible, setTickerVisible, user, logout, changeName, changeEmail, changePassword, refreshUser }) {
   const [section, setSection] = useState('account');
   const devMode = typeof localStorage !== 'undefined' && !!localStorage.getItem('epiphany_dev');
-  const NAV_ITEMS = devMode ? [...BASE_NAV, { id: 'map', label: 'Map Layers' }] : BASE_NAV;
+  const layerRows = [...MAP_LAYERS, ...(mapLayers?.flights === false ? [] : FLIGHT_KINDS), ...(devMode ? DEV_LAYERS : [])];
 
   const [name, setName] = useState(user?.name || '');
   useEffect(() => { setName(user?.name || ''); }, [user?.name]);
@@ -208,7 +214,7 @@ export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, ti
       {/* Sidebar */}
       <div className="settings-side" style={{ width: 140, flexShrink: 0, padding: '16px 8px', borderRight: `1px solid ${t.border}` }}>
         <div className="settings-side-title" style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: t.textTertiary, padding: '0 12px', marginBottom: 8 }}>Settings</div>
-        {NAV_ITEMS.map(item => (
+        {BASE_NAV.map(item => (
           <button key={item.id} style={navStyle(section === item.id)} onClick={() => setSection(item.id)}>
             {item.label}
           </button>
@@ -354,17 +360,22 @@ export default function Settings({ dark, setDark, t, mapLayers, setMapLayers, ti
         {section === 'map' && (
           <>
             <div style={{ fontSize: 10, fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px', color: t.textTertiary, marginBottom: 12 }}>Visible layers</div>
-            {Object.entries(mapLayers).map(([key, enabled]) => (
-              <Row key={key} label={key} t={t}>
-                <button
-                  aria-pressed={enabled}
-                  onClick={() => setMapLayers(prev => ({ ...prev, [key]: !prev[key] }))}
-                  style={{ width: 36, height: 20, borderRadius: 10, border: 'none', cursor: 'pointer', background: enabled ? '#0071e3' : t.border, position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}
-                >
-                  <span style={{ position: 'absolute', top: 2, left: enabled ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s', display: 'block' }} />
-                </button>
-              </Row>
-            ))}
+            {layerRows.map(([key, text]) => {
+              // A key that was never set counts as on, same as the map reads it.
+              const enabled = mapLayers[key] !== false;
+              return (
+                <Row key={key} label={text} t={t}>
+                  <button
+                    aria-label={text}
+                    aria-pressed={enabled}
+                    onClick={() => setMapLayers(prev => ({ ...prev, [key]: prev[key] === false }))}
+                    style={{ width: 36, height: 20, borderRadius: 10, border: 'none', cursor: 'pointer', background: enabled ? '#0071e3' : t.border, position: 'relative', transition: 'background 0.2s', flexShrink: 0 }}
+                  >
+                    <span style={{ position: 'absolute', top: 2, left: enabled ? 18 : 2, width: 16, height: 16, borderRadius: '50%', background: '#fff', transition: 'left 0.2s', display: 'block' }} />
+                  </button>
+                </Row>
+              );
+            })}
           </>
         )}
 
