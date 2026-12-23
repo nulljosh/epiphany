@@ -2,7 +2,7 @@ import SwiftUI
 import UserNotifications
 
 /// Watchlist prices in the menu bar, so a glance doesn't need the window.
-/// The label also drives the refresh loop: prices every minute, price alerts every five.
+/// The label also drives the refresh loop: prices every minute, price alerts every five, new Pilots filings every hour.
 /// ponytail: the loop lives on the label, so hiding the menu bar item also stops alerts; move it to an
 /// app-level actor if people want alerts without the menu bar.
 struct MenuBarTickerLabel: View {
@@ -28,6 +28,7 @@ struct MenuBarTickerLabel: View {
                     await appState.loadAlerts()
                     if !appState.activeAlerts.isEmpty { await AlertWatcher.check() }
                 }
+                if tick % 60 == 0 { await AlertWatcher.checkFilings() }
                 tick += 1
                 try? await Task.sleep(for: .seconds(60))
             }

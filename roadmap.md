@@ -22,7 +22,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Main feature:** Markets or the map? Working answer: the map, with markets second. Web, iPhone and Mac already open on it, and the web search and share text now matches the landing (the watch has no map). Open: Joshua to confirm, and the screenshots are not yet read (notes 2026-11-23; `notes/attachments/2026-11-23/22738-*.png`, not in this repo).
 
 ## Portfolio and money
-- [ ] Pilots, next: congress trades and push alerts for new filings (web v1 shipped 6.7.0: six investors' top 10 from their latest 13F, return since the quarter ended against the S&P 500, holdings you share). The iPhone and Mac card is in the code (`Shared/PilotsCard.swift`), not yet in a shipped build; the watch has none. All three mark a pilot when a newer filing appears; no push or phone alert yet.
+- [ ] Pilots, next: congress trades, and new filing alerts on the web (web v1 shipped 6.7.0: six investors' top 10 from their latest 13F, return since the quarter ended against the S&P 500, holdings you share). The iPhone and Mac card is in the code (`Shared/PilotsCard.swift`), not yet in a shipped build; the watch has none. All three mark a pilot when a newer filing appears. iPhone and Mac can also notify you, from a switch on the card (in the code, not yet shipped): the device checks by itself, so an iPhone alert comes when iOS next wakes the app, and the Mac needs its menu bar item on. Instant push needs an APNs key.
 - [ ] Sync statements from Wealthsimple instead of uploading PDFs.
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] Verify an iOS statement upload with a real PDF.

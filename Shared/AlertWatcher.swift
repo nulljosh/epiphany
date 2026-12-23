@@ -4,7 +4,7 @@ import BackgroundTasks
 import Foundation
 import UserNotifications
 
-/// Price alerts as local notifications. iOS wakes the app for a background refresh (best effort,
+/// Price alerts and new Pilots filings as local notifications. iOS wakes the app for a background refresh (best effort,
 /// usually every 15 to 60 minutes); the Mac checks on a timer while it runs, menu bar included.
 /// Either way we check active alerts against live quotes and post to Notification Center.
 /// ponytail: on-device polling, not APNs. Server push needs an APNs key; swap this out when one exists.
@@ -47,6 +47,39 @@ enum AlertWatcher {
         // Forget alerts that were deleted so the set doesn't grow forever.
         fired.formIntersection(alerts.map(\.id))
         UserDefaults.standard.set(Array(fired), forKey: firedKey)
+    }
+
+    /// The Pilots card's switch. Off until someone turns it on.
+    static let filingAlertsKey = "pilot_filing_alerts"
+    private static let filingsKey = "pilot_filings_seen"
+
+    /// Notifies once for each Pilots investor whose latest filing isn't the one this device last saw.
+    static func checkFilings() async {
+        guard UserDefaults.standard.bool(forKey: filingAlertsKey),
+              let pilots = try? await EpiphanyAPI.shared.fetchPilots() else { return }
+        let seen = UserDefaults.standard.dictionary(forKey: filingsKey) as? [String: String] ?? [:]
+        for pilot in newFilings(pilots, seen: seen) {
+            let content = UNMutableNotificationContent()
+            content.title = "\(pilot.name): new filing"
+            content.body = "See the latest top holdings of \(pilot.fund) in Portfolio."
+            content.sound = .default
+            try? await UNUserNotificationCenter.current()
+                .add(UNNotificationRequest(identifier: "filing-\(pilot.id)", content: content, trigger: nil))
+        }
+        rememberFilings(pilots)
+    }
+
+    /// Records the filings already out, so only later ones notify. An investor missing from a partial
+    /// answer keeps their old record.
+    static func rememberFilings(_ pilots: [Pilot]) {
+        var seen = UserDefaults.standard.dictionary(forKey: filingsKey) as? [String: String] ?? [:]
+        for pilot in pilots { seen[pilot.id] = pilot.filing }
+        UserDefaults.standard.set(seen, forKey: filingsKey)
+    }
+
+    /// Investors whose filing changed. One with no record yet is a first sight, not news.
+    static func newFilings(_ pilots: [Pilot], seen: [String: String]) -> [Pilot] {
+        pilots.filter { pilot in seen[pilot.id].map { $0 != pilot.filing } ?? false }
     }
 
     static func crossed(_ alert: PriceAlert, _ price: Double) -> Bool {
