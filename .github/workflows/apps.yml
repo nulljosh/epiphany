@@ -17,7 +17,7 @@ jobs:
       matrix:
         include:
           - {app: ios, os: macos-26}
-          - {app: macos, os: macos-15-intel, xcode: /Applications/Xcode_26.3.app/Contents/Developer}
+          - {app: macos, os: macos-26-intel}
     name: ${{ matrix.app }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
@@ -26,8 +26,6 @@ jobs:
         working-directory: ${{ matrix.app }}
     steps:
       - uses: actions/checkout@v7
-      - if: matrix.xcode
-        run: echo "DEVELOPER_DIR=${{ matrix.xcode }}" >> "$GITHUB_ENV"
       - name: Make the project
         run: |
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
