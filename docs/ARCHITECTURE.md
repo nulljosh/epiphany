@@ -54,7 +54,7 @@ Epiphany is a personal intelligence dashboard for your money, location, and mark
 
 | File | What it owns |
 |---|---|
-| `server/api/people.js` + `server/api/people-index.js` + `server/api/people-crossref.js` | People search: web search + Wikipedia/Crunchbase enrichment. Index stores recent searches. Crossref pulls social links (Twitter, LinkedIn, etc). Stored in KV under `people-index:<userId>` and `people-crossref:<userId>:<personId>` |
+| `server/api/people.js` + `server/api/people-index.js` + `server/api/people-crossref.js` | People search: Brave or Google when a key is set, otherwise Wikidata (people, photo, social accounts) and Wikipedia, which need no key. Index stores recent searches. Crossref pulls social links (Twitter, LinkedIn, etc). Stored in KV under `people-index:<userId>` and `people-crossref:<userId>:<personId>` |
 | `server/api/people-import.js` | Import contacts from iOS Contacts app (web only via file upload, native via native API). Normalizes and stores |
 | `server/api/ontology.js` | Personal knowledge graph. Typed objects (asset, person, event, place, account, transaction, note, alert, decision) with relationships (owns, located_at, mentions, related_to, caused_by, part_of). CRUD via API. Stored in KV under `ont:<userId>`. Types live in `src/lib/ontology.js` |
 

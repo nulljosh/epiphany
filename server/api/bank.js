@@ -88,12 +88,26 @@ export function toTransaction(t) {
 // One record per month is the rule everywhere statements are read, so an uploaded statement keeps its
 // month and the bank fills the rest. That also stops the same RBC purchase counting twice.
 // ponytail: a month with a PDF from a different account hides the bank's rows; merge by account if that bites.
-export function mergeBankMonths(statements, transactions) {
+// partial: a bank failed or is still loading, so rows already saved stay beside the ones just pulled.
+export function mergeBankMonths(statements, transactions, { partial = false } = {}) {
+  const rowKey = (t) => `${t.date}|${t.description}|${t.amount}`;
+  const linked = statements.filter((s) => s.bank);
   const uploaded = new Set(statements.filter((s) => !s.bank).map((s) => s.spendingMonth?.sortKey));
-  const reviewed = new Set(statements.filter((s) => s.bank).flatMap((s) => s.transactions || [])
-    .filter((t) => t.reviewed).map((t) => `${t.date}|${t.description}|${t.amount}`));
+  const reviewed = new Set(linked.flatMap((s) => s.transactions || []).filter((t) => t.reviewed).map(rowKey));
   const byMonth = {};
-  for (const t of transactions) (byMonth[t.date.slice(0, 7)] ||= []).push(reviewed.has(`${t.date}|${t.description}|${t.amount}`) ? { ...t, reviewed: true } : t);
+  for (const t of transactions) (byMonth[t.date.slice(0, 7)] ||= []).push(reviewed.has(rowKey(t)) ? { ...t, reviewed: true } : t);
+  if (partial) {
+    for (const s of linked) {
+      const rows = byMonth[s.id.slice('bank:'.length)];
+      if (!rows) continue;
+      // Matched one for one, so two equal purchases on a day stay two.
+      const pulled = rows.map(rowKey);
+      for (const t of s.transactions || []) {
+        const i = pulled.indexOf(rowKey(t));
+        if (i === -1) rows.push(t); else pulled.splice(i, 1);
+      }
+    }
+  }
   const fresh = Object.entries(byMonth).filter(([month]) => !uploaded.has(month)).map(([month, rows]) => ({
     id: `bank:${month}`, bank: true, filename: 'Linked bank', uploadedAt: new Date().toISOString(),
     spendingMonth: summarizeTransactions(rows, 'Linked bank'), transactions: rows,
@@ -216,11 +230,12 @@ async function refreshLocked(kv, userId) {
   record.holdings = holdings;
   record.syncedAt = new Date().toISOString();
   await save();
-  // Skipped when any bank failed or is still loading: rebuilding months from half the rows would drop the other half.
-  if (transactions.length && record.ready && record.items.every((i) => !i.error)) {
+  // One bank that failed or is still loading must not stop the others, so its saved rows are kept.
+  if (transactions.length) {
     const key = `statements:${userId}`;
     const stored = await kv.getStrict(key); // strict: an outage read as "none" would wipe the list
-    await kv.setStrict(key, mergeBankMonths(Array.isArray(stored) ? stored : [], transactions));
+    const partial = !record.ready || record.items.some((i) => i.error);
+    await kv.setStrict(key, mergeBankMonths(Array.isArray(stored) ? stored : [], transactions, { partial }));
   }
   return record;
 }

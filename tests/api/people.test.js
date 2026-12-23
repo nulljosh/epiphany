@@ -57,6 +57,42 @@ describe('People API', () => {
     expect(jsonData.resultCount).toBe(1);
   });
 
+  it('without a key, puts the matching person first with their photo and accounts', async () => {
+    delete process.env.GOOGLE_CSE_KEY;
+    mockReq.query.q = 'Ada Example';
+    const account = (value, extra = {}) => ({ rank: 'normal', mainsnak: { datavalue: { value } }, ...extra });
+    global.fetch.mockImplementation(async (url) => {
+      const { hostname, searchParams } = new URL(url);
+      const reply = (data) => ({ ok: true, json: async () => data });
+      if (hostname === 'en.wikipedia.org') {
+        if (searchParams.get('prop') === 'pageimages') return reply({ query: { pages: { 1: { thumbnail: { source: 'https://example.com/other.jpg' } } } } });
+        return reply({ query: { search: [{ title: 'Example Company', snippet: 'a company' }, { title: 'Ada Example', snippet: 'an article' }] } });
+      }
+      if (searchParams.get('action') === 'query') return reply({ query: { search: [{ title: 'Q1' }, { title: 'Q2' }] } });
+      if (searchParams.get('action') === 'wbgetentities') {
+        return reply({ entities: {
+          Q1: { id: 'Q1', labels: { en: { value: 'Bob Other' } }, descriptions: { en: { value: 'worked with Ada Example' } } },
+          Q2: { id: 'Q2', labels: { en: { value: 'Ada M. Example' } }, descriptions: { en: { value: 'engineer' } }, sitelinks: { enwiki: { title: 'Ada Example' } } },
+        } });
+      }
+      return reply({ claims: {
+        P18: [account('Ada Example.jpg')],
+        P2002: [account('old_ada', { qualifiers: { P582: [{}] } }), account('ada')],
+        P2037: [account('ada-dev')],
+      } });
+    });
+    try {
+      await handler(mockReq, mockRes);
+    } finally {
+      global.fetch.mockReset();
+    }
+
+    expect(jsonData.results.map(r => r.title)).toEqual(['Ada M. Example', 'Example Company']);
+    expect(jsonData.results[0].snippet).toBe('engineer');
+    expect(jsonData.primaryImage).toBe('https://commons.wikimedia.org/wiki/Special:FilePath/Ada%20Example.jpg?width=200');
+    expect(jsonData.socialLinks.map(l => [l.platform, l.username])).toEqual([['twitter', 'ada'], ['github', 'ada-dev']]);
+  });
+
   it('returns structured results from Google CSE', async () => {
     global.fetch.mockResolvedValueOnce({
       ok: true,
