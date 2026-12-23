@@ -40,6 +40,13 @@ struct GainChartCard: View {
     @State private var showValue = true
     @State private var showCost = true
 
+    /// "$12.3K"; `.notation(.compactName)` on currency needs iOS 18 and macOS 15.
+    private static func axisMoney(_ v: Double) -> String {
+        let a = abs(v)
+        let (n, unit) = a >= 1e9 ? (a / 1e9, "B") : a >= 1e6 ? (a / 1e6, "M") : a >= 1e3 ? (a / 1e3, "K") : (a, "")
+        return (v < 0 ? "-$" : "$") + n.formatted(.number.precision(.fractionLength(0...1))) + unit
+    }
+
     var body: some View {
         // A VStack, not a Group: .task never fires on a view with no content.
         VStack(spacing: 0) {
@@ -78,7 +85,7 @@ struct GainChartCard: View {
                     AxisGridLine()
                     AxisValueLabel {
                         if let amount = value.as(Double.self) {
-                            Text(amount, format: .currency(code: "CAD").notation(.compactName))
+                            Text(Self.axisMoney(amount))
                         }
                     }
                 }
