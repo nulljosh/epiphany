@@ -53,10 +53,6 @@ struct ContentView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) {
             BottomTabBar(selectedSection: $selectedSection,
                          isLoggedIn: appState.isLoggedIn)
-                .padding(.horizontal, 24)
-                .padding(.top, 8)
-                .padding(.bottom, 12)
-                .frame(maxWidth: .infinity)
         }
         .navigationTitle(selectedSection.rawValue)
         .onChange(of: appState.isLoggedIn) { _, loggedIn in
@@ -123,10 +119,11 @@ private struct BottomTabBar: View {
             }
         }
         .padding(8)
-        .frame(maxWidth: 760)
+        .frame(maxWidth: .infinity)
         .frame(height: 64)
-        // Functional layer, so it gets the glass; the content under it stays plain.
-        .liquidGlass(in: RoundedRectangle(cornerRadius: 22, style: .continuous), fallback: .regularMaterial)
+        // Full-width strip docked to the window's bottom edge, like a native toolbar.
+        // Functional layer, so it gets the glass; the content above it stays plain.
+        .liquidGlass(in: Rectangle(), fallback: .regularMaterial)
     }
 
     private func isSelected(_ section: ContentView.AppSection) -> Bool {
@@ -216,7 +213,6 @@ extension View {
             .font(.body)
             .padding(.horizontal, 14)
             .frame(minHeight: 36)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(.white.opacity(0.08)))
+            .liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
     }
 }

@@ -75,6 +75,7 @@ const ROUTES = {
   'people-index':       lazy(() => import('../server/api/people-index.js')),
   'people-crossref':    lazy(() => import('../server/api/people-crossref.js')),
   'people-import':      lazy(() => import('../server/api/people-import.js')),
+  'people-enrich':      lazy(() => import('../server/api/people-enrich.js')),
   portfolio:            lazy(() => import('../server/api/portfolio.js')),
   watchlist:            lazy(() => import('../server/api/watchlist.js')),
   'watchlist-lists':    lazy(() => import('../server/api/watchlist-lists.js')),

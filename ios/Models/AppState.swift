@@ -29,7 +29,9 @@ final class AppState {
     var fearGreedRating: String?
     var financeData: FinanceData?
     var statements: [Statement] = []
-    var recurring: [RecurringCharge] = []
+    var recurring: [RecurringCharge] = [] {
+        didSet { AlertWatcher.scheduleBills(recurring) }
+    }
     var cashflow: [CashflowMonth] = []
     var insights: [MoneyInsight] = []
     var isLoading = false
@@ -316,6 +318,7 @@ final class AppState {
         crypto = []
         financeData = nil
         statements = []
+        recurring = []  // also cancels this account's bill reminders
         tallyPayment = nil
     }
 

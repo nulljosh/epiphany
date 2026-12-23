@@ -98,11 +98,43 @@ export async function fetchSummary(symbol) {
   return null;
 }
 
+/** Market cap and P/E over time, oldest first: { marketCap: [{ date, value }], pe: [...] }. Quarter ends, then today's trailing value. */
+export function parseValuation(json) {
+  const rows = json?.timeseries?.result || [];
+  const series = (name) => {
+    const byDate = new Map();
+    for (const type of [`quarterly${name}`, `trailing${name}`]) {
+      for (const p of rows.find((r) => r?.meta?.type?.[0] === type)?.[type] || []) {
+        if (p?.asOfDate && typeof p.reportedValue?.raw === 'number') byDate.set(p.asOfDate, p.reportedValue.raw);
+      }
+    }
+    return [...byDate].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([date, value]) => ({ date, value }));
+  };
+  return { marketCap: series('MarketCap'), pe: series('PeRatio') };
+}
+
+// Yahoo works these out from the share count and EPS of each quarter, so the line is not the price rescaled.
+async function fetchValuation(symbol, now = Date.now()) {
+  const end = Math.floor(now / 1000);
+  const session = await getYahooCrumb();
+  const crumb = session.crumb ? `&crumb=${encodeURIComponent(session.crumb)}` : '';
+  for (const base of BASES) {
+    try {
+      const r = await fetch(`${base}/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(symbol)}?type=quarterlyMarketCap,trailingMarketCap,quarterlyPeRatio,trailingPeRatio&period1=${end - 3 * 365 * 86400}&period2=${end}${crumb}`,
+        { headers: session.cookie ? { ...YAHOO_HEADERS, Cookie: session.cookie } : YAHOO_HEADERS, signal: AbortSignal.timeout(8000) });
+      if (r.ok) return await r.json();
+    } catch { /* the other host */ }
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
   const symbol = String(req.query?.symbol || '').toUpperCase().trim();
   if (!/^[A-Z0-9.\-^=]{1,15}$/.test(symbol)) return errorResponse(res, 400, 'symbol required');
   const json = await fetchSummary(symbol);
   if (!json) return errorResponse(res, 502, 'Earnings history unavailable');
+  // After the summary, so it gets a crumb that the summary has already refreshed if it had gone stale.
+  const valuation = await fetchValuation(symbol);
   res.setHeader('Cache-Control', 'public, max-age=3600');
-  return res.status(200).json({ symbol, quarters: parseEarningsHistory(json), analysts: parseAnalysts(json), insiders: parseInsiders(json), ownership: parseOwnership(json) });
+  return res.status(200).json({ symbol, quarters: parseEarningsHistory(json), analysts: parseAnalysts(json), insiders: parseInsiders(json), ownership: parseOwnership(json), valuation: parseValuation(valuation) });
 }
