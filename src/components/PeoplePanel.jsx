@@ -836,6 +836,8 @@ function PersonDetail({ person, onUpdate, onDelete, onClose, dark, t, peopleInde
   const [notes, setNotes] = useState(person.notes || '');
   const [mentions, setMentions] = useState(null);
   const [mentionsLoading, setMentionsLoading] = useState(false);
+  const [enriching, setEnriching] = useState(false);
+  const [enrichError, setEnrichError] = useState(null);
   const font = '-apple-system, BlinkMacSystemFont, system-ui, sans-serif';
   const notesTimer = useRef(null);
 
@@ -866,6 +868,14 @@ function PersonDetail({ person, onUpdate, onDelete, onClose, dark, t, peopleInde
 
   const handleTagsChange = (tags) => {
     onUpdate({ ...person, tags });
+  };
+
+  const handleEnrich = async () => {
+    setEnriching(true);
+    setEnrichError(null);
+    const res = await peopleIndex.enrich(person.id);
+    setEnriching(false);
+    if (!res.ok) setEnrichError(res.error);
   };
 
   return (
@@ -947,6 +957,29 @@ function PersonDetail({ person, onUpdate, onDelete, onClose, dark, t, peopleInde
               <span>{link.username || link.platform}</span>
             </a>
           ))}
+        </div>
+      )}
+
+      {/* AI Enrich */}
+      {peopleIndex.aiEnabled && person.searchData?.results?.length > 0 && (
+        <div style={{ marginBottom: 12, textAlign: 'center', fontFamily: font }}>
+          <button
+            onClick={handleEnrich}
+            disabled={enriching}
+            style={{
+              ...glass, width: '100%', padding: '10px 14px',
+              color: t.text, fontSize: 13, fontWeight: 600, fontFamily: font,
+              cursor: enriching ? 'wait' : 'pointer',
+            }}
+          >
+            {enriching ? 'Enriching...' : 'AI Enrich'}
+          </button>
+          <div style={{ fontSize: 11, color: t.textSecondary, marginTop: 6 }}>
+            Sends this name and its search results to an AI provider. Your tags and notes are not sent.
+          </div>
+          {enrichError && (
+            <div role="alert" style={{ fontSize: 12, color: '#FF453A', marginTop: 6 }}>{enrichError}</div>
+          )}
         </div>
       )}
 

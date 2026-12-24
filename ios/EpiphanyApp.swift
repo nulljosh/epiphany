@@ -53,6 +53,7 @@ struct EpiphanyApp: App {
             AlertWatcher.schedule()
             await AlertWatcher.check()
             await AlertWatcher.checkFilings()
+            await AlertWatcher.checkNearby()
         }
     }
 }

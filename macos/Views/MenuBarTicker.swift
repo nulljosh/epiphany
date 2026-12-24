@@ -27,6 +27,7 @@ struct MenuBarTickerLabel: View {
                 if tick % 5 == 0, appState.isLoggedIn {
                     await appState.loadAlerts()
                     if !appState.activeAlerts.isEmpty { await AlertWatcher.check() }
+                    await AlertWatcher.checkNearby()
                 }
                 if tick % 60 == 0 { await AlertWatcher.checkFilings() }
                 tick += 1

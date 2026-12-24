@@ -1,5 +1,6 @@
 import CoreLocation
 import MapKit
+import SwiftUI
 
 /// A grid cell's worth of nearby map items.
 struct MapCluster<Item>: Identifiable {
@@ -65,5 +66,35 @@ func clusterByGrid<Item>(
             coordinate: CLLocationCoordinate2D(latitude: latitude, longitude: longitude),
             items: members.map(\.0)
         )
+    }
+}
+
+/// The region around `home` that shows the nearest `want` events, never tighter than a town.
+/// Events outside `maxDelta` are ignored, so one distant quake can't zoom the map out to the whole province.
+/// Nil when nothing is close enough or the zoom is already about right. Same rule as src/utils/mapFit.js.
+func regionShowingEvents(
+    _ events: [CLLocationCoordinate2D],
+    around home: MKCoordinateRegion,
+    want: Int = 8,
+    minDelta: Double = 0.08,
+    maxDelta: Double = 1.6
+) -> MKCoordinateRegion? {
+    let deltas = events
+        .map { 2 * max(abs($0.latitude - home.center.latitude), abs($0.longitude - home.center.longitude)) }
+        .filter { $0 <= maxDelta }
+        .sorted()
+    guard want > 0, !deltas.isEmpty else { return nil }
+    // A little margin so the farthest pin isn't cut off by the edge.
+    let delta = max(deltas[min(want, deltas.count) - 1] * 1.2, minDelta)
+    guard abs(delta - home.span.latitudeDelta) > home.span.latitudeDelta * 0.1 else { return nil }
+    return MKCoordinateRegion(center: home.center, span: MKCoordinateSpan(latitudeDelta: delta, longitudeDelta: delta))
+}
+
+extension MapCameraPosition {
+    /// Still exactly where the app put it: not dragged, zoomed or sent elsewhere since.
+    func isStill(at home: MKCoordinateRegion) -> Bool {
+        guard !positionedByUser, let region else { return false }
+        return region.center.latitude == home.center.latitude && region.center.longitude == home.center.longitude
+            && region.span.latitudeDelta == home.span.latitudeDelta
     }
 }

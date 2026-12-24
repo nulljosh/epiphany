@@ -41,7 +41,9 @@ Your Wealthsimple, Questrade or US brokerage accounts sync read-only, so the app
 
 Anthropic (ANT) went public on Nov 18 at $83 a share. It opened at $111.50, closed the first day at $97.17, and fell back to $83 the next day. The trend rule can't judge it yet, because it needs 200 days of prices. So it got two simple rules: sell after two closes in a row under $83, and buy back on a close above $97.17 on heavy trading.
 
-It closed at $81.91 on Nov 24 and $82.79 on Nov 25, so the sell rule fired and we sold. Then it jumped 28% in two days to $106.45. That cleared $97.17, but on lighter trading than usual, so the buy-back rule has not fired. The next level to watch is $115, its first-day high.
+Epiphany has a small Mac script, [scripts/close-alert.py](scripts/close-alert.py), that can check both rules after each market close and send a notification when one fires. It counts trading as heavy when more shares change hands than on the average day before it. It never places an order.
+
+Anthropic closed at $81.91 on Nov 24 and $82.79 on Nov 25, so the sell rule fired and we sold. Then it jumped 28% in two days to $106.45. That cleared $97.17, but on lighter trading than usual, so the buy-back rule has not fired. The next level to watch is $115, its first-day high.
 
 Nvidia (NVDA) earns $9.31 a share and trades at 16 times that, cheap for Nvidia. Anthropic still loses money, and its early investors can start selling in May. Both are bets on AI, so owning both is the same bet twice.
 
