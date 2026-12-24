@@ -43,6 +43,7 @@ which run inside the page and are not filtered.
 | `/portfolio/history` | GET | Net-worth time series |
 | `/ontology` | GET, POST, DELETE | Personal entity graph |
 | `/people`, `/people-index`, `/people-crossref`, `/people-import` | GET, POST | Contact records |
+| `/people-enrich` | POST | AI summary of an indexed person (`{ personId }`). Sends only the name and saved search results, never bio, tags or notes; 422 if there are no results. Off (503) until `PEOPLE_AI_BASE_URL`, `PEOPLE_AI_MODEL` and `PEOPLE_AI_API_KEY` are set; there is no default provider. Name the provider in the privacy policy before setting them. Button on web and macOS; not on iOS or watchOS |
 | `/statements` | GET, POST | Uploaded statement parsing |
 | `/avatar` | POST | Generates an avatar for the signed-in user |
 | `/stripe?action=` | GET, POST | Epiphany Pro on the web, $1.99 a month or $14.99 a year, 3-day trial once per account. POST `checkout` `{plan: 'monthly'\|'yearly', trial?: false}` returns a Stripe Checkout URL (`409` if already Pro); POST `portal` returns the billing portal URL; POST `resolve-session` `{sessionId}` links a finished checkout; GET `status` |
@@ -81,7 +82,7 @@ which run inside the page and are not filtered.
 | `/sp500` |, constituents |, |
 | `/polymarket-whales` |, prediction-market flow |, |
 | `/search` | `?q=shopify`, ticker and company search |, |
-| `/earnings-history` | `?symbol=`, last four quarters, price target, insider trades |, |
+| `/earnings-history` | `?symbol=`, last four quarters, price target, insider trades, market cap and P/E by quarter |, |
 | `/fomc` |, Fed decision days |, |
 | `/pilots` |, famous investors' top 13F holdings; `newFiling` from when a newer 13F first appears until the next one |, |
 

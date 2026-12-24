@@ -52,6 +52,7 @@ struct EpiphanyApp: App {
         .backgroundTask(.appRefresh(AlertWatcher.taskID)) {
             AlertWatcher.schedule()
             await AlertWatcher.check()
+            await AlertWatcher.checkNearby()
         }
     }
 }

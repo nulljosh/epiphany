@@ -2,10 +2,12 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { FETCH_TIMEOUT } from '../utils/helpers';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
+const ENRICH_TIMEOUT = 25000; // the server gives the AI provider 20s
 
 export function usePeopleIndex(isAuthenticated) {
   const [people, setPeople] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [aiEnabled, setAiEnabled] = useState(false);
   const initialized = useRef(false);
 
   const fetchAll = useCallback(async () => {
@@ -18,6 +20,7 @@ export function usePeopleIndex(isAuthenticated) {
       if (!res.ok) return;
       const data = await res.json();
       setPeople(data.people || []);
+      setAiEnabled(Boolean(data.aiEnabled));
     } catch { /* non-critical */ } finally {
       setLoading(false);
     }
@@ -106,6 +109,24 @@ export function usePeopleIndex(isAuthenticated) {
     }
   }, []);
 
+  const enrich = useCallback(async (personId) => {
+    try {
+      const res = await fetch(`${API_BASE}/api/people-enrich`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ personId }),
+        signal: AbortSignal.timeout(ENRICH_TIMEOUT),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return { ok: false, error: data.error || `Enrichment failed (${res.status})` };
+      setPeople(prev => prev.map(p => (p.id === personId ? { ...p, enrichment: data.enrichment } : p)));
+      return { ok: true };
+    } catch {
+      return { ok: false, error: 'Network error' };
+    }
+  }, []);
+
   const importContacts = useCallback(async (payload) => {
     try {
       const res = await fetch(`${API_BASE}/api/people-import`, {
@@ -127,5 +148,5 @@ export function usePeopleIndex(isAuthenticated) {
     }
   }, [fetchAll]);
 
-  return { people, loading, fetchAll, search, upsert, remove, crossref, importContacts };
+  return { people, loading, aiEnabled, fetchAll, search, upsert, remove, crossref, enrich, importContacts };
 }
