@@ -12,7 +12,7 @@ struct PortfolioGlance: View {
         stocks.reduce(0) { $0 + $1.change }
     }
 
-    // The Watch has no login, so this page is the market's top names, not the user's holdings.
+    // This page needs no sign-in: it is the market's top names, not the user's holdings.
     private var averageChangePercent: Double {
         stocks.isEmpty ? 0 : stocks.reduce(0) { $0 + $1.changePercent } / Double(stocks.count)
     }

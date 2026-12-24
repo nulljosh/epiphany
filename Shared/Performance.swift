@@ -112,6 +112,8 @@ enum Performance {
     }
 }
 
+// The watch uses the sums above with its own small-screen view, watchos/Views/PerformanceView.swift.
+#if !os(watchOS)
 /// Net worth, returns against the S&P 500, a custom range, a monthly grid and hit rate. Mirrors PerformancePanel.jsx.
 struct PerformanceCard: View {
     @State private var series: [Performance.Point] = []
@@ -285,3 +287,4 @@ struct PerformanceCard: View {
         return f.string(from: date)
     }
 }
+#endif

@@ -18,6 +18,8 @@ targets:
       - EpiphanyWatchApp.swift
       - Models
       - Views
+      - path: ../Shared/Performance.swift
+        group: Shared
       - Assets.xcassets
       - Epiphany.icon
     settings:

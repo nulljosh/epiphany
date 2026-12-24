@@ -15,7 +15,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Keys:** Brave Search or Google CSE (without one, People finds only names on Wikidata and Wikipedia), an AI provider for People summaries such as Qwen (the three `PEOPLE_AI_` settings in `docs/API.md`), FRED (macro series), a new Yelp key (Fusion went paid).
 - [ ] **SnapTrade:** confirm billing in the dashboard; manual refreshes may be billed per call (sync asks at most every 3 hours per user).
 - [ ] **Statements:** re-upload June 2026 and upload April 2026 from the Wealthsimple Cash account.
-- [ ] **Sign in on iOS** with Google: the code is done for iPhone and Mac, and Google is the only provider in the apps (Joshua's call: no Facebook app for now). Open: test Google on a real iPhone. The web Facebook button is still commented out, and the watch has no sign-in buttons.
+- [ ] **Sign in on iOS** with Google: the code is done for iPhone and Mac, and Google is the only provider in the apps (Joshua's call: no Facebook app for now). Open: test Google on a real iPhone. The web Facebook button is still commented out, and the watch signs in with email and password only.
 - [ ] **Predictions** (Polymarket, Kalshi, Wealthsimple Predict): integrate or build?
 - [ ] **Stale App Store links** (P1): every link in code points at id6779522175. Which page has an old one?
 - [ ] **Promo video** like the Joshua Tree one, for the README and landing: which video is the model?
@@ -26,7 +26,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Sync statements from Wealthsimple instead of uploading PDFs. The code is in: the Plaid bank link saves one statement per month and refreshes on its own (web, iPhone and Mac; the watch has no statements). Open: Joshua to connect Wealthsimple under Settings (Bank account on the web, Bank statements in the apps) and confirm the months arrive. A month with an uploaded PDF keeps the PDF.
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] Verify an iOS statement upload with a real PDF.
-- [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots. Web: built in the Portfolio tab (`PerformancePanel`). iPhone and Mac: the same card is in the code (`Shared/Performance.swift`), not yet in a shipped build. The watch has none: it has no sign-in, so it cannot read your snapshots.
+- [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots. Web: built in the Portfolio tab (`PerformancePanel`). iPhone and Mac: the same card is in the code (`Shared/Performance.swift`), not yet in a shipped build. Watch: its own page is in the code (`watchos/Views/PerformanceView.swift`), with an email and password sign-in, not yet in a shipped build.
 - [x] Gain chart: web, iPhone and Mac have value, cost basis and amount invested toggles from the daily snapshots (the watch has no chart). Amount invested comes from linked broker deposits and withdrawals.
 
 ## Markets and stocks
