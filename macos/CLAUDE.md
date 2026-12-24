@@ -8,6 +8,7 @@ Mac app with five sections (Situation, Markets, People, Portfolio, Settings) on 
 xcodegen generate
 xcodebuild -project Epiphany.xcodeproj -scheme Epiphany -destination 'platform=macOS' build
 xcodebuild test -project Epiphany.xcodeproj -scheme EpiphanyTests -destination 'platform=macOS'
+xcodebuild test -project Epiphany.xcodeproj -scheme EpiphanyMacUITests -destination 'platform=macOS' -only-testing:EpiphanyMacUITests/MacEndToEndTests
 ```
 
 QA: `open -n Epiphany.app --args -qaSection Markets` opens on a section (Debug builds only).

@@ -54,7 +54,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
 - [ ] Map overlay UI from the design kit. (Layer toggles and map style are now in Settings; the restyle is open.)
 ## Apps and settings
-- [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price.
+- [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price. The tests are written (`MacEndToEndTests` for the sections and the Pro screen, `ProPlansTests` for the prices and a test purchase) but CI only builds the Mac app. Open: run both on a Mac with the commands in `macos/CLAUDE.md`, then check Portfolio signed in and one sandbox purchase by hand.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
 
 ## QA (2026-12-07)
