@@ -114,19 +114,7 @@ final class EpiphanyAPI {
         URL(string: baseURL + "/api/auth?action=google&native=1")!
     }
 
-    var facebookSignInURL: URL {
-        URL(string: baseURL + "/api/auth?action=facebook&native=1")!
-    }
-
-    /// False until the server has its Facebook keys, and when it can't be reached.
-    func facebookSignInAvailable() async -> Bool {
-        guard let url = try? makeURL("/api/auth", query: ["action": "providers"]),
-              let data = try? await perform(URLRequest(url: url)),
-              let providers = try? decode([String: Bool].self, from: data) else { return false }
-        return providers["facebook"] ?? false
-    }
-
-    /// Google and Facebook sign-in end in a web session that hands back a session token.
+    /// Google sign-in ends in a web session that hands back a session token.
     /// Store it as the cookie every other request already sends.
     func adoptSession(token: String) async throws -> User {
         guard let host = URL(string: baseURL)?.host,
