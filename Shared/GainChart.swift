@@ -1,11 +1,11 @@
 import Charts
 import SwiftUI
 
-/// Value and cost basis by day, from the daily snapshots (/api/portfolio/history). Mirrors GainChart.jsx.
+/// Value, cost basis and amount invested by day, from the daily snapshots (/api/portfolio/history). Mirrors GainChart.jsx.
 enum GainHistory {
-    struct Point: Equatable { let date: Date; let market, cost: Double }
+    struct Point: Equatable { let date: Date; let market, cost: Double; let invested: Double? }
 
-    private struct Gain: Decodable { let market, cost: Double }
+    private struct Gain: Decodable { let market, cost: Double; let invested: Double? }
 
     private struct Row: Decodable {
         let date: String
@@ -30,7 +30,7 @@ enum GainHistory {
         try JSONDecoder().decode([Row].self, from: data).reversed().compactMap { row in
             guard let gain = row.gain, gain.cost > 0,
                   let date = ISO8601DateFormatter.dateOnly(String(row.date.prefix(10))) else { return nil }
-            return Point(date: date, market: gain.market, cost: gain.cost)
+            return Point(date: date, market: gain.market, cost: gain.cost, invested: gain.invested)
         }
     }
 }
@@ -39,6 +39,10 @@ struct GainChartCard: View {
     @State private var points: [GainHistory.Point] = []
     @State private var showValue = true
     @State private var showCost = true
+    @State private var showInvested = true
+
+    /// Only linked brokers report deposits, so the third line appears once two days have it.
+    private var hasInvested: Bool { points.filter { $0.invested != nil }.count >= 2 }
 
     /// "$12.3K"; `.notation(.compactName)` on currency needs iOS 18 and macOS 15.
     private static func axisMoney(_ v: Double) -> String {
@@ -62,6 +66,9 @@ struct GainChartCard: View {
             HStack(spacing: 6) {
                 Toggle("Value", isOn: $showValue).tint(Palette.successGreen)
                 Toggle("Cost basis", isOn: $showCost).tint(Color.secondary)
+                if hasInvested {
+                    Toggle("Amount invested", isOn: $showInvested).tint(Color.blue)
+                }
             }
             .toggleStyle(.button)
             .font(.caption.weight(.semibold))
@@ -78,6 +85,14 @@ struct GainChartCard: View {
                             .foregroundStyle(Color.secondary)
                     }
                 }
+                if showInvested && hasInvested {
+                    ForEach(points, id: \.date) { p in
+                        if let invested = p.invested {
+                            LineMark(x: .value("Date", p.date), y: .value("CAD", invested), series: .value("Line", "Amount invested"))
+                                .foregroundStyle(Color.blue)
+                        }
+                    }
+                }
             }
             .chartYScale(domain: .automatic(includesZero: false))
             .chartYAxis {
@@ -91,8 +106,8 @@ struct GainChartCard: View {
                 }
             }
             .frame(height: 180)
-            .accessibilityLabel("Portfolio value and cost basis by day")
-            Text("Holdings with a cost basis, in CAD, once a day.")
+            .accessibilityLabel(hasInvested ? "Portfolio value, cost basis and amount invested by day" : "Portfolio value and cost basis by day")
+            Text("Holdings with a cost basis, in CAD, once a day." + (hasInvested ? " Amount invested is deposits less withdrawals your broker reports." : ""))
                 .font(.caption2)
                 .foregroundStyle(.secondary)
         }
