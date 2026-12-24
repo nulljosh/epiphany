@@ -12,6 +12,7 @@ import { getSessionUser, errorResponse } from '../auth-helpers.js';
 import { isPro } from '../gates.js';
 import { SnapTradeAdapter, withCadTotals } from '../../../src/utils/brokers/snaptrade.js';
 import { YAHOO_HEADERS } from '../stocks-shared.js';
+import { toCad } from '../../../src/utils/currency.js';
 
 // CADUSD=X: US dollars per Canadian dollar, so account totals can be summed in CAD.
 async function usdPerCad() {
@@ -47,6 +48,20 @@ export function oldestSync(accounts = []) {
   return times.length ? new Date(Math.min(...times)).toISOString() : null;
 }
 
+// Deposits less withdrawals on investment and crypto accounts, in CAD (USD at today's rate).
+// Spending accounts are left out so pay and bills don't count. Null when there is nothing to show.
+export function netInvestedCad(activities, usdPerCad) {
+  let total = 0;
+  for (const a of activities) {
+    const sign = a.type === 'CONTRIBUTION' ? 1 : a.type === 'WITHDRAWAL' ? -1 : 0;
+    if (!sign || !(/crypto/i.test(a.account || '') || SnapTradeAdapter.inferAccountType(a.account) === 'investment')) continue;
+    const amount = toCad(Math.abs(a.amount), a.currency, usdPerCad);
+    if (amount == null) return null;
+    total += sign * amount;
+  }
+  return total > 0 ? Math.round(total * 100) / 100 : null;
+}
+
 const STALE_MS = 3 * 60 * 60 * 1000;
 
 // Pulls a linked user's numbers from SnapTrade and saves the snapshot. Shared with the scheduled
@@ -54,9 +69,11 @@ const STALE_MS = 3 * 60 * 60 * 1000;
 export async function pullSnapshot(adapter, kv, userId, { force = false } = {}) {
   const since = new Date(Date.now() - 2 * 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
   const fx = await usdPerCad();
-  const [rawHoldings, rawBalance, snapAccounts, connections, activities] = await Promise.all([
+  const [rawHoldings, rawBalance, snapAccounts, connections, activities, allActivities] = await Promise.all([
     adapter.getHoldings(), adapter.getBalance(), adapter.getAccounts({ usdPerCad: fx }), adapter.listConnections().catch(() => []),
     adapter.getActivities({ startDate: since }).catch(() => []),
+    // No start date: money put in more than two years ago is still invested.
+    adapter.getActivities().catch(() => []),
   ]);
   // Activities give what /positions doesn't: cost basis (for gain/loss on
   // synced holdings) and dividend income.
@@ -70,7 +87,7 @@ export async function pullSnapshot(adapter, kv, userId, { force = false } = {}) 
     .reduce((sum, a) => sum + Math.abs(a.amount), 0);
   const snapshot = {
     holdings, balance, accounts: snapAccounts, currency, usdPerCad: rate, fxMissing, netWorthCad, connections,
-    activities: activities.slice(0, 50), dividends12m, syncedAt: new Date().toISOString(),
+    activities: activities.slice(0, 50), dividends12m, netInvestedCad: netInvestedCad(allActivities, fx), syncedAt: new Date().toISOString(),
     dataAsOf: oldestSync(snapAccounts), dailyOnly: connections.some(c => c.delayed),
   };
   // SnapTrade only re-reads a daily connection (Wealthsimple) about once a day, so balances sat a

@@ -13,6 +13,7 @@ struct MarketsView: View {
     @State private var selectedAsset: MarketItem?
     @State private var activeList: String?  // a named watchlist, nil = everything
     @State private var signalFilter: Indicators.TradeSignal?
+    @State private var gainersOnly = false
 
     // Same names as iOS, so a row says Natural Gas, not Natgas.
     private static let assetDisplayNames: [String: String] = [
@@ -66,6 +67,7 @@ struct MarketsView: View {
         case .macro: items = items.filter { if case .commodity = $0.kind { return true }; return false }
         case .crypto: items = items.filter { if case .crypto = $0.kind { return true }; return false }
         }
+        if gainersOnly { items = items.filter { $0.changePercent > 0 } }
         // Same Long/Hold/Short read as the stock page, from today's sparkline closes.
         if let sig = signalFilter {
             items = items.filter { Indicators.signal(closes: appState.sparklineCache[$0.symbol] ?? []) == sig }
@@ -143,6 +145,7 @@ struct MarketsView: View {
                             }
                             .pickerStyle(.segmented)
                             .labelsHidden()
+                            filterMenu
                         }
                         .padding(.horizontal)
                         .padding(.top, 12)
@@ -379,47 +382,44 @@ struct MarketsView: View {
         }
     }
 
+    /// Sort and filter in one menu at the top, same as the iPhone. Blue while a filter hides rows.
+    private var filterMenu: some View {
+        Menu {
+            Section("Sort By") {
+                ForEach([MarketSortField.symbol, .name, .price, .pe, .marketCap, .change], id: \.self) { field in
+                    Button {
+                        if sortField == field { sortAscending.toggle() } else {
+                            sortField = field
+                            sortAscending = field.defaultAscending
+                        }
+                    } label: {
+                        Text(sortField == field ? "\(field.title) \(sortAscending ? "↑" : "↓")" : field.title)
+                    }
+                }
+            }
+            Toggle("Gainers Only", isOn: $gainersOnly)
+            Picker("Signal", selection: $signalFilter) {
+                Text("Any Signal").tag(Indicators.TradeSignal?.none)
+                ForEach([Indicators.TradeSignal.buy, .hold, .sell], id: \.self) { sig in
+                    Text(sig.rawValue).tag(Optional(sig))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease.circle")
+                .font(.title3)
+                .foregroundStyle(gainersOnly || signalFilter != nil ? Color.accentColor : Color.primary)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Filter and sort. Sorted by \(activeSortLabel)")
+        .accessibilityLabel("Filter and sort")
+    }
+
     private var marketList: some View {
         VStack(spacing: 0) {
-            // The old column headers matched a table layout the rows no longer have.
-            HStack {
-                Menu {
-                    ForEach([MarketSortField.symbol, .name, .price, .pe, .marketCap, .change], id: \.self) { field in
-                        Button {
-                            if sortField == field { sortAscending.toggle() } else {
-                                sortField = field
-                                sortAscending = field.defaultAscending
-                            }
-                        } label: {
-                            Text(sortField == field ? "\(field.title) \(sortAscending ? "↑" : "↓")" : field.title)
-                        }
-                    }
-                } label: {
-                    Label("Sorted by \(activeSortLabel)", systemImage: "arrow.up.arrow.down")
-                        .font(.caption)
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                Picker("Signal", selection: $signalFilter) {
-                    Text("Any Signal").tag(Indicators.TradeSignal?.none)
-                    ForEach([Indicators.TradeSignal.buy, .hold, .sell], id: \.self) { sig in
-                        Text(sig.rawValue).tag(Optional(sig))
-                    }
-                }
-                .labelsHidden()
-                .fixedSize()
-                // Rows load sparklines as they scroll in; a signal filter needs them all.
-                .task(id: signalFilter) {
-                    guard signalFilter != nil else { return }
-                    await withTaskGroup(of: Void.self) { group in
-                        for item in allItems { group.addTask { await appState.loadSparkline(item.symbol) } }
-                    }
-                }
-                Spacer()
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 8)
-
             ScrollView {
                 LazyVStack(spacing: 0) {
                     searchResultRows
@@ -436,6 +436,13 @@ struct MarketsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // Rows load sparklines as they scroll in; a signal filter needs them all.
+        .task(id: signalFilter) {
+            guard signalFilter != nil else { return }
+            await withTaskGroup(of: Void.self) { group in
+                for item in allItems { group.addTask { await appState.loadSparkline(item.symbol) } }
+            }
+        }
         .task(id: searchText) {
             let query = searchText.trimmingCharacters(in: .whitespaces)
             guard !query.isEmpty else { searchResults = []; searchedQuery = ""; return }

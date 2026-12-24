@@ -859,6 +859,7 @@ struct SituationView: View {
     private var currentLocationButton: some View {
         Button {
             Haptics.impact(.light)
+            if locationManager.retryAfterFallback() { return }
             if let region = locationManager.region {
                 // Cycle 3 zoom levels: region -> city -> street
                 let spans: [Double] = [2.0, 0.2, 0.02]
@@ -1431,6 +1432,7 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
     var placeName: String?
     var locationUpdateCount = 0
     private var hasResolved = false
+    private var usedFallback = false
 
     static let fallbackRegion = MKCoordinateRegion(
         center: CLLocationCoordinate2D(latitude: 40.7128, longitude: -74.0060),
@@ -1456,12 +1458,22 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
         }
     }
 
+    /// One failed fix used to leave the button on New York until relaunch. Ask again if location is allowed.
+    func retryAfterFallback() -> Bool {
+        let status = manager.authorizationStatus
+        guard usedFallback, status == .authorizedWhenInUse || status == .authorizedAlways else { return false }
+        hasResolved = false
+        manager.requestLocation()
+        return true
+    }
+
     nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard let location = locations.last else { return }
         AlertWatcher.savePlace(location.coordinate)
         Task { @MainActor in
             guard !hasResolved else { return }
             hasResolved = true
+            usedFallback = false
             let coord = location.coordinate
             region = MKCoordinateRegion(
                 center: coord,
@@ -1499,6 +1511,7 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
 
     private func applyFallback() {
         hasResolved = true
+        usedFallback = true
         region = Self.fallbackRegion
         placeName = "New York"
         locationUpdateCount += 1

@@ -3,10 +3,10 @@ import { LineChart, Line, XAxis, YAxis, Tooltip, ResponsiveContainer } from 'rec
 import { Card } from './ui';
 import { formatCurrency, compactCurrency } from '../utils/formatting';
 
-// Value against cost basis, from the daily snapshots (server/api/portfolio-snapshot.js).
+// Value against cost basis and amount invested, from the daily snapshots (server/api/portfolio-snapshot.js).
 export default function GainChart({ dark, t, labelStyle }) {
   const [points, setPoints] = useState([]);
-  const [shown, setShown] = useState({ market: true, cost: true });
+  const [shown, setShown] = useState({ market: true, cost: true, invested: true });
 
   useEffect(() => {
     let cancelled = false;
@@ -17,7 +17,7 @@ export default function GainChart({ dark, t, labelStyle }) {
         // Newest first from the server; days saved before cost was recorded have no point.
         setPoints(rows.flatMap((row) => {
           const gain = typeof row.holdings === 'string' ? JSON.parse(row.holdings) : row.holdings;
-          return gain?.cost > 0 ? [{ date: row.snapshot_date, market: gain.market, cost: gain.cost }] : [];
+          return gain?.cost > 0 ? [{ date: row.snapshot_date, market: gain.market, cost: gain.cost, invested: gain.invested }] : [];
         }).reverse());
       })
       .catch(() => {});
@@ -27,9 +27,12 @@ export default function GainChart({ dark, t, labelStyle }) {
   // One day is not a line.
   if (points.length < 2) return null;
 
+  // Only linked brokers report deposits, so the third line appears once two days have it.
+  const hasInvested = points.filter((p) => p.invested > 0).length >= 2;
   const series = [
     { key: 'market', name: 'Value', color: t.green },
     { key: 'cost', name: 'Cost basis', color: t.textSecondary },
+    ...(hasInvested ? [{ key: 'invested', name: 'Amount invested', color: t.blue }] : []),
   ];
 
   return (
@@ -61,7 +64,7 @@ export default function GainChart({ dark, t, labelStyle }) {
           ))}
         </LineChart>
       </ResponsiveContainer>
-      <div style={{ fontSize: 11, color: t.textTertiary, marginTop: 8 }}>Holdings with a cost basis, in CAD, once a day.</div>
+      <div style={{ fontSize: 11, color: t.textTertiary, marginTop: 8 }}>Holdings with a cost basis, in CAD, once a day.{hasInvested && ' Amount invested is deposits less withdrawals your broker reports.'}</div>
     </Card>
   );
 }

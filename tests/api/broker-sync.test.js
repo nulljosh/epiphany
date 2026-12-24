@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import handler, { oldestSync } from '../../server/api/broker/sync.js';
+import handler, { netInvestedCad, oldestSync } from '../../server/api/broker/sync.js';
 import { withBrokerOverlay } from '../../server/api/portfolio.js';
 import { brokerAgeLine } from '../../src/utils/formatting.js';
 import { SnapTradeAdapter, toBaseCad, withCadTotals } from '../../src/utils/brokers/snaptrade.js';
@@ -234,6 +234,21 @@ describe('snapshot currency conversion', () => {
     expect(r.holdings[1].marketValueCad).toBeNull();
     expect(r.holdings[1].marketValue).toBe(500); // native amount kept
     expect(toBaseCad(5, 'EUR', 0.7)).toBeNull();
+  });
+});
+
+describe('netInvestedCad', () => {
+  const move = (type, amount, account = 'TFSA', currency = 'CAD') => ({ type, amount, account, currency });
+
+  it('nets deposits and withdrawals in CAD, leaving out spending accounts', () => {
+    const acts = [move('CONTRIBUTION', 100), move('WITHDRAWAL', -30), move('CONTRIBUTION', 10, 'Crypto', 'USD'),
+      move('CONTRIBUTION', 999, 'Chequing'), move('BUY', -50)];
+    expect(netInvestedCad(acts, 0.5)).toBe(90);
+  });
+
+  it('records nothing without a rate for USD or without deposits', () => {
+    expect(netInvestedCad([move('CONTRIBUTION', 10, 'TFSA', 'USD')], null)).toBeNull();
+    expect(netInvestedCad([], 0.5)).toBeNull();
   });
 });
 

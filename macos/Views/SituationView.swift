@@ -515,9 +515,10 @@ struct SituationView: View {
         } label: {
             Label(MapWindow.shortLabel(mapWindowHours), systemImage: "line.3.horizontal.decrease")
                 .font(.caption.weight(.semibold))
-                .padding(.horizontal, 11).padding(.vertical, 7)
-                .background(Color.black.opacity(0.7), in: Capsule())
-                .foregroundStyle(mapWindowHours == 0 ? Color.white : Color.accentColor)
+                .padding(.horizontal, 10).padding(.vertical, 7)
+                .foregroundStyle(mapWindowHours == 0 ? Color.primary : Color.accentColor)
+                .liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
+                .contentShape(Capsule())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -536,9 +537,10 @@ struct SituationView: View {
                 Button { showPlaces = true } label: {
                     Label("Places", systemImage: "list.bullet")
                         .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 11).padding(.vertical, 7)
-                        .background(Color.black.opacity(0.7), in: Capsule())
-                        .foregroundStyle(.white)
+                        .padding(.horizontal, 10).padding(.vertical, 7)
+                        .foregroundStyle(.primary)
+                        .liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
+                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 ForEach(VenueCategory.allCases, id: \.self) { cat in
@@ -551,8 +553,10 @@ struct SituationView: View {
                             Task { await searchVenues(cat) }
                         }
                     } label: {
+                        // Same chips as the iPhone: glass when idle, the category colour only when on.
+                        let on = selectedVenueCategory == cat
                         HStack(spacing: 5) {
-                            if isSearchingVenues && selectedVenueCategory == cat {
+                            if isSearchingVenues && on {
                                 ProgressView().controlSize(.mini).tint(.white)
                             } else {
                                 Text(MapEmoji.bySymbol[cat.icon] ?? "")
@@ -560,20 +564,18 @@ struct SituationView: View {
                             }
                             Text(cat.label)
                                 .font(.caption.weight(.semibold))
+                                .foregroundStyle(on ? .white : .primary)
                         }
-                        .padding(.horizontal, 11)
+                        .padding(.horizontal, 10)
                         .padding(.vertical, 7)
-                        .background(
-                            selectedVenueCategory == cat ? cat.tint : Color.black.opacity(0.6),
-                            in: Capsule()
-                        )
-                        .foregroundStyle(.white)
-                        .overlay(
-                            Capsule().stroke(
-                                selectedVenueCategory == cat ? Color.clear : Color.white.opacity(0.15),
-                                lineWidth: 1
-                            )
-                        )
+                        .background {
+                            if on {
+                                Capsule().fill(cat.tint)
+                            } else {
+                                Color.clear.liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
+                            }
+                        }
+                        .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
