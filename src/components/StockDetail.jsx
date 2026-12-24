@@ -315,6 +315,12 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
   const [lastSeen, setLastSeen] = useState(0); // when this stock was last opened, 0 the first time
   const [showSignalWhy, setShowSignalWhy] = useState(false);
   const [fullChart, setFullChart] = useState(false);
+  // The chart's tabs: the price, or market cap and P/E by quarter in its place.
+  const [valuation, setValuation] = useState(null);
+  const [metric, setMetric] = useState('price');
+  const metricTabs = [['price', 'Price'], ['marketCap', 'Market Cap'], ['pe', 'P/E']].filter(([key]) => key === 'price' || valuation?.[key]?.length > 1);
+  const metricPoints = metric !== 'price' && metricTabs.some(([key]) => key === metric) ? valuation[metric] : null;
+  const showsPrice = !metricPoints;
   const [activeIndicators, setActiveIndicators] = useState(() => loadIndicators());
   const [showIndicatorPanel, setShowIndicatorPanel] = useState(false);
   const [editingIndicator, setEditingIndicator] = useState(null);
@@ -694,7 +700,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
       console.warn('Chart render error:', err.message);
       return undefined;
     }
-  }, [history, chartType, dark, range, activeIndicators, fullChart, prevClose]);
+  }, [history, chartType, dark, range, activeIndicators, fullChart, prevClose, showsPrice]);
 
   // --- Oscillator sub-chart ---
   const oscillators = activeIndicators.filter(ind => {
@@ -778,7 +784,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
       console.warn('Oscillator chart error:', err.message);
       return undefined;
     }
-  }, [history, dark, activeIndicators]);
+  }, [history, dark, activeIndicators, showsPrice]);
 
   const d = detail || EMPTY;
   const tradeSignal = useMemo(() => {
@@ -808,8 +814,6 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
   const [analysts, setAnalysts] = useState(null);
   const [insiders, setInsiders] = useState(null);
   const [ownership, setOwnership] = useState(null);
-  const [valuation, setValuation] = useState(null);
-  const [metric, setMetric] = useState('marketCap');
   useEffect(() => {
     if (!stock?.symbol) return undefined;
     let gone = false;
@@ -818,6 +822,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
     setInsiders(null);
     setOwnership(null);
     setValuation(null);
+    setMetric('price');
     fetch(`/api/earnings-history?symbol=${encodeURIComponent(stock.symbol)}`).then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (gone || !d) return; if (Array.isArray(d.quarters)) setEarnings(d.quarters); setAnalysts(d.analysts || null); setInsiders(d.insiders || null); setOwnership(d.ownership || null); setValuation(d.valuation || null); }).catch(() => {});
     return () => { gone = true; };
@@ -1035,9 +1040,25 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
           </div>
         )}
 
+        {/* What the chart shows. No tabs when only the price has history (funds, crypto). */}
+        {metricTabs.length > 1 && (
+          <div role="tablist" aria-label="Chart metric" style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
+            {metricTabs.map(([k, label]) => {
+              const on = k === (showsPrice ? 'price' : metric);
+              return (
+                <button key={k} type="button" role="tab" aria-selected={on} onClick={() => setMetric(k)}
+                  style={{ padding: '5px 10px', borderRadius: 7, border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 12, fontWeight: 600, background: on ? (dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.08)') : 'transparent', color: on ? t.text : t.textSecondary }}>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+
         {/* Range + chart type in one row: six main ranges as a segmented bar, the other ranges and the
-            chart types in two menus (Joshua, 2026-11-20: too many buttons). Every option is still there. */}
-        {(() => {
+            chart types in two menus (Joshua, 2026-11-20: too many buttons). Every option is still there.
+            Price only, like the indicators: quarters have no range or candles to pick. */}
+        {showsPrice && (() => {
           const MAIN = ['live', '1d', '5d', '1mo', '1y', 'max'];
           const more = RANGES.filter(r => !MAIN.includes(r.key));
           const inMore = more.some(r => r.key === range);
@@ -1071,7 +1092,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
         })()}
 
         {/* Indicators Button + Active Tags */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
+        <div style={{ display: showsPrice ? 'flex' : 'none', alignItems: 'center', gap: 6, marginBottom: 10, flexWrap: 'wrap' }}>
           <button
             onClick={() => setShowIndicatorPanel(!showIndicatorPanel)}
             style={{
@@ -1122,7 +1143,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
         </div>
 
         {/* Indicator Library Panel */}
-        {showIndicatorPanel && (
+        {showsPrice && showIndicatorPanel && (
           <div style={{
             ...glass, padding: 12, marginBottom: 10,
             display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6,
@@ -1169,7 +1190,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
         )}
 
         {/* Indicator Settings Editor */}
-        {editingIndicator && (() => {
+        {showsPrice && editingIndicator && (() => {
           const ind = activeIndicators.find(i => i.id === editingIndicator);
           if (!ind) return null;
           const lib = INDICATOR_LIBRARY.find(l => l.key === ind.key);
@@ -1225,9 +1246,9 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
           onClick={e => e.stopPropagation()}
           style={fullChart
             ? { position: 'fixed', inset: 0, zIndex: 10000, background: t.bg, padding: '56px 12px 24px' }
-            : { ...glass, position: 'relative', padding: '12px 8px 8px', marginBottom: oscillators.length > 0 ? 4 : 12, height: fullscreen ? 'clamp(280px, 58dvh, 760px)' : 260 }}
+            : { ...glass, position: 'relative', padding: '12px 8px 8px', marginBottom: showsPrice && oscillators.length > 0 ? 4 : 12, height: fullscreen ? 'clamp(280px, 58dvh, 760px)' : 260 }}
         >
-          {history.length > 0 && (
+          {showsPrice && history.length > 0 && (
             <button
               type="button"
               onClick={() => setFullChart(f => !f)}
@@ -1247,7 +1268,19 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
               </svg>
             </button>
           )}
-          {historyLoading ? (
+          {metricPoints ? (
+            <div style={{ display: 'grid', gridTemplateColumns: `repeat(${metricPoints.length}, 1fr)`, gap: 6, height: '100%' }}>
+              {metricPoints.map((p) => (
+                <div key={p.date} style={{ display: 'flex', flexDirection: 'column', textAlign: 'center', minHeight: 0 }}>
+                  <div style={{ flex: 1, minHeight: 0, display: 'flex', justifyContent: 'center', alignItems: 'flex-end' }}>
+                    <div style={{ width: '50%', maxWidth: 48, height: `${Math.abs(p.value) / Math.max(...metricPoints.map((q) => Math.abs(q.value)), 0.01) * 100}%`, background: '#0A84FF', borderRadius: 4 }} />
+                  </div>
+                  <div style={{ fontSize: 11, fontWeight: 600, color: t.text, marginTop: 4 }}>{metric === 'pe' ? p.value.toFixed(1) : formatMarketCap(p.value)}</div>
+                  <div style={{ fontSize: 10, color: t.textTertiary || t.textSecondary }}>{new Date(p.date).toLocaleDateString(undefined, { month: 'short', year: '2-digit', timeZone: 'UTC' })}</div>
+                </div>
+              ))}
+            </div>
+          ) : historyLoading ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: t.textTertiary, fontSize: 12 }}>
               Loading chart...
             </div>
@@ -1262,7 +1295,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
         </div>)}
 
         {/* Oscillator Sub-Chart */}
-        {oscillators.length > 0 && (
+        {showsPrice && oscillators.length > 0 && (
           <div style={{ ...glass, padding: '8px 8px 4px', marginBottom: 12, height: 100 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4, paddingLeft: 4 }}>
               {oscillators.map(ind => {
@@ -1321,38 +1354,6 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
             </div>
           ))}
         </div>
-
-        {/* Market cap and P/E by quarter, one tab each; the price is the chart above */}
-        {(() => {
-          const tabs = [['marketCap', 'Market Cap'], ['pe', 'P/E']].filter(([key]) => valuation?.[key]?.length > 1);
-          if (!tabs.length) return null;
-          const [key] = tabs.find(([k]) => k === metric) || tabs[0];
-          const points = valuation[key];
-          const top = Math.max(...points.map((p) => Math.abs(p.value)), 0.01);
-          return (
-            <div style={{ ...glass, padding: 14, marginBottom: 12 }}>
-              <div role="tablist" aria-label="Chart metric" style={{ display: 'flex', gap: 6, marginBottom: 10 }}>
-                {tabs.map(([k, label]) => (
-                  <button key={k} type="button" role="tab" aria-selected={k === key} onClick={() => setMetric(k)}
-                    style={{ padding: '5px 10px', borderRadius: 7, border: 'none', cursor: 'pointer', fontFamily: font, fontSize: 12, fontWeight: 600, background: k === key ? (dark ? 'rgba(255,255,255,0.16)' : 'rgba(0,0,0,0.08)') : 'transparent', color: k === key ? t.text : t.textSecondary }}>
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div style={{ display: 'grid', gridTemplateColumns: `repeat(${points.length}, 1fr)`, gap: 6 }}>
-                {points.map((p) => (
-                  <div key={p.date} style={{ textAlign: 'center' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'flex-end', height: 56 }}>
-                      <div style={{ width: 16, height: `${Math.abs(p.value) / top * 100}%`, background: '#0A84FF', borderRadius: 2 }} />
-                    </div>
-                    <div style={{ fontSize: 11, fontWeight: 600, color: t.text, marginTop: 4 }}>{key === 'pe' ? p.value.toFixed(1) : formatMarketCap(p.value)}</div>
-                    <div style={{ fontSize: 10, color: t.textTertiary || t.textSecondary }}>{new Date(p.date).toLocaleDateString(undefined, { month: 'short', year: '2-digit', timeZone: 'UTC' })}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })()}
 
         {/* Analysts: consensus and mean price target against today's price */}
         {analysts && price > 0 && (
