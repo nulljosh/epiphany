@@ -153,6 +153,55 @@ struct AnalystLine: View {
     }
 }
 
+/// Market cap and P/E by quarter. From /api/earnings-history.
+struct ValuationHistory: Decodable, Equatable {
+    struct Point: Decodable, Equatable {
+        let date: String
+        let value: Double
+    }
+    let marketCap: [Point]
+    let pe: [Point]
+}
+
+/// One tab per metric; the price is the stock's own chart.
+struct ValuationCard: View {
+    let history: ValuationHistory
+    @State private var metric = "Market Cap"
+
+    var body: some View {
+        let tabs = [("Market Cap", history.marketCap), ("P/E", history.pe)].filter { $0.1.count > 1 }
+        if let shown = tabs.first(where: { $0.0 == metric }) ?? tabs.first {
+            let top = max(shown.1.map { abs($0.value) }.max() ?? 0.01, 0.01)
+            VStack(alignment: .leading, spacing: 10) {
+                Picker("Chart metric", selection: Binding(get: { shown.0 }, set: { metric = $0 })) {
+                    ForEach(tabs, id: \.0) { Text($0.0).tag($0.0) }
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                HStack(alignment: .bottom, spacing: 6) {
+                    ForEach(shown.1, id: \.date) { p in
+                        VStack(spacing: 4) {
+                            RoundedRectangle(cornerRadius: 2).fill(Palette.appleBlue)
+                                .frame(width: 16, height: 56 * abs(p.value) / top)
+                                .frame(height: 56, alignment: .bottom)
+                            Text(shown.0 == "P/E" ? String(format: "%.1f", p.value) : CurrencyFormatter.formatAbbreviated(p.value))
+                                .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                            // "2026-09-30" -> "2026-09"
+                            Text(String(p.date.prefix(7))).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .accessibilityElement(children: .combine)
+                    }
+                }
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .padding(.horizontal)
+        }
+    }
+}
+
 /// Last four quarters as estimate and actual bars on a stock's page; nothing when there's no history (funds, crypto).
 struct EarningsHistoryCard: View {
     let symbol: String
@@ -161,9 +210,11 @@ struct EarningsHistoryCard: View {
     @State private var analysts: AnalystTarget?
     @State private var insiders: InsiderActivity?
     @State private var ownership: Ownership?
+    @State private var valuation: ValuationHistory?
 
     var body: some View {
         Group {
+            if let valuation { ValuationCard(history: valuation) }
             if let analysts, price > 0 { AnalystLine(target: analysts, price: price) }
             if let insiders { InsiderCard(activity: insiders) }
             if let ownership { OwnershipCard(ownership: ownership) }
@@ -203,6 +254,7 @@ struct EarningsHistoryCard: View {
             analysts = h?.analysts
             insiders = h?.insiders
             ownership = h?.ownership
+            valuation = h?.valuation
         }
     }
 }

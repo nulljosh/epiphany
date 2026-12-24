@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { parseEarningsHistory, parseAnalysts } from '../../server/api/earnings-history.js';
+import { parseEarningsHistory, parseAnalysts, parseValuation } from '../../server/api/earnings-history.js';
+
+describe('parseValuation', () => {
+  it('joins the quarters and the trailing value, oldest first, skipping gaps', () => {
+    const p = (asOfDate, raw) => ({ asOfDate, reportedValue: { raw } });
+    const series = (type, points) => ({ meta: { type: [type] }, [type]: points });
+    const json = { timeseries: { result: [
+      series('trailingMarketCap', [p('2026-12-21', 3e12)]),
+      series('quarterlyMarketCap', [p('2026-09-30', 2.8e12), null, p('2026-06-30', 2.5e12)]),
+      { meta: { type: ['quarterlyPeRatio'] } },
+    ] } };
+    expect(parseValuation(json)).toEqual({
+      marketCap: [{ date: '2026-06-30', value: 2.5e12 }, { date: '2026-09-30', value: 2.8e12 }, { date: '2026-12-21', value: 3e12 }],
+      pe: [],
+    });
+    expect(parseValuation(null)).toEqual({ marketCap: [], pe: [] });
+  });
+});
 
 describe('parseEarningsHistory', () => {
   it('keeps quarters with both numbers, labels them, and turns surprise into percent', () => {

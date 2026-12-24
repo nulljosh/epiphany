@@ -168,10 +168,11 @@ struct TickerBarView: View {
 
 private struct TickerItemView: View {
     let item: TickerDisplayItem
+    @ScaledMetric(relativeTo: .subheadline) var dotPitch: CGFloat = 1.75
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(item.symbol)
+            DotMatrixText(text: item.symbol, pitch: dotPitch)
                 .font(.subheadline.weight(.bold))
                 .foregroundStyle(Palette.text)
 
@@ -180,7 +181,7 @@ private struct TickerItemView: View {
                     .frame(width: 32, height: 16)
             }
 
-            Text(item.priceText)
+            DotMatrixText(text: item.priceText, pitch: dotPitch)
                 .font(.subheadline.weight(.semibold).monospacedDigit())
                 .foregroundStyle(item.changeColor)
         }

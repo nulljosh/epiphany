@@ -74,20 +74,3 @@ enum SpendGroup: String, CaseIterable, Identifiable {
         }
     }
 }
-
-/// The colour key under a spending chart. A grid, so names wrap to a new row instead of running off the edge.
-struct SpendGroupLegend: View {
-    let months: [FinanceData.SpendingMonth]
-
-    var body: some View {
-        let used = Set(months.flatMap { SpendGroup.rows($0.categories).map(\.group) })
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 88), alignment: .leading)], alignment: .leading, spacing: 6) {
-            ForEach(SpendGroup.allCases.filter(used.contains)) { group in
-                HStack(spacing: 5) {
-                    RoundedRectangle(cornerRadius: 2).fill(group.color).frame(width: 8, height: 8)
-                    Text(group.rawValue).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
-                }
-            }
-        }
-    }
-}

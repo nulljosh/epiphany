@@ -23,7 +23,7 @@ v1.0 passed App Store review, live within 24h: https://apps.apple.com/app/epipha
 3. TestFlight: install via internal testing, smoke-test login/map/markets/portfolio
 4. Listing: screenshots from iPhone 17 Pro simulator (⌘S; 1320×2868), description below,
    keywords, support URL https://epiphany.jaybulb.com,
-   privacy URL https://epiphany.jaybulb.com/privacy
+   privacy URL https://epiphany.jaybulb.com/privacy.html
 5. App Privacy questionnaire — declare, all "linked to you", none used for tracking:
    - Contact Info → Email Address (account)
    - Location → Coarse Location (map features)
