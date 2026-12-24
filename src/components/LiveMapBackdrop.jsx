@@ -1,9 +1,10 @@
-import { Fragment, memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo,useCallback, useEffect, useRef, useState } from 'react';
 import Supercluster from 'supercluster';
 import { routeHTML } from '../utils/flightRoute';
 import { currentFix, retarget, step } from '../utils/flightMotion';
 import { SYSTEM_FONT } from '../utils/formatting';
 import { inWindow } from '../utils/mapWindow';
+import { eventReach } from '../utils/mapFit';
 import { BIG_CITIES } from '../utils/cities';
 import { useVisibilityPolling } from '../hooks/useVisibilityPolling';
 import { alertHere } from '../utils/alertHere';
@@ -28,9 +29,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
 // Emoji pins at Joshua's ask (2026-10-29): the glyph says what it is, no legend needed.
 const EMOJI_CSS = 'width:24px;height:24px;font-size:18px;line-height:24px;text-align:center;cursor:pointer;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));';
 const WINDOW_CHOICES = [[1, 'Last hour'], [6, 'Last 6 hours'], [24, 'Last 24 hours'], [0, 'Any time']];
-const FILTER_LAYERS = [['incidents', 'Incidents'], ['crime', 'Crime'], ['traffic', 'Traffic'], ['flights', 'Flights'], ['weather', 'Weather'], ['earthquakes', 'Earthquakes'], ['wildfires', 'Wildfires'], ['aqi', 'Air quality'], ['storms', 'Storms'], ['rain', 'Rain radar']];
-// Sub-filters under Flights, keyed into mapLayers like the layers above; `kind` comes from /api/flights.
-const FLIGHT_KINDS = [['passenger', 'Passenger'], ['cargo', 'Cargo'], ['military', 'Military'], ['private', 'Private']];
+// Per-kind flight switches live in mapLayers (set in Settings); `kind` comes from /api/flights.
 const flightKey = (kind) => `flights_${kind || 'private'}`;
 const ALERT_FILL = { red: '#ef4444', orange: '#f97316', yellow: '#eab308' };
 const CATEGORY_EMOJI = { Restaurants: '🍽️', Coffee: '☕', Gas: '⛽', Parks: '🌳', Shopping: '🛍️', Groceries: '🛒' };
@@ -234,6 +233,7 @@ function venueExtrasHTML(details) {
   return `<div style="margin-top:8px">
     ${photos ? `<div style="display:flex;gap:6px;overflow-x:auto">${photos}</div>` : ''}
     ${rating}${openStatus}${reviews}
+    ${details.yelpUrl ? `<a href="${esc(details.yelpUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;color:#60a5fa;font-size:11px;text-decoration:underline">Reviews on Yelp &#8594;</a>` : ''}
   </div>`;
 }
 
@@ -268,7 +268,7 @@ function createMarker(maplibregl, map, markersArray, css, title, data, lon, lat,
   );
 }
 
-function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo = true, chrome = true }) {
+function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome = true }) {
   const storedGeoRef = useRef(loadStoredGeo());
   const storedGeo = storedGeoRef.current;
   const initPos = useRef(storedGeo || DEFAULT_CENTER).current;
@@ -282,6 +282,8 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
   const centerRef = useRef(initPos);
   const sawGeoGrantedRef = useRef(false);
   const pendingFlyRef = useRef(null);
+  // The first GPS fix, held until the map has zoomed to fit the events around it. undefined = no fix yet, null = done.
+  const fitHomeRef = useRef(undefined);
   const darkRef = useRef(dark);
   const P = dark
     ? { panel: 'rgba(2,6,23,0.88)', solid: 'rgba(2,6,23,0.96)', line: 'rgba(255,255,255,0.24)', ink: '#fff', sub: '#94a3b8', active: '#334155', input: '#101827', link: '#9ecbff', shadow: '0 8px 30px rgba(0,0,0,.35)' }
@@ -465,6 +467,7 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
         clearTimeout(watchdog);
         if (bridgeTimer) clearTimeout(bridgeTimer);
         const next = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+        if (fitHomeRef.current === undefined) fitHomeRef.current = next;
         setCenter(next);
         setUserPosition(next);
         // Skip flyTo if map already centered near this position (avoids jump on iOS)
@@ -564,6 +567,8 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
         });
         // The landing map is inert, so zoom buttons there did nothing.
         if (chrome) map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-left');
+        // Moved by hand: leave the zoom alone from here on. Only gestures and the zoom buttons carry originalEvent.
+        map.on('movestart', (e) => { if (e.originalEvent && fitHomeRef.current) fitHomeRef.current = null; });
         map.on('moveend', () => {
           const c = map.getCenter();
           setCenter((prev) => {
@@ -711,6 +716,7 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
           setPayload((prev) => {
             const merge = (resp, key, prevArr) => (resp == null ? prevArr : (resp[key] || []));
             return {
+              at: { lat: center.lat, lon: center.lon },
               incidents: merge(inc, 'incidents', prev.incidents),
               trafficIncidents: merge(traffic, 'incidents', prev.trafficIncidents),
               earthquakes: merge(eq, 'earthquakes', prev.earthquakes),
@@ -738,6 +744,40 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
     const id = setInterval(fetchSituation, 120000);
     return () => { cancelled = true; clearInterval(id); };
   }, [center.lat, center.lon]);
+
+  // Once per visit, when the events around you first land: zoom out until enough of them show.
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    const home = fitHomeRef.current;
+    if (!autoGeo || !map || !home || !payload.at || km(home, payload.at) > 5) return;
+    const fit = () => {
+      if (fitHomeRef.current !== home) return;
+      fitHomeRef.current = null;
+      const c = map.getCenter();
+      if (km(home, { lat: c.lat, lon: c.lng }) > 15) return; // a search already took the map elsewhere
+      const on = (layer, items) => (mapLayers[layer] === false ? [] : items);
+      const reach = eventReach(home, [
+        ...on('incidents', payload.incidents.filter((i) => i.category === 'construction' && inWindow(i.reported_at ?? i.reportedAt, windowHours))),
+        ...on('incidents', payload.emergencyIncidents),
+        ...on('traffic', payload.trafficIncidents.map((t) => t.position || {})),
+        ...on('crime', payload.crimeIncidents.filter((i) => inWindow(i.timestamp, windowHours))),
+        ...on('localEvents', payload.localEvents.filter((e) => e.kind === 'event')),
+        ...on('earthquakes', payload.earthquakes.filter((q) => inWindow(q.time, windowHours))),
+        ...on('wildfires', payload.wildfires),
+      ].map(extractCoords).filter(Boolean));
+      if (reach == null) return;
+      // Padding leaves room for the 120px the map sits above you, as in the fly-to.
+      const camera = map.cameraForBounds(
+        [[home.lon - reach, home.lat - reach], [home.lon + reach, home.lat + reach]],
+        { padding: { top: 140, bottom: 140, left: 40, right: 40 }, maxZoom: GEO_DETAIL_ZOOM },
+      );
+      if (!camera || camera.zoom > map.getZoom() - 0.3) return;
+      map.easeTo({ center: [home.lon, home.lat], zoom: camera.zoom, offset: [0, 120], duration: 900 });
+    };
+    // Let the flight to your location land first.
+    if (map.isMoving() || pendingFlyRef.current) map.once('moveend', fit);
+    else fit();
+  }, [payload, userPosition, mapLoaded]);
 
   // User pin + local pulse -- render immediately on map load, no API dependency
   const userMarkersRef = useRef([]);
@@ -1470,31 +1510,6 @@ function LiveMapBackdrop({ dark, mapLayers, onLayersChange, onMapReady, autoGeo 
                   {text}
                 </label>
               ))}
-              {onLayersChange && (
-                <>
-                  <div style={{ fontSize: 11, color: P.sub, margin: '6px 0 2px' }}>Show</div>
-                  {FILTER_LAYERS.map(([key, text]) => (
-                    <Fragment key={key}>
-                    <label style={{ display: 'flex', gap: 8, alignItems: 'center', minHeight: 28, cursor: 'pointer' }}>
-                      <input type="checkbox" checked={mapLayers[key] !== false}
-                        onChange={(e) => onLayersChange((prev) => ({ ...prev, [key]: e.target.checked }))} />
-                      {text}
-                    </label>
-                  {key === 'flights' && mapLayers.flights !== false && (
-                    <div role="group" aria-label="Flight kinds" style={{ display: 'flex', flexWrap: 'wrap', gap: '0 12px', paddingLeft: 24 }}>
-                      {FLIGHT_KINDS.map(([kind, text]) => (
-                        <label key={kind} style={{ display: 'flex', gap: 6, alignItems: 'center', minHeight: 28, cursor: 'pointer', color: P.sub }}>
-                          <input type="checkbox" checked={mapLayers[flightKey(kind)] !== false}
-                            onChange={(e) => onLayersChange((prev) => ({ ...prev, [flightKey(kind)]: e.target.checked }))} />
-                          {text}
-                        </label>
-                      ))}
-                    </div>
-                  )}
-                    </Fragment>
-                  ))}
-                </>
-              )}
               <div style={{ fontSize: 11, color: P.sub, margin: '6px 0 2px' }}>Saved places</div>
               {savedPlaces.map((sp) => {
                 const n = nearbyCount(sp, [...payload.incidents, ...payload.crimeIncidents, ...payload.trafficIncidents.filter((t) => t.status !== 'resolved').map((t) => t.position || {})]);

@@ -11,7 +11,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Live autopilot caps:** live mode caps a trade at $50 but SSO is about $70 and BIL about $91, so Trend 2x buys nothing. Size by `allocation` % of balance, then rerun `impact-test` (local CRON_SECRET is stale).
 - [ ] **App Store:** 6.13.0 for iPhone and Mac (Pro Monthly and Yearly with their subscription group in the Mac submission) was SUBMITTED 2026-12-21. The iPhone build was rejected by an automated check for a missing Terms of Use link; the link was added and it was resubmitted the same evening (WAITING_FOR_REVIEW). The Mac build and both Pro subscriptions are IN_REVIEW; the Mac description still lacks the Terms link (add it if rejected, or on the next version). 6.11.0 history: submitted for iOS and Mac on 2026-11-25 (build 202611251954, Joshua's yes past the week gate). Done 2026-12-18: 6.11.0 is live, the price is $0 and EPIPHANY_FREE_SINCE is 2026-12-19T19:53:54Z. Status read from App Store Connect on 2026-12-22: iPhone 6.13.0 is WAITING_FOR_REVIEW, Mac 6.13.0 is IN_REVIEW, and 6.11.0 is live on both. That read did not cover the Pro subscriptions. Still open: the native Pro purchase above, until then only US users can reach checkout from the app.
 - [ ] **6.13.0 review** (2026-12-21): the iPhone app was rejected by an automated check for no Terms of Use link in the description. Link added, resubmitted the same evening, same build. The Mac description still lacks it (locked while in review): add it if the Mac is rejected, or on its next version.
-- [ ] **App icon:** the lyre is the last of the god theme, and Co-Stanza uses the same harp. Pick a new mark (`/icon`).
+- [ ] **App icon:** the new mark is a map pin with rising bars. The SVGs, the `.icon` files, the splash and every PNG are done. Left: new App Store screenshots with the new icon (see the Refresh screenshots item).
 - [ ] **Keys:** Brave Search or Google CSE (without one, People finds only names on Wikidata and Wikipedia), FRED (macro series), a new Yelp key (Fusion went paid).
 - [ ] **SnapTrade:** confirm billing in the dashboard; manual refreshes may be billed per call (sync asks at most every 3 hours per user).
 - [ ] **Statements:** re-upload June 2026 and upload April 2026 from the Wealthsimple Cash account.
@@ -27,14 +27,18 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] Verify an iOS statement upload with a real PDF.
 - [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots.
-- [ ] Gain chart, next: the web has value and cost basis toggles from the daily snapshots. Open: the amount invested line (deposits are not recorded), and iOS and Mac (the watch has no chart).
+- [ ] Gain chart, next: web, iPhone and Mac have value and cost basis toggles from the daily snapshots (the watch has no chart). Open: the amount invested line (deposits are not recorded).
 
 ## Markets and stocks
+- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass.)
+- [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders. The iPhone and Mac apps now do all five on the device (no web or watch), and iOS decides when the background check runs. Still open: instant server push, which needs an APNs key.
+- [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
+- [ ] Rerun `backtest.py watchlist`, `etfs`, `sp500` and `btc-years`, then `whitepaper`: the winner table is generated from results.json, but its numbers were copied from the saved `tradingview/results-*.txt` runs, so they are rounded.
 - [ ] Ticker bar: Wall Street tape look (dotted font).
 - [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
-- [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
-- [ ] Rerun `backtest.py watchlist`, `etfs`, `sp500` and `btc-years`, then `whitepaper`: the winner table is generated from results.json, but its numbers were copied from the saved `tradingview/results-*.txt` runs, so they are rounded.
+- [ ] Chart metric tabs, next: web, iPhone and Mac show Market cap and P/E tabs by quarter in a card under the chart (Yahoo's history, about six points; the watch has no chart). Open: the same tabs on the price chart itself, following its range.
+- [ ] Move the last WHITEPAPER benchmark table from `backtest.py` (the Double 7s winner table: stocks, index funds, watchlist, Bitcoin) into results.json when the watchlist and Bitcoin are rerun. The S&P 500 and sp-century tables are done.
 
 ## Mobbin: stock view (2026-11-20: Robinhood, TradingView, Yahoo Finance, Apple Stocks, Webull, Public, Stock Events, moomoo)
 | Gap | Apps | Size | Status |
@@ -48,13 +52,13 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Map
 - [ ] Incidents like a local gas line fire: find a feed that carries them.
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
-- [ ] Map overlay UI from the design kit, with the settings moved into Settings.
+- [ ] Map overlay UI from the design kit. (Layer toggles and map style are now in Settings; the restyle is open.)
 ## Apps and settings
 - [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
 
 ## QA (2026-12-07)
-- [ ] Run the iPhone app (no simulator on this Mac). The Mac windows were checked from photos on 2026-12-21; the map location button is still untested.
+- [ ] Run the iPhone app (no simulator on this Mac). The Mac windows were checked from photos on 2026-12-21; the map location button now has its permission and is still untested.
 
 ## Ingested 2026-11-29
 - [ ] UI and icon inspiration (screenshots notes/attachments/2026-11-29/23373-*.png)
@@ -70,8 +74,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] (Note "Epiphany") Mac: make the nav bar more native and integrated. In the screenshots it is a floating five-tab bar that covers the content behind it.
 - [ ] (Note "Epiphany") Mac Settings UI needs an overhaul, "this is a mess". The screenshot shows Map Sources: a long stack of toggle cards, with the Flights checkboxes (Passenger, Cargo, Military, Private) floating centred and out of line. Local screenshot: notes/attachments/2026-12-22/24519-1.png
 - [ ] (Note "Epiphany") Portfolio should have the value up top, and account information, spending etc. below. Today Accounts sits above Total Value. Local screenshot: notes/attachments/2026-12-22/24519-2.png
-- [ ] (Note "Epiphany") Simplify the graphs, "they're way too complicated": Spending & Savings Forecast (confidence band, and the forecast line doubles back on itself from December to May, which looks like a bug) and the stacked By Month bars. Local screenshot: notes/attachments/2026-12-22/24519-3.png
+- [x] (Note "Epiphany") Simplify the graphs, "they're way too complicated": Spending & Savings Forecast (confidence band, and the forecast line doubles back on itself from December to May, which looks like a bug) and the stacked By Month bars. Local screenshot: notes/attachments/2026-12-22/24519-3.png
 - [ ] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
 - [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
-- [ ] (Note "Epiphany") Situation (map) should zoom to an appropriate level automatically and intelligently, so that enough events show, and should go to the user's location automatically.
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.

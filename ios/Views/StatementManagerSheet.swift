@@ -163,6 +163,8 @@ struct StatementManagerSheet: View {
                 await MainActor.run {
                     isUploading = false
                     statements = updatedStatements
+                    // The Portfolio cards behind this sheet read appState, not the sheet's own list.
+                    appState.statements = updatedStatements
                     let newMonth = updatedStatements.first { $0.filename == filename }?.spendingMonth
                         ?? updatedStatements.last?.spendingMonth
                     if let newMonth {

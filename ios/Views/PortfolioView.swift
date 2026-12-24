@@ -260,6 +260,8 @@ struct PortfolioView: View {
                 .padding(.horizontal)
             DividendCalendarCard(holdings: portfolio.holdings, stocks: appState.stocks)
                 .padding(.horizontal)
+            GainChartCard()
+                .padding(.horizontal)
             sectionCardWithAccessory("Holdings", accessory: {
                 Menu {
                     Picker("Sort by", selection: $holdingSort) {
@@ -809,14 +811,9 @@ struct PortfolioView: View {
                     .foregroundStyle(.secondary)
 
                     if let savings = savingsForecast {
-                        HStack(spacing: 4) {
-                            Circle()
-                                .fill(Palette.warningAmber)
-                                .frame(width: 6, height: 6)
-                            Text("Avg savings: \(savings.avgMonthlySavings, format: .currency(code: currencyCode))/mo")
-                                .font(.caption)
-                                .foregroundStyle(Palette.warningAmber)
-                        }
+                        Text("Avg savings: \(savings.avgMonthlySavings, format: .currency(code: currencyCode))/mo")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
                 }
             } else {
@@ -828,7 +825,6 @@ struct PortfolioView: View {
             Chart {
                 spendingActualMarks(months: months)
                 spendingForecastMarks(forecast: forecast)
-                savingsForecastMarks()
                 spendingSelectionMark()
             }
             .frame(height: 220)
@@ -906,44 +902,12 @@ struct PortfolioView: View {
     private func spendingForecastMarks(forecast: SpendingForecast?) -> some ChartContent {
         if let forecast {
             ForEach(forecast.points) { point in
-                AreaMark(
-                    x: .value("Month", point.month),
-                    yStart: .value("Low", point.low),
-                    yEnd: .value("High", point.high),
-                    series: .value("Line", "Spending range")
-                )
-                .foregroundStyle(Palette.successGreen.opacity(0.18))
-
                 LineMark(
                     x: .value("Month", point.month),
                     y: .value("Median Forecast", point.median),
                     series: .value("Line", "Spending forecast")
                 )
                 .foregroundStyle(Palette.successGreen)
-                .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
-                .interpolationMethod(.linear)
-            }
-        }
-    }
-
-    @ChartContentBuilder
-    private func savingsForecastMarks() -> some ChartContent {
-        if let forecast = savingsForecast {
-            ForEach(forecast.points) { point in
-                AreaMark(
-                    x: .value("Month", point.month),
-                    yStart: .value("Savings Low", max(0, point.low)),
-                    yEnd: .value("Savings High", max(0, point.high)),
-                    series: .value("Line", "Savings range")
-                )
-                .foregroundStyle(Palette.warningAmber.opacity(0.15))
-
-                LineMark(
-                    x: .value("Month", point.month),
-                    y: .value("Savings Forecast", max(0, point.median)),
-                    series: .value("Line", "Savings forecast")
-                )
-                .foregroundStyle(Palette.warningAmber)
                 .lineStyle(StrokeStyle(lineWidth: 2, dash: [6, 4]))
                 .interpolationMethod(.linear)
             }
@@ -1122,13 +1086,11 @@ struct PortfolioView: View {
             } else {
                 Chart {
                     ForEach(months) { month in
-                        ForEach(SpendGroup.rows(month.categories)) { row in
-                            BarMark(
-                                x: .value("Month", month.month),
-                                y: .value("Amount", row.amount)
-                            )
-                            .foregroundStyle(row.group.color)
-                        }
+                        BarMark(
+                            x: .value("Month", month.month),
+                            y: .value("Amount", month.total)
+                        )
+                        .foregroundStyle(Palette.appleBlue)
                     }
                 }
                 .frame(height: 200)
@@ -1166,7 +1128,6 @@ struct PortfolioView: View {
                         }
                     }
                 }
-                SpendGroupLegend(months: months)
             }
         }
         .padding(Spacing.smPlus)

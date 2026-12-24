@@ -256,8 +256,11 @@ struct MarketsView: View {
                         }
                     } label: {
                         Image(systemName: "arrow.clockwise").accessibilityLabel("Refresh")
+                            .frame(width: 28, height: 28)
+                            .contentShape(Circle())
+                            .liquidGlass(in: Circle(), interactive: true, fallback: .ultraThinMaterial)
                     }
-                    .buttonStyle(.borderless)
+                    .buttonStyle(.plain)
                 }
                 .padding(.horizontal)
                 .padding(.vertical, 8)
@@ -363,8 +366,12 @@ struct MarketsView: View {
                     selectedAsset = nil
                 } label: {
                     Label("Overview", systemImage: "chevron.left")
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .contentShape(Capsule())
+                        .liquidGlass(in: Capsule(), interactive: true, fallback: .ultraThinMaterial)
                 }
-                .buttonStyle(.borderless)
+                .buttonStyle(.plain)
                 .keyboardShortcut(.cancelAction)
                 Spacer()
             }
@@ -521,14 +528,8 @@ struct MarketsView: View {
                 .font(.caption.weight(.semibold))
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
-                .background(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .fill(Color.primary.opacity(0.07))
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                        .stroke(Color.primary.opacity(0.06), lineWidth: 1)
-                )
+                .contentShape(Capsule())
+                .liquidGlass(in: Capsule(), interactive: true, fallback: .ultraThinMaterial)
         }
         .buttonStyle(.plain)
     }
