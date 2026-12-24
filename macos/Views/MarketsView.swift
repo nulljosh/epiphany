@@ -268,7 +268,7 @@ struct MarketsView: View {
                         .foregroundStyle(.orange)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.vertical, 4)
-                        .background(.black.opacity(0.4))
+                        .background(.quaternary)
                 }
 
                 if let fgScore = appState.fearGreedScore, let fgRating = appState.fearGreedRating {
@@ -426,6 +426,16 @@ struct MarketsView: View {
                     let query = searchText.trimmingCharacters(in: .whitespaces)
                     if !query.isEmpty, searchedQuery == query, filteredItems.isEmpty, searchResults.isEmpty {
                         ContentUnavailableView.search(text: query).padding(.top, 32)
+                    } else if query.isEmpty, filteredItems.isEmpty, signalFilter != nil || activeList != nil {
+                        // An empty list or a signal nothing has used to leave the column blank.
+                        ContentUnavailableView {
+                            Label("Nothing to show", systemImage: "line.3.horizontal.decrease.circle")
+                        } description: {
+                            Text("Nothing here matches this list and signal.")
+                        } actions: {
+                            Button("Show everything") { signalFilter = nil; activeList = nil }
+                        }
+                        .padding(.top, 32)
                     }
                     ForEach(filteredItems) { item in
                         marketRow(item)
@@ -696,6 +706,7 @@ private struct AssetDetailView: View {
     @State private var stats: [(String, String)] = []
     @State private var livePrice: Double?
     @State private var tallChart = false
+    @State private var scrub: (date: Date, price: Double)?
     @State private var showSMA = true
     @State private var showEMA = true
 
@@ -711,6 +722,41 @@ private struct AssetDetailView: View {
 
     private var rangeName: String { LivePrice.rangeName(range) }
 
+    private func scrubLabel(_ date: Date) -> String {
+        let intraday = ["1m", "15m", "1d", "5d"].contains(range)
+        return date.formatted(intraday ? .dateTime.month(.abbreviated).day().hour().minute() : .dateTime.month(.abbreviated).day().year())
+    }
+
+    @ChartContentBuilder
+    private func scrubMarks(color: Color) -> some ChartContent {
+        if let scrub {
+            RuleMark(x: .value("Date", scrub.date))
+                .foregroundStyle(.secondary.opacity(0.5))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            PointMark(x: .value("Date", scrub.date), y: .value("Price", scrub.price))
+                .foregroundStyle(color)
+                .symbolSize(50)
+        }
+    }
+
+    /// Drag the chart to read any point, same as a stock.
+    private func scrubLayer(proxy: ChartProxy, points: [(Date, Double)]) -> some View {
+        GeometryReader { geo in
+            Rectangle().fill(.clear).contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            guard let plot = proxy.plotFrame,
+                                  let date: Date = proxy.value(atX: value.location.x - geo[plot].origin.x),
+                                  let closest = points.min(by: { abs($0.0.timeIntervalSince(date)) < abs($1.0.timeIntervalSince(date)) })
+                            else { return }
+                            scrub = (closest.0, closest.1)
+                        }
+                        .onEnded { _ in scrub = nil }
+                )
+        }
+    }
+
     var body: some View {
         let color = changePercent >= 0 ? Palette.successGreen : Palette.dangerRed
         // Inline in the pane now, so the tall chart and stats scroll instead of clipping on a short window.
@@ -720,11 +766,16 @@ private struct AssetDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.name).font(.title2.weight(.bold))
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(CurrencyFormatter.formatPrice(price)).font(.title.weight(.semibold).monospacedDigit())
+                            Text(CurrencyFormatter.formatPrice(scrub?.price ?? price)).font(.title.weight(.semibold).monospacedDigit())
                                 .contentTransition(.numericText(value: price))
-                            Text(String(format: "%@%.2f%%", changePercent >= 0 ? "+" : "", changePercent))
-                                .font(.headline.monospacedDigit()).foregroundStyle(color)
-                                .contentTransition(.numericText(value: changePercent))
+                            if let scrub {
+                                Text(scrubLabel(scrub.date))
+                                    .font(.headline.monospacedDigit()).foregroundStyle(.secondary)
+                            } else {
+                                Text(String(format: "%@%.2f%%", changePercent >= 0 ? "+" : "", changePercent))
+                                    .font(.headline.monospacedDigit()).foregroundStyle(color)
+                                    .contentTransition(.numericText(value: changePercent))
+                            }
                         }
                         .animation(.snappy, value: price)
                     }
@@ -760,9 +811,11 @@ private struct AssetDetailView: View {
                                 .foregroundStyle(Palette.slate)
                         }
                     }
+                    scrubMarks(color: color)
                 }
                 .chartXAxis(.hidden)
                 .chartYScale(domain: .automatic(includesZero: false))
+                .chartOverlay { proxy in scrubLayer(proxy: proxy, points: points) }
                 .frame(height: tallChart ? 520 : 220)
                 VStack(spacing: 0) {
                     ForEach(rows, id: \.0) { row in
