@@ -150,7 +150,7 @@ export default function PerformancePanel({ dark, t, labelStyle }) {
       )}
 
       <div style={{ fontSize: 11, color: t.textTertiary, marginTop: 12 }}>
-        Based on your saved daily snapshots. A month counts from its last saved day, so gaps leave months blank.
+        Based on your saved daily snapshots. Money you add or take out counts as a change too. A month counts from its last saved day, so gaps leave months blank.
       </div>
     </Card>
   );
