@@ -20,6 +20,7 @@ import { groupSpending, spendGroup } from '../utils/spendGroups';
 import { AutopilotCard } from './TradeWorkflow';
 import PilotsCard from './PilotsCard';
 import GainChart from './GainChart';
+import PerformancePanel from './PerformancePanel';
 import MoneyGlance from './MoneyGlance';
 import MoneyFlow from './MoneyFlow';
 import { moneyInFor } from '../utils/moneyFlow';
@@ -1055,6 +1056,7 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
         {tab === 'portfolio' && !isEditingPortfolio && (
           <>
             {isAuthenticated && !isDemo && <GainChart dark={dark} t={t} labelStyle={labelStyle} />}
+            {isAuthenticated && !isDemo && <PerformancePanel dark={dark} t={t} labelStyle={labelStyle} />}
             <ShareBars title="By Sector" rows={holdingsBySector(holdingsCad)} dark={dark} t={t} labelStyle={labelStyle} />
             <ShareBars title="By Country" rows={holdingsByCountry(holdingsCad)} dark={dark} t={t} labelStyle={labelStyle} />
 
@@ -1714,7 +1716,7 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
                     </summary>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
                     {statementFilesRecentFirst.map((statement) => (
-                      <div key={statement.filename} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: t.glass, border: `1px solid ${t.border}` }}>
+                      <div key={statement.id || statement.filename} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: t.glass, border: `1px solid ${t.border}` }}>
                         <div>
                           <div style={{ fontSize: 13, fontWeight: 600, color: t.text }}>{statement.spendingMonth.month}</div>
                           <div style={{ fontSize: 11, color: t.textTertiary }}>
