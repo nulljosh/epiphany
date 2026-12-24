@@ -30,12 +30,11 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [x] Gain chart: web, iPhone and Mac have value, cost basis and amount invested toggles from the daily snapshots (the watch has no chart). Amount invested comes from linked broker deposits and withdrawals.
 
 ## Markets and stocks
-- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass.)
+- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass. Macro and crypto charts can be dragged to read a point, and an empty list says so. Open: compare the page with current apps on Mobbin.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders. The iPhone and Mac apps now do all five on the device (no web or watch), and iOS decides when the background check runs. Still open: instant server push, which needs an APNs key.
 - [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
 - [ ] Rerun `backtest.py watchlist`, `etfs`, `sp500` and `btc-years`, then `whitepaper`: the winner table is generated from results.json, but its numbers were copied from the saved `tradingview/results-*.txt` runs, so they are rounded.
 - [ ] Ticker bar: Wall Street tape look (dotted font).
-- [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
 - [ ] Chart metric tabs, next: web, iPhone and Mac show Market cap and P/E tabs by quarter in a card under the chart (Yahoo's history, about six points; the watch has no chart). Open: the same tabs on the price chart itself, following its range.
 - [ ] Move the last WHITEPAPER benchmark table from `backtest.py` (the Double 7s winner table: stocks, index funds, watchlist, Bitcoin) into results.json when the watchlist and Bitcoin are rerun. The S&P 500 and sp-century tables are done.
