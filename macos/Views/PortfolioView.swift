@@ -774,6 +774,11 @@ struct PortfolioView: View {
         }
     }
 
+    // Newest month first, the same order as the web list and the iOS statements sheet.
+    private var statementsRecentFirst: [Statement] {
+        appState.statements.sorted { ($0.spendingMonth?.sortKey ?? "") > ($1.spendingMonth?.sortKey ?? "") }
+    }
+
     private var statementsContent: some View {
         sectionCard("Statements") {
             statementImportRow
@@ -781,7 +786,7 @@ struct PortfolioView: View {
                 emptyState("No statements available")
             } else {
                 VStack(spacing: 0) {
-                    ForEach(appState.statements) { statement in
+                    ForEach(statementsRecentFirst) { statement in
                         DisclosureGroup {
                             VStack(spacing: 0) {
                                 HStack(spacing: 12) {
@@ -864,7 +869,7 @@ struct PortfolioView: View {
                             .padding(.vertical, 12)
                         }
 
-                        if statement.id != appState.statements.last?.id {
+                        if statement.id != statementsRecentFirst.last?.id {
                             Divider().padding(.horizontal)
                         }
                     }

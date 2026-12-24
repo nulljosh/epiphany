@@ -1712,13 +1712,13 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
                     <summary style={{ fontSize: 13, color: t.textSecondary, cursor: 'pointer' }}>
                       {statementFiles.length} saved statement{statementFiles.length === 1 ? '' : 's'}
                     </summary>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10 }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10, padding: '4px 2px 2px' }}>
                     {statementFilesRecentFirst.map((statement) => (
                       <div key={statement.filename} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: t.glass, border: `1px solid ${t.border}` }}>
                         <div>
                           <div style={{ fontSize: 13, fontWeight: 600, color: t.text }}>{statement.spendingMonth.month}</div>
                           <div style={{ fontSize: 11, color: t.textTertiary }}>
-                            {statement.filename} · {formatCurrency(statement.spendingMonth.total, 'CAD')}
+                            {formatCurrency(statement.spendingMonth.total, 'CAD')}
                           </div>
                         </div>
                       </div>
