@@ -183,12 +183,16 @@ struct SituationView: View {
         }
         .onMapCameraChange(frequency: .onEnd) { context in
             let region = context.region
-            visibleRegion = region
             // Only the wait is cancelled here. Cancelling a running load on every nudge left the map
             // empty: the area already counted as loaded, so nothing asked for it again.
             settleTask?.cancel()
             settleTask = Task {
-                try? await Task.sleep(for: .milliseconds(500))
+                // Resizing the window moves the camera on every frame. Store the area once it settles,
+                // so the pins aren't regrouped and redrawn while the window is being dragged.
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled else { return }
+                visibleRegion = region
+                try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 if let category = selectedVenueCategory { Task { await searchVenues(category) } }
                 // A small pan at the same zoom keeps the loaded layers, as on iOS.
@@ -514,10 +518,9 @@ struct SituationView: View {
             }
         } label: {
             Label(MapWindow.shortLabel(mapWindowHours), systemImage: "line.3.horizontal.decrease")
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 11).padding(.vertical, 7)
-                .background(Color.black.opacity(0.7), in: Capsule())
-                .foregroundStyle(mapWindowHours == 0 ? Color.white : Color.accentColor)
+                .mapChip()
+                .foregroundStyle(mapWindowHours == 0 ? Color.primary : Color.accentColor)
+                .liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -535,10 +538,9 @@ struct SituationView: View {
                 }
                 Button { showPlaces = true } label: {
                     Label("Places", systemImage: "list.bullet")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 11).padding(.vertical, 7)
-                        .background(Color.black.opacity(0.7), in: Capsule())
-                        .foregroundStyle(.white)
+                        .mapChip()
+                        .foregroundStyle(.primary)
+                        .liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
                 }
                 .buttonStyle(.plain)
                 ForEach(VenueCategory.allCases, id: \.self) { cat in
@@ -551,29 +553,26 @@ struct SituationView: View {
                             Task { await searchVenues(cat) }
                         }
                     } label: {
+                        // Same chips as the iPhone: glass when idle, the category colour only when on.
+                        let on = selectedVenueCategory == cat
                         HStack(spacing: 5) {
-                            if isSearchingVenues && selectedVenueCategory == cat {
+                            if isSearchingVenues && on {
                                 ProgressView().controlSize(.mini).tint(.white)
                             } else {
                                 Text(MapEmoji.bySymbol[cat.icon] ?? "")
                                     .font(.caption)
                             }
                             Text(cat.label)
-                                .font(.caption.weight(.semibold))
                         }
-                        .padding(.horizontal, 11)
-                        .padding(.vertical, 7)
-                        .background(
-                            selectedVenueCategory == cat ? cat.tint : Color.black.opacity(0.6),
-                            in: Capsule()
-                        )
-                        .foregroundStyle(.white)
-                        .overlay(
-                            Capsule().stroke(
-                                selectedVenueCategory == cat ? Color.clear : Color.white.opacity(0.15),
-                                lineWidth: 1
-                            )
-                        )
+                        .mapChip()
+                        .foregroundStyle(selectedVenueCategory == cat ? Color.white : Color.primary)
+                        .background {
+                            if selectedVenueCategory == cat {
+                                Capsule().fill(cat.tint)
+                            } else {
+                                Color.clear.liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
+                            }
+                        }
                     }
                     .buttonStyle(.plain)
                 }
@@ -662,9 +661,10 @@ struct SituationView: View {
         // Opaque surface, not material -- the map used to bleed through and made
         // the suggestions hard to read.
         .background {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 20)
                 .fill(Color(nsColor: .windowBackgroundColor))
         }
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     private func flyTo(_ completion: MKLocalSearchCompletion) async {
@@ -713,9 +713,10 @@ struct SituationView: View {
         } label: {
             Image(systemName: "location.fill")
                 .font(.body.weight(.medium))
-                .foregroundStyle(.primary)
-                .frame(width: 36, height: 36)
-                .background(.ultraThinMaterial, in: Circle())
+                .foregroundStyle(Color.accentColor)
+                .frame(width: MapControl.height, height: MapControl.height)
+                .contentShape(Circle())
+                .liquidGlass(in: Circle(), fallback: .ultraThinMaterial)
         }
         .buttonStyle(.plain)
         .help("Go to my location")

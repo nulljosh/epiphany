@@ -285,9 +285,10 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
   // The first GPS fix, held until the map has zoomed to fit the events around it. undefined = no fix yet, null = done.
   const fitHomeRef = useRef(undefined);
   const darkRef = useRef(dark);
+  // Map overlay colours from the design kit (brand/BRAND.md).
   const P = dark
-    ? { panel: 'rgba(2,6,23,0.88)', solid: 'rgba(2,6,23,0.96)', line: 'rgba(255,255,255,0.24)', ink: '#fff', sub: '#94a3b8', active: '#334155', input: '#101827', link: '#9ecbff', shadow: '0 8px 30px rgba(0,0,0,.35)' }
-    : { panel: 'rgba(255,255,255,0.92)', solid: 'rgba(255,255,255,0.98)', line: 'rgba(15,23,42,0.18)', ink: '#0f172a', sub: '#64748b', active: '#e2e8f0', input: '#f1f5f9', link: '#1d4ed8', shadow: '0 8px 30px rgba(15,23,42,.15)' };
+    ? { panel: 'rgba(28,28,30,0.9)', solid: 'rgba(28,28,30,0.97)', line: 'rgba(245,245,247,0.16)', ink: '#f5f5f7', sub: '#a1a1a6', active: '#3a3a3c', input: '#2c2c2e', link: '#5aaeff', shadow: '0 8px 30px rgba(0,0,0,.35)' }
+    : { panel: 'rgba(255,255,255,0.92)', solid: 'rgba(255,255,255,0.98)', line: 'rgba(29,29,31,0.14)', ink: '#1d1d1f', sub: '#6e6e73', active: '#e5e5ea', input: '#f5f5f7', link: '#1462e0', shadow: '0 8px 30px rgba(29,29,31,.15)' };
   const activePopupRef = useRef(null);
   const fetchCountRef = useRef(0);
 
@@ -1444,12 +1445,12 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
               aria-label="Search map location"
               list="epiphany-map-search-options"
               autoComplete="off"
-              style={{ flex: 1, height: 40, padding: '0 14px', border: `1px solid ${searchError ? '#ff5a52' : P.line}`, borderRadius: 24, background: P.panel, color: P.ink, font: `14px ${SYSTEM_FONT}`, outline: 'none', backdropFilter: 'blur(12px)', transition: 'border-color 0.2s' }}
+              style={{ flex: 1, height: 48, padding: '0 16px', border: `1px solid ${searchError ? '#ff5a52' : P.line}`, borderRadius: 24, background: P.panel, color: P.ink, font: `14px ${SYSTEM_FONT}`, outline: 'none', backdropFilter: 'blur(12px)', transition: 'border-color 0.2s' }}
             />
             <datalist id="epiphany-map-search-options">
               {suggestions.map((s) => <option key={s.place_id} value={s.display_name} />)}
             </datalist>
-            <button type="submit" aria-label="Go" style={{ height: 40, width: 40, border: `1px solid ${P.line}`, borderRadius: 20, background: P.panel, color: P.sub, font: `700 16px ${SYSTEM_FONT}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>→</button>
+            <button type="submit" aria-label="Go" style={{ height: 48, width: 48, border: `1px solid ${P.line}`, borderRadius: 24, background: P.panel, color: P.sub, font: `700 16px ${SYSTEM_FONT}`, cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>→</button>
           </form>
           {searchFocused && !search && (
             <div role="group" aria-label="Big cities" style={{ display: 'flex', gap: 8, overflowX: 'auto', pointerEvents: 'auto', scrollbarWidth: 'none' }}>
@@ -1457,7 +1458,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
                 // mousedown comes before the input's blur, which would take this row away before a click lands.
                 <button key={city.label} type="button"
                   onMouseDown={(e) => { e.preventDefault(); mapInstanceRef.current?.flyTo({ center: [city.lon, city.lat], zoom: 11, duration: 900 }); document.activeElement?.blur(); }}
-                  style={{ height: 36, padding: '0 14px', border: `1px solid ${P.line}`, borderRadius: 18, background: P.panel, color: P.ink, font: `13px ${SYSTEM_FONT}`, cursor: 'pointer', whiteSpace: 'nowrap', backdropFilter: 'blur(12px)', flexShrink: 0 }}>
+                  style={{ height: 48, padding: '0 16px', border: `1px solid ${P.line}`, borderRadius: 24, background: P.panel, color: P.ink, font: `13px ${SYSTEM_FONT}`, cursor: 'pointer', whiteSpace: 'nowrap', backdropFilter: 'blur(12px)', flexShrink: 0 }}>
                   {city.label}
                 </button>
               ))}
@@ -1468,7 +1469,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
               onClick={() => setShowFilter((v) => !v)}
               aria-expanded={showFilter}
               aria-label="Map filter"
-              style={{ height: 36, padding: '0 14px', border: `1px solid ${P.line}`, borderRadius: 18, background: showFilter ? P.active : P.panel, color: windowHours ? '#0a84ff' : P.ink, font: `600 13px ${SYSTEM_FONT}`, cursor: 'pointer', whiteSpace: 'nowrap', backdropFilter: 'blur(12px)', flexShrink: 0 }}
+              style={{ height: 48, padding: '0 16px', border: `1px solid ${P.line}`, borderRadius: 24, background: showFilter ? P.active : P.panel, color: windowHours ? P.link : P.ink, font: `600 13px ${SYSTEM_FONT}`, cursor: 'pointer', whiteSpace: 'nowrap', backdropFilter: 'blur(12px)', flexShrink: 0 }}
             >
               {windowHours ? `${windowHours}h` : 'Filter'}
             </button>
@@ -1483,10 +1484,10 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
                   if (!places.length) loadPlaces();
                 }}
                 style={{
-                  height: 36,
-                  padding: '0 14px',
+                  height: 48,
+                  padding: '0 16px',
                   border: `1px solid ${P.line}`,
-                  borderRadius: 18,
+                  borderRadius: 24,
                   background: showPlaces && placesQuery === term ? P.active : P.panel,
                   color: P.ink,
                   font: `13px ${SYSTEM_FONT}`,
@@ -1502,7 +1503,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
             ))}
           </div>
           {showFilter && (
-            <div role="dialog" aria-label="Map filter" style={{ pointerEvents: 'auto', alignSelf: 'flex-start', marginTop: 4, padding: 12, borderRadius: 16, border: `1px solid ${P.line}`, background: P.panel, color: P.ink, font: `13px ${SYSTEM_FONT}`, backdropFilter: 'blur(20px)', minWidth: 200, display: 'grid', gap: 4 }}>
+            <div role="dialog" aria-label="Map filter" style={{ pointerEvents: 'auto', alignSelf: 'flex-start', marginTop: 4, padding: 12, borderRadius: 20, border: `1px solid ${P.line}`, background: P.panel, color: P.ink, font: `13px ${SYSTEM_FONT}`, backdropFilter: 'blur(20px)', minWidth: 200, display: 'grid', gap: 4 }}>
               {WINDOW_CHOICES.map(([hours, text]) => (
                 <label key={hours} style={{ display: 'flex', gap: 8, alignItems: 'center', minHeight: 28, cursor: 'pointer' }}>
                   <input type="radio" name="map-window" checked={windowHours === hours}
@@ -1523,7 +1524,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
                 );
               })}
               <button type="button" onClick={() => storeSaved([...savedPlaces, { id: Date.now(), name: search.trim() || `Spot ${savedPlaces.length + 1}`, lat: center.lat, lon: center.lon }])}
-                style={{ marginTop: 4, height: 32, borderRadius: 16, border: `1px solid ${P.line}`, background: 'transparent', color: P.ink, font: 'inherit', cursor: 'pointer' }}>
+                style={{ marginTop: 4, height: 48, borderRadius: 24, border: `1px solid ${P.line}`, background: 'transparent', color: P.ink, font: 'inherit', cursor: 'pointer' }}>
                 Save the map centre
               </button>
             </div>
@@ -1547,17 +1548,17 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
         disabled={isLocating}
         aria-label="Recenter to my location"
         title="Recenter to my location"
-        style={{ position: 'absolute', right: 14, top: 124, zIndex: 2, width: 36, height: 36, border: `1px solid ${P.line}`, borderRadius: 9999, background: P.panel, color: '#ff5a52', font: '700 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: isLocating ? 'wait' : 'pointer', opacity: isLocating ? 0.55 : 1, animation: isLocating ? 'pulse-red 0.9s ease-in-out infinite' : 'none' }}
+        style={{ position: 'absolute', right: 14, top: 136, zIndex: 2, width: 48, height: 48, border: `1px solid ${P.line}`, borderRadius: 9999, background: P.panel, color: P.link, font: '700 15px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: isLocating ? 'wait' : 'pointer', opacity: isLocating ? 0.55 : 1, animation: isLocating ? 'pulse-red 0.9s ease-in-out infinite' : 'none' }}
       >
         ⌖
       </button>)}
       {chrome && (<button
         onClick={() => { setShowPlaces(value => !value); if (!showPlaces) loadPlaces(); }}
         aria-label="Browse nearby places"
-        style={{ position: 'absolute', right: 14, top: 166, zIndex: 3, minHeight: 36, padding: '0 11px', border: `1px solid ${P.line}`, borderRadius: 8, background: P.panel, color: P.ink, font: `12px ${SYSTEM_FONT}`, cursor: 'pointer' }}
+        style={{ position: 'absolute', right: 14, top: 192, zIndex: 3, minHeight: 48, padding: '0 16px', border: `1px solid ${P.line}`, borderRadius: 24, background: P.panel, color: P.ink, font: `12px ${SYSTEM_FONT}`, cursor: 'pointer' }}
       >Places</button>)}
       {chrome && showPlaces && (
-        <section aria-label="Nearby places" style={{ position: 'absolute', top: 124, right: 14, bottom: 14, zIndex: 3, width: 'min(350px, calc(100% - 28px))', background: P.solid, border: `1px solid ${P.line}`, borderRadius: 12, color: P.ink, display: 'flex', flexDirection: 'column', fontFamily: SYSTEM_FONT, boxShadow: P.shadow }}>
+        <section aria-label="Nearby places" style={{ position: 'absolute', top: 136, right: 14, bottom: 14, zIndex: 3, width: 'min(350px, calc(100% - 28px))', background: P.solid, border: `1px solid ${P.line}`, borderRadius: 20, color: P.ink, display: 'flex', flexDirection: 'column', fontFamily: SYSTEM_FONT, boxShadow: P.shadow }}>
           <div style={{ padding: 12, borderBottom: `1px solid ${P.line}` }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
               <strong>Places near map center</strong>
@@ -1568,9 +1569,9 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
             </div>
             <div style={{ fontSize: 11, color: P.sub, marginTop: 3 }}>{placesSection === 'places' ? 'OpenStreetMap · about 6 km · mapped places only' : 'Connected event feeds · verified map locations only'}</div>
             <div style={{ display: 'flex', gap: 6, marginTop: 9 }}>
-              {['places', 'events'].map(section => <button key={section} onClick={() => setPlacesSection(section)} style={{ flex: 1, padding: 6, border: `1px solid ${P.line}`, borderRadius: 6, background: placesSection === section ? P.active : 'transparent', color: P.ink, cursor: 'pointer' }}>{section === 'places' ? 'Places' : 'Events'}</button>)}
+              {['places', 'events'].map(section => <button key={section} onClick={() => setPlacesSection(section)} style={{ flex: 1, padding: 6, border: `1px solid ${P.line}`, borderRadius: 999, background: placesSection === section ? P.active : 'transparent', color: P.ink, cursor: 'pointer' }}>{section === 'places' ? 'Places' : 'Events'}</button>)}
             </div>
-            <input value={placesQuery} onChange={event => setPlacesQuery(event.target.value)} placeholder="Find a place or category" aria-label="Filter places" style={{ width: '100%', boxSizing: 'border-box', marginTop: 10, padding: 8, borderRadius: 7, border: `1px solid ${P.line}`, background: P.input, color: P.ink }} />
+            <input value={placesQuery} onChange={event => setPlacesQuery(event.target.value)} placeholder="Find a place or category" aria-label="Filter places" style={{ width: '100%', boxSizing: 'border-box', marginTop: 10, padding: '8px 12px', borderRadius: 999, border: `1px solid ${P.line}`, background: P.input, color: P.ink }} />
           </div>
           {placesLoading && <div style={{ padding: 14 }}>Loading places…</div>}
           {placesError && <div role="alert" style={{ padding: 14, color: '#ff8a83' }}>{placesError}</div>}
@@ -1602,8 +1603,8 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
         // A weather warning whose area covers the map's centre, worst first.
         const here = mapLayers.weather !== false ? alertHere(payload.weatherAlerts, center.lon, center.lat) : null;
         return here && (
-          <div role="status" style={{ position: 'absolute', top: 124, left: 14, zIndex: 3, pointerEvents: 'none', maxWidth: 'calc(100% - 78px)' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(2,6,23,0.78)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 999, padding: '6px 14px', color: '#f8fafc', fontSize: 12, fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif' }}>
+          <div role="status" style={{ position: 'absolute', top: 136, left: 14, zIndex: 3, pointerEvents: 'none', maxWidth: 'calc(100% - 90px)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: P.panel, backdropFilter: 'blur(8px)', border: `1px solid ${P.line}`, borderRadius: 999, padding: '6px 14px', color: P.ink, fontSize: 12, fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif' }}>
               <span aria-hidden="true" style={{ width: 8, height: 8, borderRadius: 4, flex: 'none', background: ALERT_FILL[here.colour] || ALERT_FILL.yellow }} />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{here.event} here{here.area ? ` · ${here.area}` : ''}</span>
             </div>
@@ -1612,14 +1613,14 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
       })()}
       {mapLayers.rain && rainIndex >= 0 && (
         <div style={{ position: 'absolute', bottom: 82, left: 12, zIndex: 3, pointerEvents: 'none' }}>
-          <div style={{ background: 'rgba(2,6,23,0.72)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 8, padding: '5px 10px', color: '#e2e8f0', fontSize: 11, fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
+          <div style={{ background: P.panel, backdropFilter: 'blur(8px)', border: `1px solid ${P.line}`, borderRadius: 999, padding: '5px 12px', color: P.ink, fontSize: 11, fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
             Radar {new Date(rainFrames[rainIndex].time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{rainIndex === rainFrames.length - 1 ? ' · latest' : ''}
           </div>
         </div>
       )}
       {mapLayers.flights !== false && payload.noFlights && (
-        <div style={{ position: 'absolute', top: 60, left: '50%', transform: 'translateX(-50%)', zIndex: 3, pointerEvents: 'none' }}>
-          <div style={{ background: 'rgba(2,6,23,0.72)', backdropFilter: 'blur(8px)', border: '1px solid rgba(255,255,255,0.14)', borderRadius: 8, padding: '5px 12px', color: '#94a3b8', fontSize: 11, fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif', whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>
+        <div style={{ position: 'absolute', top: 68, left: '50%', transform: 'translateX(-50%)', zIndex: 3, pointerEvents: 'none' }}>
+          <div style={{ background: P.panel, backdropFilter: 'blur(8px)', border: `1px solid ${P.line}`, borderRadius: 999, padding: '5px 12px', color: P.sub, fontSize: 11, fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif', whiteSpace: 'nowrap', letterSpacing: '0.04em' }}>
             No flights overhead
           </div>
         </div>

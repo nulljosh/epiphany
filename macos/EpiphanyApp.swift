@@ -17,6 +17,7 @@ struct EpiphanyApp: App {
                     ContentView()
                         .environment(appState)
                         .claimsPurchases(email: appState.user?.email, isPro: appState.user?.tier == "pro") { await appState.checkSession() }
+                        .sheet(isPresented: .constant(CommandLine.arguments.contains("UITEST_PAYWALL"))) { ProPlansView {} }  // for MacEndToEndTests
                         .onboarding(key: "epiphany",
                                     signedIn: appState.user != nil,
                                     slides: epiphanyOnboardingSlides)

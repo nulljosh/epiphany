@@ -13,6 +13,7 @@ struct MarketsView: View {
     @State private var selectedAsset: MarketItem?
     @State private var activeList: String?  // a named watchlist, nil = everything
     @State private var signalFilter: Indicators.TradeSignal?
+    @State private var gainersOnly = false
 
     // Same names as iOS, so a row says Natural Gas, not Natgas.
     private static let assetDisplayNames: [String: String] = [
@@ -66,6 +67,7 @@ struct MarketsView: View {
         case .macro: items = items.filter { if case .commodity = $0.kind { return true }; return false }
         case .crypto: items = items.filter { if case .crypto = $0.kind { return true }; return false }
         }
+        if gainersOnly { items = items.filter { $0.changePercent > 0 } }
         // Same Long/Hold/Short read as the stock page, from today's sparkline closes.
         if let sig = signalFilter {
             items = items.filter { Indicators.signal(closes: appState.sparklineCache[$0.symbol] ?? []) == sig }
@@ -143,6 +145,7 @@ struct MarketsView: View {
                             }
                             .pickerStyle(.segmented)
                             .labelsHidden()
+                            filterMenu
                         }
                         .padding(.horizontal)
                         .padding(.top, 12)
@@ -268,7 +271,7 @@ struct MarketsView: View {
                         .foregroundStyle(.orange)
                         .frame(maxWidth: .infinity, alignment: .center)
                         .padding(.vertical, 4)
-                        .background(.black.opacity(0.4))
+                        .background(.quaternary)
                 }
 
                 if let fgScore = appState.fearGreedScore, let fgRating = appState.fearGreedRating {
@@ -379,53 +382,60 @@ struct MarketsView: View {
         }
     }
 
+    /// Sort and filter in one menu at the top, same as the iPhone. Blue while a filter hides rows.
+    private var filterMenu: some View {
+        Menu {
+            Section("Sort By") {
+                ForEach([MarketSortField.symbol, .name, .price, .pe, .marketCap, .change], id: \.self) { field in
+                    Button {
+                        if sortField == field { sortAscending.toggle() } else {
+                            sortField = field
+                            sortAscending = field.defaultAscending
+                        }
+                    } label: {
+                        Text(sortField == field ? "\(field.title) \(sortAscending ? "↑" : "↓")" : field.title)
+                    }
+                }
+            }
+            Toggle("Gainers Only", isOn: $gainersOnly)
+            Picker("Signal", selection: $signalFilter) {
+                Text("Any Signal").tag(Indicators.TradeSignal?.none)
+                ForEach([Indicators.TradeSignal.buy, .hold, .sell], id: \.self) { sig in
+                    Text(sig.rawValue).tag(Optional(sig))
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Image(systemName: "line.3.horizontal.decrease.circle")
+                .font(.title3)
+                .foregroundStyle(gainersOnly || signalFilter != nil ? Color.accentColor : Color.primary)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.plain)
+        .menuIndicator(.hidden)
+        .fixedSize()
+        .help("Filter and sort. Sorted by \(activeSortLabel)")
+        .accessibilityLabel("Filter and sort")
+    }
+
     private var marketList: some View {
         VStack(spacing: 0) {
-            // The old column headers matched a table layout the rows no longer have.
-            HStack {
-                Menu {
-                    ForEach([MarketSortField.symbol, .name, .price, .pe, .marketCap, .change], id: \.self) { field in
-                        Button {
-                            if sortField == field { sortAscending.toggle() } else {
-                                sortField = field
-                                sortAscending = field.defaultAscending
-                            }
-                        } label: {
-                            Text(sortField == field ? "\(field.title) \(sortAscending ? "↑" : "↓")" : field.title)
-                        }
-                    }
-                } label: {
-                    Label("Sorted by \(activeSortLabel)", systemImage: "arrow.up.arrow.down")
-                        .font(.caption)
-                }
-                .menuStyle(.borderlessButton)
-                .fixedSize()
-                Picker("Signal", selection: $signalFilter) {
-                    Text("Any Signal").tag(Indicators.TradeSignal?.none)
-                    ForEach([Indicators.TradeSignal.buy, .hold, .sell], id: \.self) { sig in
-                        Text(sig.rawValue).tag(Optional(sig))
-                    }
-                }
-                .labelsHidden()
-                .fixedSize()
-                // Rows load sparklines as they scroll in; a signal filter needs them all.
-                .task(id: signalFilter) {
-                    guard signalFilter != nil else { return }
-                    await withTaskGroup(of: Void.self) { group in
-                        for item in allItems { group.addTask { await appState.loadSparkline(item.symbol) } }
-                    }
-                }
-                Spacer()
-            }
-            .padding(.horizontal)
-            .padding(.bottom, 8)
-
             ScrollView {
                 LazyVStack(spacing: 0) {
                     searchResultRows
                     let query = searchText.trimmingCharacters(in: .whitespaces)
                     if !query.isEmpty, searchedQuery == query, filteredItems.isEmpty, searchResults.isEmpty {
                         ContentUnavailableView.search(text: query).padding(.top, 32)
+                    } else if query.isEmpty, filteredItems.isEmpty, signalFilter != nil || activeList != nil {
+                        // An empty list or a signal nothing has used to leave the column blank.
+                        ContentUnavailableView {
+                            Label("Nothing to show", systemImage: "line.3.horizontal.decrease.circle")
+                        } description: {
+                            Text("Nothing here matches this list and signal.")
+                        } actions: {
+                            Button("Show everything") { signalFilter = nil; activeList = nil }
+                        }
+                        .padding(.top, 32)
                     }
                     ForEach(filteredItems) { item in
                         marketRow(item)
@@ -436,6 +446,13 @@ struct MarketsView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // Rows load sparklines as they scroll in; a signal filter needs them all.
+        .task(id: signalFilter) {
+            guard signalFilter != nil else { return }
+            await withTaskGroup(of: Void.self) { group in
+                for item in allItems { group.addTask { await appState.loadSparkline(item.symbol) } }
+            }
+        }
         .task(id: searchText) {
             let query = searchText.trimmingCharacters(in: .whitespaces)
             guard !query.isEmpty else { searchResults = []; searchedQuery = ""; return }
@@ -696,6 +713,7 @@ private struct AssetDetailView: View {
     @State private var stats: [(String, String)] = []
     @State private var livePrice: Double?
     @State private var tallChart = false
+    @State private var scrub: (date: Date, price: Double)?
     @State private var showSMA = true
     @State private var showEMA = true
 
@@ -711,6 +729,41 @@ private struct AssetDetailView: View {
 
     private var rangeName: String { LivePrice.rangeName(range) }
 
+    private func scrubLabel(_ date: Date) -> String {
+        let intraday = ["1m", "15m", "1d", "5d"].contains(range)
+        return date.formatted(intraday ? .dateTime.month(.abbreviated).day().hour().minute() : .dateTime.month(.abbreviated).day().year())
+    }
+
+    @ChartContentBuilder
+    private func scrubMarks(color: Color) -> some ChartContent {
+        if let scrub {
+            RuleMark(x: .value("Date", scrub.date))
+                .foregroundStyle(.secondary.opacity(0.5))
+                .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+            PointMark(x: .value("Date", scrub.date), y: .value("Price", scrub.price))
+                .foregroundStyle(color)
+                .symbolSize(50)
+        }
+    }
+
+    /// Drag the chart to read any point, same as a stock.
+    private func scrubLayer(proxy: ChartProxy, points: [(Date, Double)]) -> some View {
+        GeometryReader { geo in
+            Rectangle().fill(.clear).contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { value in
+                            guard let plot = proxy.plotFrame,
+                                  let date: Date = proxy.value(atX: value.location.x - geo[plot].origin.x),
+                                  let closest = points.min(by: { abs($0.0.timeIntervalSince(date)) < abs($1.0.timeIntervalSince(date)) })
+                            else { return }
+                            scrub = (closest.0, closest.1)
+                        }
+                        .onEnded { _ in scrub = nil }
+                )
+        }
+    }
+
     var body: some View {
         let color = changePercent >= 0 ? Palette.successGreen : Palette.dangerRed
         // Inline in the pane now, so the tall chart and stats scroll instead of clipping on a short window.
@@ -720,11 +773,16 @@ private struct AssetDetailView: View {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(item.name).font(.title2.weight(.bold))
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
-                            Text(CurrencyFormatter.formatPrice(price)).font(.title.weight(.semibold).monospacedDigit())
+                            Text(CurrencyFormatter.formatPrice(scrub?.price ?? price)).font(.title.weight(.semibold).monospacedDigit())
                                 .contentTransition(.numericText(value: price))
-                            Text(String(format: "%@%.2f%%", changePercent >= 0 ? "+" : "", changePercent))
-                                .font(.headline.monospacedDigit()).foregroundStyle(color)
-                                .contentTransition(.numericText(value: changePercent))
+                            if let scrub {
+                                Text(scrubLabel(scrub.date))
+                                    .font(.headline.monospacedDigit()).foregroundStyle(.secondary)
+                            } else {
+                                Text(String(format: "%@%.2f%%", changePercent >= 0 ? "+" : "", changePercent))
+                                    .font(.headline.monospacedDigit()).foregroundStyle(color)
+                                    .contentTransition(.numericText(value: changePercent))
+                            }
                         }
                         .animation(.snappy, value: price)
                     }
@@ -760,9 +818,11 @@ private struct AssetDetailView: View {
                                 .foregroundStyle(Palette.slate)
                         }
                     }
+                    scrubMarks(color: color)
                 }
                 .chartXAxis(.hidden)
                 .chartYScale(domain: .automatic(includesZero: false))
+                .chartOverlay { proxy in scrubLayer(proxy: proxy, points: points) }
                 .frame(height: tallChart ? 520 : 220)
                 VStack(spacing: 0) {
                     ForEach(rows, id: \.0) { row in

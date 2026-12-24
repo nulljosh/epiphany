@@ -265,7 +265,7 @@ final class AppState {
         }
     }
 
-    func signInWithGoogle(sessionToken: String) async {
+    func signInOnWeb(sessionToken: String) async {
         await authenticate { try await EpiphanyAPI.shared.adoptSession(token: sessionToken) }
     }
 

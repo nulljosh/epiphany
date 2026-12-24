@@ -45,13 +45,16 @@ export default async function handler(req, res) {
     if (!user?.id || !user.email) continue;
     const stored = await kv.get(`portfolio:${user.id}`);
     if (!stored) continue;
-    const data = withBankOverlay(withBrokerOverlay(stored, await kv.get(`broker:snapshot:${user.id}`)), await kv.get(`bank:${user.id}`));
+    const broker = await kv.get(`broker:snapshot:${user.id}`);
+    const data = withBankOverlay(withBrokerOverlay(stored, broker), await kv.get(`bank:${user.id}`));
     if (!data.holdings?.length && !data.accounts?.length) continue;
     const symbols = [...new Set((data.holdings || []).map((h) => h.symbol))].slice(0, 50);
     const quotes = symbols.length ? (await fetchYahooBatch([...symbols, FX_SYMBOL])) || [] : [];
     try {
-      // The `holdings` column carries the day's { market, cost } for the gain chart.
-      await saveSnapshot(user.email, { total_value: portfolioValue(data, quotes), holdings: gainPoint(data, quotes) });
+      // The `holdings` column carries the day's { market, cost, invested } for the gain chart.
+      const gain = gainPoint(data, quotes);
+      if (gain && broker?.netInvestedCad > 0) gain.invested = broker.netInvestedCad;
+      await saveSnapshot(user.email, { total_value: portfolioValue(data, quotes), holdings: gain });
       saved += 1;
     } catch (e) { console.warn('[portfolio-snapshot] save failed', e.message); }
   }

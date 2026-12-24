@@ -1,4 +1,5 @@
 import SwiftUI
+import UserNotifications
 
 /// A famous investor's top 10 holdings from their latest SEC 13F filing. Mirrors /api/pilots.
 struct Pilot: Decodable, Identifiable {
@@ -39,6 +40,8 @@ struct PilotsCard: View {
     @State private var pilots: [Pilot]?
     @State private var openID: String?
     @State private var failed = false
+    @AppStorage(AlertWatcher.filingAlertsKey) private var filingAlerts = false
+    @State private var notificationsBlocked = false
 
     var body: some View {
         if !failed { // a missing card beats a broken one
@@ -50,8 +53,9 @@ struct PilotsCard: View {
                     ForEach(pilots) { pilot in
                         row(pilot, mine: mine)
                         if openID == pilot.id { details(pilot, mine: mine) }
-                        if pilot.id != pilots.last?.id { Divider() }
+                        Divider()
                     }
+                    alertSwitch(pilots)
                 } else {
                     Text("Loading filings…").font(.subheadline).foregroundStyle(.secondary)
                 }
@@ -70,6 +74,31 @@ struct PilotsCard: View {
                     if !Task.isCancelled { failed = true }
                 }
             }
+        }
+    }
+
+    /// Turning it on asks for notifications; a no turns it back off and says where to allow them.
+    @ViewBuilder
+    private func alertSwitch(_ pilots: [Pilot]) -> some View {
+        Toggle("Notify me about new filings", isOn: $filingAlerts)
+            .toggleStyle(.switch)
+            .font(.subheadline)
+            .onChange(of: filingAlerts) { _, on in
+                guard on else { return }
+                notificationsBlocked = false
+                AlertWatcher.rememberFilings(pilots)
+                Task {
+                    let granted = (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge, .sound])) ?? false
+                    if !granted {
+                        filingAlerts = false
+                        notificationsBlocked = true
+                    }
+                }
+            }
+        if notificationsBlocked {
+            Text("Notifications are off for Epiphany. Allow them in your device's settings, then try again.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
         }
     }
 

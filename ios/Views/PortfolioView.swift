@@ -262,6 +262,8 @@ struct PortfolioView: View {
                 .padding(.horizontal)
             GainChartCard()
                 .padding(.horizontal)
+            PerformanceCard()
+                .padding(.horizontal)
             sectionCardWithAccessory("Holdings", accessory: {
                 Menu {
                     Picker("Sort by", selection: $holdingSort) {
