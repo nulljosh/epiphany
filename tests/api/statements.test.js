@@ -89,6 +89,40 @@ describe('statements upload handler', () => {
     expect(res.body.statements).toHaveLength(1);
   });
 
+  // The iPhone sends the text PDFKit read along with the PDF. These are the lines
+  // ios/Tests/TopSpendingTests.swift reads out of a made-up PDF; keep the two in step.
+  it('saves the rows of a sample statement sent the way the iPhone sends it', async () => {
+    const real = await vi.importActual('../../server/api/statements-data.js');
+    summarizeStatementBuffer.mockImplementationOnce(real.summarizeStatementBuffer);
+    const text = [
+      'DATE POSTED DATE DESCRIPTION AMOUNT (CAD) BALANCE (CAD)',
+      '2026-03-02 2026-03-02 Direct deposit from Sample Employer $1,500.00 $1,900.00',
+      '2026-03-05 2026-03-06 Sample Grocery Store –$54.25 $1,845.75',
+      '2026-03-09 2026-03-10 Sample Coffee Shop –$4.50 $1,841.25',
+    ].join('\n');
+    const res = mockRes();
+
+    await handler(
+      mockReq({
+        method: 'POST',
+        query: { action: 'upload' },
+        body: { filename: 'sample.pdf', contentBase64: Buffer.from('pdf-bytes').toString('base64'), text },
+      }),
+      res
+    );
+
+    expect(res.statusCode).toBe(200);
+    expect(res.body.statements).toHaveLength(1);
+    const [saved] = res.body.statements;
+    expect(saved.transactions.map((t) => [t.date, t.description, t.amount, t.balance, t.category])).toEqual([
+      ['2026-03-02', 'Direct deposit from Sample Employer', 1500, 1900, null],
+      ['2026-03-05', 'Sample Grocery Store', -54.25, 1845.75, 'groceries'],
+      ['2026-03-09', 'Sample Coffee Shop', -4.5, 1841.25, 'coffee'],
+    ]);
+    expect(saved.spendingMonth).toMatchObject({ month: 'Mar 2026', total: 58.75, categories: { groceries: 54.25, coffee: 4.5 } });
+    expect(store.get('statements:user-1')).toEqual(res.body.statements);
+  });
+
   // The one that actually matters: these are bank statements. A public blob URL
   // is a data breach, and 'public' is the value the avatar endpoint uses, so
   // it's exactly the wrong thing to copy-paste. Fail loudly if it regresses.
