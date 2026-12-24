@@ -9,6 +9,7 @@ struct PersonDetailView: View {
     @State private var mentions: [NewsMention] = []
     @State private var isLoadingMentions = false
     @State private var isEnriching = false
+    @State private var enrichError: String?
     @State private var enrichment: PersonEnrichment?
     @State private var tagInput = ""
     @State private var notesText = ""
@@ -154,6 +155,13 @@ struct PersonDetailView: View {
                 .font(.caption)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
+
+            if let enrichError {
+                Text(enrichError)
+                    .font(.caption)
+                    .foregroundStyle(Palette.dangerRed)
+                    .multilineTextAlignment(.center)
+            }
         }
     }
 
@@ -562,6 +570,7 @@ struct PersonDetailView: View {
 
     private func performEnrich() {
         isEnriching = true
+        enrichError = nil
         Task {
             do {
                 if let result = try await EpiphanyAPI.shared.enrichPerson(personId: person.id) {
@@ -572,7 +581,7 @@ struct PersonDetailView: View {
                     onUpdate?(updated)
                 }
             } catch {
-                // Inline handling
+                enrichError = error.localizedDescription
             }
             isEnriching = false
         }
