@@ -50,7 +50,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Map
 - [ ] Incidents like a local gas line fire: find a feed that carries them.
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
-- [ ] Map overlay UI from the design kit. (Layer toggles and map style are now in Settings; the restyle is open.)
+- [ ] Map overlay UI from the design kit. (Layer toggles and map style are in Settings; the controls are restyled on web, iPhone and Mac, the watch has no map. Open: the web map pop-ups, and a look on real devices.)
 ## Apps and settings
 - [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price. The tests are written (`MacEndToEndTests` for the sections and the Pro screen, `ProPlansTests` for the prices and a test purchase) but CI only builds the Mac app. Open: run both on a Mac with the commands in `macos/CLAUDE.md`, then check Portfolio signed in and one sandbox purchase by hand.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.

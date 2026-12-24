@@ -738,7 +738,7 @@ struct SituationView: View {
         }
         .overlay(alignment: .top) {
             if showWeatherAlerts, let here = WeatherAlert.here(weatherAlerts, at: (visibleRegion ?? currentRegion).center) {
-                WarningBanner(alert: here).padding(.top, 140).allowsHitTesting(false)
+                WarningBanner(alert: here).padding(.top, 164).allowsHitTesting(false)
             }
         }
         .overlay(alignment: .bottomLeading) {
@@ -791,8 +791,7 @@ struct SituationView: View {
                 }
                 Button { showPlaces = true } label: {
                     Label("Places", systemImage: "list.bullet")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 7)
+                        .mapChip()
                         .foregroundStyle(.primary)
                         .liquidGlass(in: Capsule(), interactive: false, fallback: .ultraThinMaterial)
                 }
@@ -818,11 +817,9 @@ struct SituationView: View {
                                     .font(.caption)
                             }
                             Text(cat.label)
-                                .font(.caption.weight(.semibold))
                                 .foregroundStyle(on ? .white : .primary)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
+                        .mapChip()
                         .background {
                             if on {
                                 Capsule().fill(cat.tint)
@@ -847,8 +844,7 @@ struct SituationView: View {
             }
         } label: {
             Label(MapWindow.shortLabel(mapWindowHours), systemImage: "line.3.horizontal.decrease")
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 10).padding(.vertical, 7)
+                .mapChip()
                 .foregroundStyle(mapWindowHours == 0 ? Color.primary : Color.accentColor)
                 .liquidGlass(in: Capsule(), interactive: false, fallback: .ultraThinMaterial)
         }
@@ -876,9 +872,10 @@ struct SituationView: View {
         } label: {
             Image(systemName: "location.fill").accessibilityLabel("Current location")
                 .font(.body.weight(.medium))
-                .foregroundStyle(.primary)
-                .frame(width: 44, height: 44)
-                .background(.ultraThinMaterial, in: Circle())
+                .foregroundStyle(Color.accentColor)
+                .frame(width: MapControl.height, height: MapControl.height)
+                .contentShape(Circle())
+                .liquidGlass(in: Circle(), fallback: .ultraThinMaterial)
         }
         .padding(.trailing, 12)
         .padding(.bottom, 120)
@@ -1300,8 +1297,8 @@ struct SituationView: View {
                 .accessibilityLabel("Clear search")
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 9)
+        .padding(.horizontal, 14)
+        .frame(minHeight: MapControl.height)
         // Clear glass alone vanished over busy map tiles, but a near-opaque black fill read as a dark slab
         // (Joshua, 2026-10-30). A lighter grey at about half opacity keeps the text readable and the map visible.
         .background(Capsule().fill(Color(.secondarySystemBackground).opacity(0.55)))
@@ -1347,7 +1344,7 @@ struct SituationView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         // Opaque adaptive surface: the old fixed near-black box put grey
         // subtitles on black in light mode. System colors keep both modes legible.
-        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 14))
+        .background(Color(.secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 20))
         .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
     }
 

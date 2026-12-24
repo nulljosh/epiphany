@@ -96,12 +96,9 @@ struct SavedPlacesMenu: View {
             }
         } label: {
             Label("Go to", systemImage: store.places.isEmpty ? "globe" : "bookmark.fill")
-                .font(.caption.weight(.semibold))
-                // The same chip as Filter and Places beside it, on both apps.
-                .padding(.horizontal, 10).padding(.vertical, 7)
+                .mapChip() // the same chip as Filter and Places beside it
                 .foregroundStyle(.primary)
                 .liquidGlass(in: Capsule(), interactive: false, fallback: .ultraThinMaterial)
-                .contentShape(Capsule())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)

@@ -518,11 +518,9 @@ struct SituationView: View {
             }
         } label: {
             Label(MapWindow.shortLabel(mapWindowHours), systemImage: "line.3.horizontal.decrease")
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 10).padding(.vertical, 7)
+                .mapChip()
                 .foregroundStyle(mapWindowHours == 0 ? Color.primary : Color.accentColor)
                 .liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
-                .contentShape(Capsule())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
@@ -540,11 +538,9 @@ struct SituationView: View {
                 }
                 Button { showPlaces = true } label: {
                     Label("Places", systemImage: "list.bullet")
-                        .font(.caption.weight(.semibold))
-                        .padding(.horizontal, 10).padding(.vertical, 7)
+                        .mapChip()
                         .foregroundStyle(.primary)
                         .liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
-                        .contentShape(Capsule())
                 }
                 .buttonStyle(.plain)
                 ForEach(VenueCategory.allCases, id: \.self) { cat in
@@ -567,19 +563,16 @@ struct SituationView: View {
                                     .font(.caption)
                             }
                             Text(cat.label)
-                                .font(.caption.weight(.semibold))
-                                .foregroundStyle(on ? .white : .primary)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 7)
+                        .mapChip()
+                        .foregroundStyle(selectedVenueCategory == cat ? Color.white : Color.primary)
                         .background {
-                            if on {
+                            if selectedVenueCategory == cat {
                                 Capsule().fill(cat.tint)
                             } else {
                                 Color.clear.liquidGlass(in: Capsule(), fallback: .ultraThinMaterial)
                             }
                         }
-                        .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                 }
@@ -668,9 +661,10 @@ struct SituationView: View {
         // Opaque surface, not material -- the map used to bleed through and made
         // the suggestions hard to read.
         .background {
-            RoundedRectangle(cornerRadius: 8)
+            RoundedRectangle(cornerRadius: 20)
                 .fill(Color(nsColor: .windowBackgroundColor))
         }
+        .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
     private func flyTo(_ completion: MKLocalSearchCompletion) async {
@@ -719,9 +713,10 @@ struct SituationView: View {
         } label: {
             Image(systemName: "location.fill")
                 .font(.body.weight(.medium))
-                .foregroundStyle(.primary)
-                .frame(width: 36, height: 36)
-                .background(.ultraThinMaterial, in: Circle())
+                .foregroundStyle(Color.accentColor)
+                .frame(width: MapControl.height, height: MapControl.height)
+                .contentShape(Circle())
+                .liquidGlass(in: Circle(), fallback: .ultraThinMaterial)
         }
         .buttonStyle(.plain)
         .help("Go to my location")
