@@ -657,6 +657,11 @@ final class EpiphanyAPI: @unchecked Sendable, AuthAPI {
         return try GainHistory.points(from: try await perform(URLRequest(url: url)))
     }
 
+    func fetchNetWorthHistory() async throws -> [Performance.Point] {
+        let url = try makeURL("/api/portfolio/history", query: ["limit": "365"])
+        return try Performance.series(from: try await perform(URLRequest(url: url)))
+    }
+
     func updateFinanceData(_ financeData: FinanceData) async throws {
         let url = try makeURL("/api/portfolio", query: ["action": "update"])
         var request = URLRequest(url: url)

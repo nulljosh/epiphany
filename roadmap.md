@@ -26,7 +26,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Sync statements from Wealthsimple instead of uploading PDFs. The code is in: the Plaid bank link saves one statement per month and refreshes on its own (web, iPhone and Mac; the watch has no statements). Open: Joshua to connect Wealthsimple under Settings (Bank account on the web, Bank statements in the apps) and confirm the months arrive. A month with an uploaded PDF keeps the PDF.
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] Verify an iOS statement upload with a real PDF.
-- [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots. Web: built in the Portfolio tab (`PerformancePanel`). iPhone, Mac and watch: not built yet.
+- [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots. Web: built in the Portfolio tab (`PerformancePanel`). iPhone and Mac: the same card is in the code (`Shared/Performance.swift`), not yet in a shipped build. The watch has none: it has no sign-in, so it cannot read your snapshots.
 - [ ] Gain chart, next: web, iPhone and Mac have value and cost basis toggles from the daily snapshots (the watch has no chart). Open: the amount invested line (deposits are not recorded).
 
 ## Markets and stocks
