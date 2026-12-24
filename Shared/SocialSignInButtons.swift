@@ -2,7 +2,8 @@ import AuthenticationServices
 import CryptoKit
 import SwiftUI
 
-/// Sign in with Apple and Google as 48 point capsules, matching the web's OAuthButtons.
+/// Sign in with Apple, Google and Facebook as 48 point capsules, matching the web's OAuthButtons.
+/// Facebook stays hidden until the server has its keys.
 struct SocialSignInButtons: View {
     @Binding var error: String?
     @Environment(AppState.self) private var appState
@@ -11,6 +12,7 @@ struct SocialSignInButtons: View {
     // Every nonce handed to Apple, newest last. A double tap starts two requests and the
     // token that comes back can answer the older one, so match by the hash Apple signed.
     @State private var issuedNonces: [String] = []
+    @State private var showFacebook = false
 
     var body: some View {
         VStack(spacing: 12) {
@@ -27,7 +29,7 @@ struct SocialSignInButtons: View {
             .clipShape(Capsule())
 
             Button {
-                Task { await signInWithGoogle() }
+                Task { await signInOnWeb("Google", url: EpiphanyAPI.shared.googleSignInURL) }
             } label: {
                 HStack(spacing: 10) {
                     Image("GoogleMark")
@@ -43,8 +45,23 @@ struct SocialSignInButtons: View {
                 .contentShape(Capsule())
             }
             .buttonStyle(.plain)
+
+            if showFacebook {
+                Button {
+                    Task { await signInOnWeb("Facebook", url: EpiphanyAPI.shared.facebookSignInURL) }
+                } label: {
+                    Text("Continue with Facebook")
+                        .fontWeight(.semibold)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .foregroundStyle(.white)
+                        .background(Color(red: 24 / 255, green: 119 / 255, blue: 242 / 255), in: Capsule())
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+            }
         }
         .disabled(appState.isAuthenticating)
+        .task { showFacebook = await EpiphanyAPI.shared.facebookSignInAvailable() }
     }
 
     private func finishApple(_ result: Result<ASAuthorization, Error>) async {
@@ -70,19 +87,19 @@ struct SocialSignInButtons: View {
         }
     }
 
-    private func signInWithGoogle() async {
+    private func signInOnWeb(_ provider: String, url: URL) async {
         do {
             let callback = try await webAuthenticationSession.authenticate(
-                using: EpiphanyAPI.shared.googleSignInURL,
+                using: url,
                 callbackURLScheme: "epiphany",
                 preferredBrowserSession: .ephemeral
             )
             guard let token = URLComponents(url: callback, resolvingAgainstBaseURL: false)?
                 .queryItems?.first(where: { $0.name == "token" })?.value else {
-                error = "Google sign-in did not finish. Try again."
+                error = "\(provider) sign-in did not finish. Try again."
                 return
             }
-            await appState.signInWithGoogle(sessionToken: token)
+            await appState.signInOnWeb(sessionToken: token)
             error = appState.error
         } catch let failure as ASWebAuthenticationSessionError where failure.code == .canceledLogin {
             return
