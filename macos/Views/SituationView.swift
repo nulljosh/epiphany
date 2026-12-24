@@ -183,12 +183,16 @@ struct SituationView: View {
         }
         .onMapCameraChange(frequency: .onEnd) { context in
             let region = context.region
-            visibleRegion = region
             // Only the wait is cancelled here. Cancelling a running load on every nudge left the map
             // empty: the area already counted as loaded, so nothing asked for it again.
             settleTask?.cancel()
             settleTask = Task {
-                try? await Task.sleep(for: .milliseconds(500))
+                // Resizing the window moves the camera on every frame. Store the area once it settles,
+                // so the pins aren't regrouped and redrawn while the window is being dragged.
+                try? await Task.sleep(for: .milliseconds(200))
+                guard !Task.isCancelled else { return }
+                visibleRegion = region
+                try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 if let category = selectedVenueCategory { Task { await searchVenues(category) } }
                 // A small pan at the same zoom keeps the loaded layers, as on iOS.
