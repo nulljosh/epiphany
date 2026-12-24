@@ -1443,7 +1443,10 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
     }
 
     func requestLocation() {
-        if CommandLine.arguments.contains("UITEST_PAYWALL") { return applyFallback() }  // no prompt over the App Review image
+        // No prompt over the App Review image, nor in unit tests: they open this app too, and their prompt stayed on
+        // screen and hid the paywall from the test after them (2026-12-24).
+        if CommandLine.arguments.contains("UITEST_PAYWALL")
+            || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil { return applyFallback() }
         let status = manager.authorizationStatus
         switch status {
         case .notDetermined:
