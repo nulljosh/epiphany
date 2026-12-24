@@ -24,6 +24,8 @@ struct StockDetailView: View {
     @State private var selectedRange = "live"  // opens on Live, like the web (2026-11-20)
     @State private var earningsAdded = false
     @State private var chartType: ChartType = .heikinAshi
+    @State private var metric: ChartMetric = .price
+    @State private var valuation: ValuationHistory?
     @State private var isLoading = true
     @State private var error: String?
     @State private var priceHistory: [PriceHistory.DataPoint] = []
@@ -96,7 +98,11 @@ struct StockDetailView: View {
 
                 PositionCard(stock: liveStock ?? stock)
 
-                if isLoading {
+                ChartMetricTabs(history: valuation, metric: $metric)
+
+                if let valuationPoints {
+                    ValuationChart(points: valuationPoints, metric: metric)
+                } else if isLoading {
                     ProgressView()
                         .frame(height: 220)
                 } else if let error {
@@ -119,43 +125,8 @@ struct StockDetailView: View {
                     .frame(height: 220)
                 }
 
-                Picker("Range", selection: $selectedRange) {
-                    ForEach(ranges, id: \.self) { range in
-                        Text(LivePrice.rangeLabel(range)).tag(range)
-                    }
-                }
-                .pickerStyle(.segmented)
-                .padding(.horizontal)
-
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(ChartType.allCases, id: \.self) { type in
-                            Button {
-                                chartType = type
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                            } label: {
-                                Text(type.rawValue)
-                                    .font(.caption2.weight(.semibold))
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 5)
-                                    .background(
-                                        chartType == type
-                                            ? Palette.appleBlue.opacity(0.2)
-                                            : Color.clear,
-                                        in: Capsule()
-                                    )
-                                    .overlay(
-                                        Capsule().stroke(
-                                            chartType == type ? Palette.appleBlue : .secondary.opacity(0.3),
-                                            lineWidth: 1
-                                        )
-                                    )
-                                    .foregroundStyle(chartType == type ? Palette.appleBlue : .secondary)
-                            }
-                        }
-                    }
-                    .padding(.horizontal)
-                }
+                // Quarters have no range or candles to pick.
+                if valuationPoints == nil { priceControls }
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     ForEach(KeyStats.rows(liveStock ?? stock), id: \.label) { row in
@@ -168,7 +139,7 @@ struct StockDetailView: View {
 
                 ValuationLine(stock: liveStock ?? stock)
 
-                EarningsHistoryCard(symbol: (liveStock ?? stock).symbol, price: (liveStock ?? stock).price)
+                EarningsHistoryCard(symbol: (liveStock ?? stock).symbol, price: (liveStock ?? stock).price, valuation: $valuation)
 
                 if (liveStock ?? stock).earningsSoon, let ts = (liveStock ?? stock).nextEarnings {
                     Button {
@@ -370,6 +341,51 @@ struct StockDetailView: View {
             liveStock = try? await EpiphanyAPI.shared.fetchStockQuote(symbol: stock.symbol)
         }
     }
+
+    /// The price chart's range and type pickers.
+    @ViewBuilder
+    private var priceControls: some View {
+        Picker("Range", selection: $selectedRange) {
+            ForEach(ranges, id: \.self) { range in
+                Text(LivePrice.rangeLabel(range)).tag(range)
+            }
+        }
+        .pickerStyle(.segmented)
+        .padding(.horizontal)
+
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(ChartType.allCases, id: \.self) { type in
+                    Button {
+                        chartType = type
+                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                    } label: {
+                        Text(type.rawValue)
+                            .font(.caption2.weight(.semibold))
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 5)
+                            .background(
+                                chartType == type
+                                    ? Palette.appleBlue.opacity(0.2)
+                                    : Color.clear,
+                                in: Capsule()
+                            )
+                            .overlay(
+                                Capsule().stroke(
+                                    chartType == type ? Palette.appleBlue : .secondary.opacity(0.3),
+                                    lineWidth: 1
+                                )
+                            )
+                            .foregroundStyle(chartType == type ? Palette.appleBlue : .secondary)
+                    }
+                }
+            }
+            .padding(.horizontal)
+        }
+    }
+
+    /// The quarters to draw instead of the price, on the Market Cap and P/E tabs.
+    private var valuationPoints: [ValuationHistory.Point]? { valuation?.points(for: metric) }
 
     struct OHLCPoint: Identifiable {
         let id: Int

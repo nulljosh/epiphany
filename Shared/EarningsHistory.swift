@@ -161,44 +161,68 @@ struct ValuationHistory: Decodable, Equatable {
     }
     let marketCap: [Point]
     let pe: [Point]
+
+    /// The quarters behind a chart tab, or nil for Price and for a metric with too little history to draw.
+    func points(for metric: ChartMetric) -> [Point]? {
+        let points: [Point]
+        switch metric {
+        case .price: return nil
+        case .marketCap: points = marketCap
+        case .pe: points = pe
+        }
+        return points.count > 1 ? points : nil
+    }
 }
 
-/// One tab per metric; the price is the stock's own chart.
-struct ValuationCard: View {
-    let history: ValuationHistory
-    @State private var metric = "Market Cap"
+/// The tabs above a stock's chart.
+enum ChartMetric: String, CaseIterable {
+    case price = "Price"
+    case marketCap = "Market Cap"
+    case pe = "P/E"
+}
+
+/// Price, Market Cap and P/E above the chart; nothing when only the price has history (funds, crypto).
+struct ChartMetricTabs: View {
+    let history: ValuationHistory?
+    @Binding var metric: ChartMetric
 
     var body: some View {
-        let tabs = [("Market Cap", history.marketCap), ("P/E", history.pe)].filter { $0.1.count > 1 }
-        if let shown = tabs.first(where: { $0.0 == metric }) ?? tabs.first {
-            let top = max(shown.1.map { abs($0.value) }.max() ?? 0.01, 0.01)
-            VStack(alignment: .leading, spacing: 10) {
-                Picker("Chart metric", selection: Binding(get: { shown.0 }, set: { metric = $0 })) {
-                    ForEach(tabs, id: \.0) { Text($0.0).tag($0.0) }
-                }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                HStack(alignment: .bottom, spacing: 6) {
-                    ForEach(shown.1, id: \.date) { p in
-                        VStack(spacing: 4) {
-                            RoundedRectangle(cornerRadius: 2).fill(Palette.appleBlue)
-                                .frame(width: 16, height: 56 * abs(p.value) / top)
-                                .frame(height: 56, alignment: .bottom)
-                            Text(shown.0 == "P/E" ? String(format: "%.1f", p.value) : CurrencyFormatter.formatAbbreviated(p.value))
-                                .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                            // "2026-09-30" -> "2026-09"
-                            Text(String(p.date.prefix(7))).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
-                        }
-                        .frame(maxWidth: .infinity)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
+        let tabs = ChartMetric.allCases.filter { $0 == .price || history?.points(for: $0) != nil }
+        if tabs.count > 1 {
+            Picker("Chart metric", selection: $metric) {
+                ForEach(tabs, id: \.self) { Text($0.rawValue).tag($0) }
             }
-            .padding()
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 12))
+            .pickerStyle(.segmented)
+            .labelsHidden()
             .padding(.horizontal)
         }
+    }
+}
+
+/// One bar a quarter, in the price chart's place.
+struct ValuationChart: View {
+    let points: [ValuationHistory.Point]
+    let metric: ChartMetric
+
+    var body: some View {
+        let top = max(points.map { abs($0.value) }.max() ?? 0.01, 0.01)
+        HStack(alignment: .bottom, spacing: 6) {
+            ForEach(points, id: \.date) { p in
+                VStack(spacing: 4) {
+                    RoundedRectangle(cornerRadius: 4).fill(Palette.appleBlue)
+                        .frame(width: 28, height: 176 * abs(p.value) / top)
+                        .frame(height: 176, alignment: .bottom)
+                    Text(metric == .pe ? String(format: "%.1f", p.value) : CurrencyFormatter.formatAbbreviated(p.value))
+                        .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                    // "2026-09-30" -> "2026-09"
+                    Text(String(p.date.prefix(7))).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .frame(height: 220)
+        .padding(.horizontal)
     }
 }
 
@@ -206,15 +230,15 @@ struct ValuationCard: View {
 struct EarningsHistoryCard: View {
     let symbol: String
     var price: Double = 0
+    /// Comes with the same fetch; the page draws it in the chart's Market Cap and P/E tabs.
+    @Binding var valuation: ValuationHistory?
     @State private var quarters: [EarningsQuarter] = []
     @State private var analysts: AnalystTarget?
     @State private var insiders: InsiderActivity?
     @State private var ownership: Ownership?
-    @State private var valuation: ValuationHistory?
 
     var body: some View {
         Group {
-            if let valuation { ValuationCard(history: valuation) }
             if let analysts, price > 0 { AnalystLine(target: analysts, price: price) }
             if let insiders { InsiderCard(activity: insiders) }
             if let ownership { OwnershipCard(ownership: ownership) }

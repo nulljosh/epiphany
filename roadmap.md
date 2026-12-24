@@ -32,12 +32,11 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Markets and stocks
 - [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders. The iPhone and Mac apps now do all five on the device (no web or watch), and iOS decides when the background check runs. Still open: instant server push, which needs an APNs key.
-- [ ] Chart metric tabs (price, market cap, P/E): needs EPS and share count history.
 - [ ] Rerun `backtest.py watchlist`, `etfs`, `sp500` and `btc-years`, then `whitepaper`: the winner table is generated from results.json, but its numbers were copied from the saved `tradingview/results-*.txt` runs, so they are rounded.
 - [ ] Ticker bar: Wall Street tape look (dotted font).
 - [ ] Mac Markets: Liquid Glass and a Mobbin pass. (The portfolio section is gone, it lives in Portfolio.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
-- [ ] Chart metric tabs, next: web, iPhone and Mac show Market cap and P/E tabs by quarter in a card under the chart (Yahoo's history, about six points; the watch has no chart). Open: the same tabs on the price chart itself, following its range.
+- [ ] Chart metric tabs, next: web, iPhone and Mac have Price, Market Cap and P/E tabs on the stock chart (Yahoo's history by quarter, about six points; the watch has no chart). Open: market cap and P/E that follow the chart's range, which needs a longer history.
 - [ ] Move the last WHITEPAPER benchmark table from `backtest.py` (the Double 7s winner table: stocks, index funds, watchlist, Bitcoin) into results.json when the watchlist and Bitcoin are rerun. The S&P 500 and sp-century tables are done.
 
 ## Mobbin: stock view (2026-11-20: Robinhood, TradingView, Yahoo Finance, Apple Stocks, Webull, Public, Stock Events, moomoo)
