@@ -10,6 +10,8 @@ struct PeopleView: View {
 
     @State private var indexedPeople: [IndexedPerson] = []
     @State private var isLoadingIndex = false
+    @State private var isIndexing = false
+    @State private var indexError: String?
     @State private var selectedPerson: IndexedPerson?
 
     private let recentsKey = "people.recentSearches"
@@ -232,9 +234,9 @@ struct PeopleView: View {
                     indexFromSearch(profile: profile)
                 } label: {
                     HStack(spacing: 6) {
-                        Image(systemName: "plus.circle.fill")
-                            .foregroundStyle(Palette.appleBlue)
-                        Text("Add to Index")
+                        Image(systemName: isIndexed(profile) ? "checkmark.circle.fill" : "plus.circle.fill")
+                            .foregroundStyle(isIndexed(profile) ? Palette.successGreen : Palette.appleBlue)
+                        Text(isIndexed(profile) ? "Indexed" : isIndexing ? "Indexing..." : "Add to Index")
                     }
                     .font(.caption.weight(.semibold))
                     .padding(.horizontal, 16)
@@ -242,7 +244,18 @@ struct PeopleView: View {
                     .background(.ultraThinMaterial, in: Capsule())
                 }
                 .buttonStyle(.plain)
-                .padding(.bottom, 16)
+                // Adding someone again would replace their tags and notes with empty ones
+                .disabled(isIndexing || isLoadingIndex || isIndexed(profile))
+                .padding(.bottom, indexError == nil ? 16 : 6)
+
+                if let indexError {
+                    Text(indexError)
+                        .font(.caption)
+                        .foregroundStyle(Palette.dangerRed)
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 16)
+                }
 
                 if !profile.socialLinks.isEmpty {
                     socialLinksSection(profile.socialLinks)
@@ -491,6 +504,7 @@ struct PeopleView: View {
         query = trimmed
         isSearching = true
         error = nil
+        indexError = nil
 
         addToRecents(trimmed)
 
@@ -517,6 +531,10 @@ struct PeopleView: View {
         }
     }
 
+    private func isIndexed(_ profile: PersonProfile) -> Bool {
+        indexedPeople.contains { $0.name.lowercased() == profile.query.lowercased() }
+    }
+
     private func indexFromSearch(profile: PersonProfile) {
         let name = profile.query
         let id = name.lowercased()
@@ -532,13 +550,17 @@ struct PeopleView: View {
             socials: profile.socialLinks,
             searchData: PersonSearchData(query: profile.query, results: profile.results, resultCount: profile.resultCount)
         )
+        isIndexing = true
+        indexError = nil
         Task {
             do {
                 let saved = try await EpiphanyAPI.shared.indexPerson(person)
+                indexedPeople.removeAll { $0.id == saved.id }
                 indexedPeople.insert(saved, at: 0)
             } catch {
-                // Handled silently
+                indexError = error.localizedDescription
             }
+            isIndexing = false
         }
     }
 
