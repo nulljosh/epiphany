@@ -1,7 +1,7 @@
 // GET/POST /api/broker/autopilot — premium auto-trading enrollment + trade log.
 // GET: settings + recent trades + pro flag (drives the UI lock state).
-// POST: enable/disable, set mode + per-trade cap. Premium only. Live mode is
-// opt-in (client must pass mode:'live'); default stays paper.
+// POST: enable/disable, set mode + per-trade cap. Premium only. Practice trades
+// only for now (owner answer, 2026-12-24): a request for mode 'live' is saved as paper.
 // Execution happens in broker/morning-run.js (daily at market open).
 import { getKv } from '../_kv.js';
 import { getSessionUser, errorResponse } from '../auth-helpers.js';
@@ -44,12 +44,12 @@ export default async function handler(req, res) {
 
   if (!(await isPro(session, req))) return errorResponse(res, 402, 'Premium required');
 
-  const { enabled, mode, maxNotional, allocation, allowCrypto, allowOvernight } = req.body || {};
+  const { enabled, maxNotional, allocation, allowCrypto, allowOvernight } = req.body || {};
   const cap = Number(maxNotional);
   const alloc = Number(allocation);
   const settings = {
     enabled: Boolean(enabled),
-    mode: mode === 'live' ? 'live' : 'paper',
+    mode: 'paper', // practice only for now: real orders are not allowed from here
     maxNotional: Number.isFinite(cap) && cap > 0 ? Math.min(cap, MAX_NOTIONAL_CAP) : 1,
     allocation: Number.isFinite(alloc) && alloc > 0 && alloc <= 100 ? alloc : 10, // % of portfolio
     allowCrypto: Boolean(allowCrypto),
