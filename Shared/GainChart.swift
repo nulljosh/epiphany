@@ -45,7 +45,7 @@ struct GainChartCard: View {
     private var hasInvested: Bool { points.filter { $0.invested != nil }.count >= 2 }
 
     /// "$12.3K"; `.notation(.compactName)` on currency needs iOS 18 and macOS 15.
-    private static func axisMoney(_ v: Double) -> String {
+    static func axisMoney(_ v: Double) -> String {
         let a = abs(v)
         let (n, unit) = a >= 1e9 ? (a / 1e9, "B") : a >= 1e6 ? (a / 1e6, "M") : a >= 1e3 ? (a / 1e3, "K") : (a, "")
         return (v < 0 ? "-$" : "$") + n.formatted(.number.precision(.fractionLength(0...1))) + unit

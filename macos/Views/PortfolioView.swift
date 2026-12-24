@@ -275,6 +275,8 @@ struct PortfolioView: View {
                 .padding(.horizontal)
             GainChartCard()
                 .padding(.horizontal)
+            PerformanceCard()
+                .padding(.horizontal)
             sectionCard("Holdings") {
                 if portfolio.holdings.isEmpty {
                     emptyState("No holdings in portfolio")
