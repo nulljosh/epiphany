@@ -12,13 +12,13 @@
 // average the target is SSO (2x S&P 500), below it BIL (T-bills). Each user is sized to the target and the
 // other side is sold, so a switch only happens when the side changes. Paper mode logs simulated
 // fills against a KV position book. Live mode (real orders through the user's
-// linked SnapTrade brokerage) is opt-in: autopilot.js defaults to 'paper' and accepts
+// Interactive Brokers, see broker/ibkr.js) is opt-in: autopilot.js defaults to 'paper' and accepts
 // mode 'live' from the web and Mac apps. The caps below bound it.
 import { getKv } from '../_kv.js';
 import { YAHOO_HEADERS } from '../stocks-shared.js';
 import { verifyCronSecret } from '../_shared-secret.js';
 import { isProByEmail } from '../gates.js';
-import { SnapTradeAdapter } from '../../../src/utils/brokers/snaptrade.js';
+import { IbkrAdapter } from './ibkr.js';
 import { trend2x } from '../../../src/utils/indicators.js';
 
 const TREND_SYMBOL = 'SPY';
@@ -86,9 +86,11 @@ async function runPaper(kv, userId, signals, maxNotional) {
 }
 
 async function runLive(kv, userId, signals, maxNotional) {
-  const secret = await kv.get(`snaptrade:user:${userId}`);
-  if (!secret?.userSecret) throw new Error('no brokerage link');
-  const adapter = new SnapTradeAdapter({ userId, userSecret: secret.userSecret });
+  // One IBKR account serves every live user, so only the owner (IBKR_REPORT_USER_ID) may trade through it.
+  if (!process.env.IBKR_REPORT_USER_ID || userId !== process.env.IBKR_REPORT_USER_ID) {
+    throw new Error('live trading is limited to the owner account');
+  }
+  const adapter = new IbkrAdapter();
   const accounts = await adapter.listAccounts();
   const accountId = accounts?.[0]?.id;
   if (!accountId) throw new Error('no linked account');

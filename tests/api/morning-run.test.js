@@ -5,8 +5,8 @@ const kv = createMockKV();
 vi.mock('../../server/api/_kv.js', () => ({ getKv: async () => kv }));
 vi.mock('../../server/api/gates.js', () => ({ isProByEmail: async () => true }));
 const placeOrder = vi.fn(async () => ({ id: 'o1' }));
-vi.mock('../../src/utils/brokers/snaptrade.js', () => ({
-  SnapTradeAdapter: class {
+vi.mock('../../server/api/broker/ibkr.js', () => ({
+  IbkrAdapter: class {
     listAccounts = async () => [{ id: 'acct' }];
     getHoldings = async () => globalThis.__holdings || [];
     getBalance = async () => ({});
@@ -40,6 +40,7 @@ describe('morning-run Trend 2x', () => {
     placeOrder.mockClear();
     globalThis.__holdings = [];
     process.env.CRON_SECRET = 'cs';
+    process.env.IBKR_REPORT_USER_ID = 'u1'; // live orders are limited to the owner
   });
   afterEach(() => vi.unstubAllGlobals());
 
