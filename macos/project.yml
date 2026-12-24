@@ -87,6 +87,8 @@ targets:
     platform: macOS
     sources:
       - UITests-mac
+      - path: ../ios/Epiphany.storekit   # the plans MacEndToEndTests shows
+        buildPhase: resources
     dependencies:
       - target: Epiphany
     settings:
