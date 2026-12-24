@@ -15,4 +15,13 @@ final class PilotsTests: XCTestCase {
         XCTAssertEqual(Pilot.percent(pilot.returnSince), "+5.1%")
         XCTAssertEqual(Pilot.percent(pilot.spySince), "n/a")
     }
+
+    func testOnlyAChangedFilingIsNew() {
+        let pilot = Pilot(id: "berkshire", name: "Warren Buffett", fund: "Berkshire Hathaway", filedAt: "2026-11-14",
+                          quarterEnd: "2026-09-30", filing: "https://www.sec.gov/2/", newFiling: true, positions: 40,
+                          topWeight: 0.8, holdings: [], returnSince: nil, spySince: nil)
+        XCTAssertTrue(AlertWatcher.newFilings([pilot], seen: [:]).isEmpty)
+        XCTAssertTrue(AlertWatcher.newFilings([pilot], seen: ["berkshire": "https://www.sec.gov/2/"]).isEmpty)
+        XCTAssertEqual(AlertWatcher.newFilings([pilot], seen: ["berkshire": "https://www.sec.gov/1/"]).map(\.id), ["berkshire"])
+    }
 }

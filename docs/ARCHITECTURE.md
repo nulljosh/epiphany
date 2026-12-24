@@ -121,7 +121,7 @@ Epiphany is a personal intelligence dashboard for your money, location, and mark
 | `ios/Helpers/` | SVGRasterizer (WKWebView-based SVG-to-UIImage), helpers (formatting, colors, palette), device-frame script for screenshots |
 | `Shared/` | Swift files shared between iOS and macOS. watchOS leaves it out: it computes no signals and shows what `watchos/Models/WatchAPI.swift` reads from the server. Data models: FinanceData, Portfolio, Holding, SituationData, NewsArticle, etc. Indicator calculations (SMA, EMA, RSI, MACD, Heikin Ashi). Shared UI components where applicable |
 | `Shared/PaperAutopilotCard.swift` | Display-only Autopilot status card on iOS (Settings) and macOS (Portfolio): running or off, paper or live, what runs when, last trade. No manual orders, no live switch, no enrollment, which stays on the web (App Review fallback, Guideline 3.2.1). The full `AutopilotSection` stays hidden. watchOS has no Autopilot screen |
-| `Shared/PilotsCard.swift` | Pilots card in Portfolio on iOS and macOS, read only from `/api/pilots`, mirrors `src/components/PilotsCard.jsx`. Hidden when the filings can't load. watchOS has no Pilots |
+| `Shared/PilotsCard.swift` | Pilots card in Portfolio on iOS and macOS, read only from `/api/pilots`, mirrors `src/components/PilotsCard.jsx`. Hidden when the filings can't load. Its switch (off by default) turns on a notification for each new filing, posted on the device by `Shared/AlertWatcher.swift`; the web has no filing alert. watchOS has no Pilots |
 
 ## CLI
 
