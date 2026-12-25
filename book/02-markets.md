@@ -4,4 +4,4 @@ The ticker across the top is the market right now: stocks, crypto, commodities a
 
 The free tier shows prices on a short delay and the basic signal. Pro turns on live prices and the full indicator suite behind each signal, so you can see why it says what it says.
 
-> **Note** Signals are a summary of public indicators, not advice. Epiphany never places a real trade unless you switch Autopilot to live yourself.
+> **Note** Signals are a summary of public indicators, not advice. Autopilot trades with practice money only for now.
