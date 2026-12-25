@@ -14,7 +14,7 @@ struct StatementManagerSheet: View {
     // appState.financeData.spending, a freshly uploaded statement is always in the
     // former and only sometimes in the latter, which is why uploads looked like no-ops.
     private var sortedStatements: [Statement] {
-        statements.sorted { ($0.spendingMonth?.sortKey ?? "") > ($1.spendingMonth?.sortKey ?? "") }
+        statements.sorted { $0.sortPeriod > $1.sortPeriod }
     }
 
     var body: some View {
@@ -45,7 +45,7 @@ struct StatementManagerSheet: View {
                         } label: {
                             HStack {
                                 VStack(alignment: .leading, spacing: 2) {
-                                    Text(statement.spendingMonth?.month ?? statement.filename)
+                                    Text(statement.monthTitle)
                                         .font(.body.weight(.medium))
                                         .foregroundStyle(.primary)
                                     Text("\(statement.spendingMonth?.sortedCategories.count ?? 0) categories")

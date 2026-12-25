@@ -691,7 +691,7 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
     [statementMonths, spending]
   );
   const spendingRecentFirst = useMemo(() => [...spendingChronological].reverse(), [spendingChronological]);
-  const statementFilesRecentFirst = [...statementFiles].sort((a, b) => String(b?.spendingMonth?.sortKey || '').localeCompare(String(a?.spendingMonth?.sortKey || '')));
+  const statementFilesRecentFirst = [...statementFiles].sort((a, b) => String(b?.period || b?.spendingMonth?.sortKey || '').localeCompare(String(a?.period || a?.spendingMonth?.sortKey || '')));
 
   const handleImport = useCallback((event) => {
     const file = event.target.files?.[0];
@@ -1716,9 +1716,13 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
                     </summary>
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 10, padding: '4px 2px 2px' }}>
                     {statementFilesRecentFirst.map((statement) => (
-                      <div key={statement.id || statement.filename} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 12, background: t.glass, border: `1px solid ${t.border}` }}>
+                      <div key={statement.id || statement.filename} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 12, background: t.glass, border: `1px solid ${t.border}` }}>
                         <div>
-                          <div style={{ fontSize: 13, fontWeight: 600, color: t.text }}>{statement.spendingMonth.month}</div>
+                          <div style={{ fontSize: 13, fontWeight: 600, color: t.text }}>
+                            {statement.period
+                              ? new Date(`${statement.period}-01T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })
+                              : statement.spendingMonth.month}
+                          </div>
                           <div style={{ fontSize: 11, color: t.textTertiary }}>
                             {formatCurrency(statement.spendingMonth.total, 'CAD')}
                           </div>
