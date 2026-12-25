@@ -6,13 +6,30 @@ struct Statement: Codable, Identifiable {
     let transactions: [Transaction]
     let spendingMonth: FinanceData.SpendingMonth?
 
+    /// "2026-10", from the server. Nil when neither the rows nor the file name say.
+    var period: String? = nil
+
     var id: String { recordId ?? filename }
+
+    /// What statement lists sort by, newest first.
+    var sortPeriod: String { period ?? spendingMonth?.sortKey ?? "" }
+
+    /// "October 2026", for statement lists.
+    var monthTitle: String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM"
+        guard let date = formatter.date(from: sortPeriod) else { return spendingMonth?.month ?? filename }
+        formatter.dateFormat = "MMMM yyyy"
+        return formatter.string(from: date)
+    }
 
     private enum CodingKeys: String, CodingKey {
         case recordId = "id"
         case filename
         case transactions
         case spendingMonth
+        case period
     }
 
     init(recordId: String? = nil, filename: String, transactions: [Transaction], spendingMonth: FinanceData.SpendingMonth? = nil) {
@@ -28,6 +45,7 @@ struct Statement: Codable, Identifiable {
         filename = try container.decodeIfPresent(String.self, forKey: .filename) ?? "Statement"
         transactions = try container.decodeIfPresent([Transaction].self, forKey: .transactions) ?? []
         spendingMonth = try container.decodeIfPresent(FinanceData.SpendingMonth.self, forKey: .spendingMonth)
+        period = try container.decodeIfPresent(String.self, forKey: .period)
     }
 }
 
