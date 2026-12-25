@@ -877,6 +877,7 @@ struct SituationView: View {
                 .contentShape(Circle())
                 .liquidGlass(in: Circle(), fallback: .ultraThinMaterial)
         }
+        .accessibilityValue(locationManager.placeName ?? "")
         .padding(.trailing, 12)
         .padding(.bottom, 120)
     }
