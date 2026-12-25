@@ -49,6 +49,15 @@ struct WatchCrypto: Codable, Identifiable {
     var id: String { symbol }
 }
 
+struct WatchClose: Codable {
+    let date: String
+    let close: Double
+}
+
+struct WatchPriceHistory: Codable {
+    let history: [WatchClose]
+}
+
 struct PortfolioSummary: Codable {
     let totalValue: Double
     let dayChange: Double

@@ -21,6 +21,8 @@
 		D0B4731E1333CCC6F66DC803 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C9159DF7D45D1506251995F /* ContentView.swift */; };
 		D1B6DBF6AB0B083794E836CE /* Ontology.swift in Sources */ = {isa = PBXBuildFile; fileRef = A63B7CAD4FB4DFE9F0235F90 /* Ontology.swift */; };
 		F153037B3DEF960B3152F54C /* EpiphanyComplication.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 906F5A78B1A7264F0F61B536 /* EpiphanyComplication.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		E1A64C0B7D2F4E83915C3A01 /* Performance.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A64C0B7D2F4E83915C3A02 /* Performance.swift */; };
+		E1A64C0B7D2F4E83915C3A03 /* PerformanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E1A64C0B7D2F4E83915C3A04 /* PerformanceView.swift */; };
 		FB9F888187D8A72CBFB9F20E /* WatchAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA88ABC31FB3B303257392BF /* WatchAPI.swift */; };
 /* End PBXBuildFile section */
 
@@ -62,6 +64,8 @@
 		D4AF4639CD79AF7937B9FE75 /* EpiphanyWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpiphanyWatchApp.swift; sourceTree = "<group>"; };
 		D781ABE86CC6C68F99A10FAD /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		DFD0BC976EBF61B19ABD57A5 /* EpiphanyComplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpiphanyComplication.swift; sourceTree = "<group>"; };
+		E1A64C0B7D2F4E83915C3A02 /* Performance.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; name = Performance.swift; path = ../Shared/Performance.swift; sourceTree = "<group>"; };
+		E1A64C0B7D2F4E83915C3A04 /* PerformanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PerformanceView.swift; sourceTree = "<group>"; };
 		FC220DBC4759D9A806F864D7 /* WatchModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchModels.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -79,6 +83,7 @@
 		1FCBA9EE2D702CF7702D2E5D /* Shared */ = {
 			isa = PBXGroup;
 			children = (
+				E1A64C0B7D2F4E83915C3A02 /* Performance.swift */,
 				D0D56210611C7C9C6FD75ABD /* watchos-widgets */,
 			);
 			name = Shared;
@@ -89,6 +94,7 @@
 			children = (
 				BCEFF8E4A8351EE3EFD8E14E /* AlertsView.swift */,
 				9ECC556D87E0451C762ED2BB /* MarketView.swift */,
+				E1A64C0B7D2F4E83915C3A04 /* PerformanceView.swift */,
 				161A09815360F68802F7CE3C /* PortfolioGlance.swift */,
 				CBF25DB0B1B81A44CA20A707 /* WatchlistView.swift */,
 			);
@@ -238,6 +244,8 @@
 				8397FCD8EA891A21D4A8C480 /* EpiphanyWatchApp.swift in Sources */,
 				AED151EF0BD203BFB56AD1CB /* MarketView.swift in Sources */,
 				D1B6DBF6AB0B083794E836CE /* Ontology.swift in Sources */,
+				E1A64C0B7D2F4E83915C3A01 /* Performance.swift in Sources */,
+				E1A64C0B7D2F4E83915C3A03 /* PerformanceView.swift in Sources */,
 				3BC1C9EC9193F955AA45058C /* PortfolioGlance.swift in Sources */,
 				673D9E7A853D411BD1E4F060 /* WatchAPI.swift in Sources */,
 				460239DB1E7B030DAFC425E4 /* WatchModels.swift in Sources */,

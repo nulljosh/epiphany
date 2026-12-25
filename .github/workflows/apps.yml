@@ -2,7 +2,7 @@
 name: apps
 on:
   pull_request:
-    paths: ["ios/**", "macos/**", "Shared/**", "widgets-ios/**", "widgets-macos/**", ".github/workflows/apps.yml"]
+    paths: ["ios/**", "macos/**", "Shared/**", "watchos/**", "watchos-widgets/**", "widgets-ios/**", "widgets-macos/**", ".github/workflows/apps.yml"]
   workflow_dispatch:
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ios, macos]
+        app: [ios, macos, watchos]
     name: ${{ matrix.app }}
     # Intel Macs: GitHub is short of its Apple silicon ones, and jobs waited a day for one.
     runs-on: macos-26-intel
@@ -29,12 +29,16 @@ jobs:
           curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
           echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
           unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
-          [ ${{ matrix.app }} = macos ] || { mkdir -p Configs; [ -f Configs/Secrets.xcconfig ] || touch Configs/Secrets.xcconfig; }
+          [ ${{ matrix.app }} != ios ] || { mkdir -p Configs; [ -f Configs/Secrets.xcconfig ] || touch Configs/Secrets.xcconfig; }
           "$RUNNER_TEMP/xcodegen/bin/xcodegen"
       - name: Mac build
         if: matrix.app == 'macos'
         run: |
           xcodebuild build -quiet -scheme Epiphany -destination "generic/platform=macOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+      - name: Watch build
+        if: matrix.app == 'watchos'
+        run: |
+          xcodebuild build -quiet -scheme EpiphanyWatch -destination "generic/platform=watchOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
       - name: iPhone build and Pro screen
         if: matrix.app == 'ios'
         run: |
