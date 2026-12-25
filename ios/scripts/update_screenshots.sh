@@ -21,8 +21,8 @@ for shot in "${SHOTS[@]}"; do
   cp "fastlane/screenshots/en-US/${DEVICE}-${shot}.png" "screenshots/appstore/${shot}.png"
 done
 
-echo "==> Copying screenshots into public/ for the landing page"
-# ponytail: fastlane shot name -> landing-page image name (bash 3.2, no assoc arrays)
+echo "==> Copying screenshots into public/ for the README and the book"
+# ponytail: fastlane shot name -> public image name (bash 3.2, no assoc arrays)
 for shot in "${SHOTS[@]}"; do
   case "$shot" in
     1-situation)   name=situation ;;
@@ -33,6 +33,9 @@ for shot in "${SHOTS[@]}"; do
   esac
   cp "fastlane/screenshots/en-US/${DEVICE}-${shot}.png" "../public/screenshots/screenshot-${name}-new.png"
 done
+
+echo "==> Remaking the book's chapter art from the new screenshots"
+python3 ../tools/gen-plates.py || echo "!! Book art not remade (needs Pillow), run tools/gen-plates.py later"
 
 echo "==> Uploading to App Store Connect"
 VERSION="$(awk '/MARKETING_VERSION:/ {print $2; exit}' project.yml)"
@@ -47,7 +50,7 @@ cd ..
 for shot in "${SHOTS[@]}"; do
   git add -f "ios/screenshots/appstore/${shot}.png"
 done
-git add ios/README.md public/screenshots
+git add ios/README.md public/screenshots public/book/art
 
 if git diff --cached --quiet; then
   echo "==> No changes to commit"
