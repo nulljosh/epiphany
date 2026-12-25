@@ -1,9 +1,9 @@
 import { applyCors } from '../_cors.js';
 import { verifyWebhookSecret } from '../_shared-secret.js';
+import { ALPACA_BASE } from './alpaca.js';
 // TradingView alert → Alpaca paper order
 // POST { secret, ticker, action, price?, qty? }
 // `secret` is WEBHOOK_SECRET; callers that can set headers may send x-webhook-secret instead.
-const BASE = process.env.ALPACA_BASE_URL || 'https://paper-api.alpaca.markets';
 
 function alpacaHeaders() {
   return {
@@ -37,7 +37,7 @@ export default async function handler(req, res) {
   }
 
   try {
-    const r = await fetch(`${BASE}/v2/orders`, {
+    const r = await fetch(`${ALPACA_BASE}/v2/orders`, {
       method: 'POST',
       headers: alpacaHeaders(),
       body: JSON.stringify({ symbol: ticker.toUpperCase(), qty: String(qty), side, type: 'market', time_in_force: 'day' }),

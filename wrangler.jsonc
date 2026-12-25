@@ -24,6 +24,6 @@
   // scan-local). Must stay "production" on the deployed Worker.
   "vars": { "NODE_ENV": "production" },
   // worker/index.js scheduled() maps each
-  // expression to its gateway path. broker/morning-run places real trades.
+  // expression to its gateway path. broker/morning-run trades on paper only for now.
   "triggers": { "crons": ["*/15 * * * *"] }
 }

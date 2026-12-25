@@ -32,6 +32,17 @@ describe('broker/webhook', () => {
     expect((await call(alert, { 'x-webhook-secret': 'ws' })).statusCode).toBe(200);
   });
 
+  it('practice only: a real-money Alpaca address is ignored while live trades are off', async () => {
+    vi.stubEnv('ALPACA_BASE_URL', 'https://api.alpaca.markets');
+    vi.stubEnv('EPIPHANY_ALLOW_LIVE_TRADES', '');
+    vi.resetModules();
+    const { default: fresh } = await import('../../server/api/broker/webhook.js');
+    const { req, res } = createReqRes({ body: { ...alert, secret: 'ws' } });
+    await fresh(req, res);
+    expect(res.statusCode).toBe(200);
+    expect(fetch.mock.calls[0][0]).toBe('https://paper-api.alpaca.markets/v2/orders');
+  });
+
   it('places nothing on a missing or wrong secret, or a body that is not JSON', async () => {
     expect((await call(alert)).statusCode).toBe(401);
     expect((await call({ ...alert, secret: 'nope' })).statusCode).toBe(401);
