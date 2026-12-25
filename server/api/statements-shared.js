@@ -305,6 +305,28 @@ export function applyCategoryRules(transactions = [], rules = {}) {
 // (within 15%), so two plans at one gym are two rows and a price change starts a
 // new band. A band counts when it spans 2+ months, about once per month, with a gap
 // near a month or a year. Coffee shops fail the once-a-month test.
+// The month a statement is listed under, as YYYY-MM, or '' if nothing says. spendingMonth.month is
+// the upload dedupe key and falls back to the file name, so lists use this instead.
+export function statementPeriod(statement) {
+  const sortKey = statement?.spendingMonth?.sortKey;
+  if (/^\d{4}-\d{2}$/.test(sortKey || '')) return sortKey;
+  const dated = dominantMonthDate(statement?.transactions || []);
+  if (dated) return dated.slice(0, 7);
+
+  // No dated rows: read the file name (October.pdf, Jan26.pdf, March_2026.pdf).
+  const named = /(?<![a-z])(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)(?![a-z])(?:[\s_.-]*(20\d{2}|\d{2})(?!\d))?/i.exec(statement?.filename || '');
+  if (!named) return '';
+  const month = MONTHS[named[1].toLowerCase().slice(0, 3)] + 1;
+  let year = named[2] ? Number(named[2].length === 2 ? `20${named[2]}` : named[2]) : 0;
+  if (!year) {
+    // A name with no year means the latest such month before the upload.
+    const uploaded = new Date(statement?.uploadedAt || '');
+    if (Number.isNaN(uploaded.getTime())) return '';
+    year = uploaded.getUTCFullYear() - (month > uploaded.getUTCMonth() + 1 ? 1 : 0);
+  }
+  return `${year}-${String(month).padStart(2, '0')}`;
+}
+
 export function summarizeTransactions(transactions = [], filename = '') {
   const filtered = transactions.filter((txn) => typeof txn?.amount === 'number' && txn.category && txn.amount < 0);
   const categories = {};
