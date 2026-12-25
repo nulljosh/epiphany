@@ -270,9 +270,11 @@ Update 2026-10-21: Apple is back next to Google for 3.0.1 (Guideline 4.8). It wa
 2.1(a) rejection and 2.5.6 is in review on that basis; revisit only after a verdict.
 
 ## 2026-08-10 (late), UI + data pass, shipped
-- [ ] **Not verified this session**: iOS statement upload with a real PDF. The web path and
+- [x] **Not verified this session**: iOS statement upload with a real PDF. The web path and
   all builds pass, but Josh's "haven't seen it work in months" on mobile was not reproduced
-  or confirmed fixed. Do this first next session.
+  or confirmed fixed. **2026-12-24:** Joshua chose a made-up sample PDF instead. Two tests cover it:
+  the iPhone reading the PDF (`ios/Tests/TopSpendingTests.swift`) and the server saving those rows
+  (`tests/api/statements.test.js`). Not tried by hand on a phone.
 
 ## Urgent
 - [ ] SnapTrade billing: Josh believes it was paid, not independently re-verified this session (ran out of time/budget). Confirm via SnapTrade dashboard before trusting the "disabled key" urgent item above is stale.
