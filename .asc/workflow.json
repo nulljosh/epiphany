@@ -9,7 +9,7 @@
       { "name": "export", "run": "cd ios && asc xcode export --archive-path ../.asc/artifacts/Epiphany.xcarchive --export-options ExportOptions.plist --xcodebuild-flag=-allowProvisioningUpdates --overwrite --ipa-path ../.asc/artifacts/Epiphany.ipa --output json" },
       { "name": "publish", "if": "SUBMIT", "run": "asc publish appstore --app $IOS_APP_ID --ipa .asc/artifacts/Epiphany.ipa --version $VERSION --wait --submit --confirm --output json" }
     ] },
-    "shots": { "description": "Regenerate iOS screenshots, refresh landing page, upload to ASC", "steps": [
+    "shots": { "description": "Regenerate iOS screenshots, refresh README and book images, upload to ASC", "steps": [
       { "name": "shots", "run": "bash ios/scripts/update_screenshots.sh" }
     ] },
     "ship-mac": { "description": "Bump, archive, upload, submit Mac", "steps": [
