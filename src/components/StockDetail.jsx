@@ -285,6 +285,16 @@ const RANGES = [
   { key: 'max', label: 'ALL', range: 'max', interval: '1mo' },
 ];
 
+// Market cap and P/E under the chart's range. The figures are quarterly, so anything under a year shows the past year,
+// and there are always at least two bars. Same as ValuationHistory.points in Shared/EarningsHistory.swift.
+const VALUATION_YEARS = { '2y': 2, '5y': 5, '10y': 10, max: 10 };
+const inRange = (points, range) => {
+  const from = new Date();
+  from.setUTCFullYear(from.getUTCFullYear() - (VALUATION_YEARS[range] || 1));
+  const shown = points.filter((p) => p.date >= from.toISOString().slice(0, 10));
+  return shown.length > 1 ? shown : points.slice(-2);
+};
+
 const earningsSoon = (ts) => {
   if (!ts) return false;
   const ms = ts > 1e12 ? ts : ts * 1000;
@@ -315,11 +325,11 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
   const [lastSeen, setLastSeen] = useState(0); // when this stock was last opened, 0 the first time
   const [showSignalWhy, setShowSignalWhy] = useState(false);
   const [fullChart, setFullChart] = useState(false);
-  // The chart's tabs: the price, or market cap and P/E by quarter in its place.
+  // The chart's tabs: the price, or market cap and P/E over the chart's range in its place.
   const [valuation, setValuation] = useState(null);
   const [metric, setMetric] = useState('price');
   const metricTabs = [['price', 'Price'], ['marketCap', 'Market Cap'], ['pe', 'P/E']].filter(([key]) => key === 'price' || valuation?.[key]?.length > 1);
-  const metricPoints = metric !== 'price' && metricTabs.some(([key]) => key === metric) ? valuation[metric] : null;
+  const metricPoints = metric !== 'price' && metricTabs.some(([key]) => key === metric) ? inRange(valuation[metric], range) : null;
   const showsPrice = !metricPoints;
   const [activeIndicators, setActiveIndicators] = useState(() => loadIndicators());
   const [showIndicatorPanel, setShowIndicatorPanel] = useState(false);
@@ -1057,8 +1067,8 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
 
         {/* Range + chart type in one row: six main ranges as a segmented bar, the other ranges and the
             chart types in two menus (Joshua, 2026-11-20: too many buttons). Every option is still there.
-            Price only, like the indicators: quarters have no range or candles to pick. */}
-        {showsPrice && (() => {
+            The range applies to every tab; chart types are for the price only. */}
+        {(() => {
           const MAIN = ['live', '1d', '5d', '1mo', '1y', 'max'];
           const more = RANGES.filter(r => !MAIN.includes(r.key));
           const inMore = more.some(r => r.key === range);
@@ -1084,9 +1094,11 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
                 <option value="">More</option>
                 {more.map(r => <option key={r.key} value={r.key}>{r.label}</option>)}
               </select>
-              <select aria-label="Chart type" value={chartType} onChange={e => setChartType(e.target.value)} style={menu}>
-                {CHART_TYPES.map(ct => <option key={ct.key} value={ct.key}>{ct.label}</option>)}
-              </select>
+              {showsPrice && (
+                <select aria-label="Chart type" value={chartType} onChange={e => setChartType(e.target.value)} style={menu}>
+                  {CHART_TYPES.map(ct => <option key={ct.key} value={ct.key}>{ct.label}</option>)}
+                </select>
+              )}
             </div>
           );
         })()}
