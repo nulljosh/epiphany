@@ -26,7 +26,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Sync statements from Wealthsimple instead of uploading PDFs. The code is in: the Plaid bank link saves one statement per month and refreshes on its own (web, iPhone and Mac; the watch has no statements). Open: Joshua to connect Wealthsimple under Settings (Bank account on the web, Bank statements in the apps) and confirm the months arrive. A month with an uploaded PDF keeps the PDF.
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots. Web: built in the Portfolio tab (`PerformancePanel`). iPhone and Mac: the same card is in the code (`Shared/Performance.swift`), not yet in a shipped build. Watch: its own page is in the code (`watchos/Views/PerformanceView.swift`), with an email and password sign-in, not yet in a shipped build.
-- [x] Gain chart: web, iPhone and Mac have value, cost basis and amount invested toggles from the daily snapshots (the watch has no chart). Amount invested comes from linked broker deposits and withdrawals.
 
 ## Markets and stocks
 - [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass. Macro and crypto charts can be dragged to read a point, and an empty list says so. Open: compare the page with current apps on Mobbin.)
@@ -71,7 +70,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] (Note "Epiphany") Mac: make the nav bar more native and integrated. In the screenshots it is a floating five-tab bar that covers the content behind it.
 - [ ] (Note "Epiphany") Mac Settings UI needs an overhaul, "this is a mess". The screenshot shows Map Sources: a long stack of toggle cards, with the Flights checkboxes (Passenger, Cargo, Military, Private) floating centred and out of line. Local screenshot: notes/attachments/2026-12-22/24519-1.png
 - [ ] (Note "Epiphany") Portfolio should have the value up top, and account information, spending etc. below. Today Accounts sits above Total Value. Local screenshot: notes/attachments/2026-12-22/24519-2.png
-- [x] (Note "Epiphany") Simplify the graphs, "they're way too complicated": Spending & Savings Forecast (confidence band, and the forecast line doubles back on itself from December to May, which looks like a bug) and the stacked By Month bars. Local screenshot: notes/attachments/2026-12-22/24519-3.png
 - [ ] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
 - [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.
