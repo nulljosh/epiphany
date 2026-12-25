@@ -33,7 +33,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Rerun `backtest.py watchlist`, `etfs`, `sp500` and `btc-years`, then `whitepaper`: the winner table is generated from results.json, but its numbers were copied from the saved `tradingview/results-*.txt` runs, so they are rounded.
 - [ ] Ticker bar: Wall Street tape look (dotted font).
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
-- [ ] Chart metric tabs, next: web, iPhone and Mac have Price, Market Cap and P/E tabs on the stock chart (Yahoo's history by quarter, about six points; the watch has no chart). Open: market cap and P/E that follow the chart's range, which needs a longer history.
+- [ ] Chart metric tabs, next: web, iPhone and Mac have Price, Market Cap and P/E tabs on the stock chart (Yahoo's history by quarter, with older year ends; they follow the chart's range, with anything under a year showing the past year; the watch has no chart). Open: check on live data how far back Yahoo's year ends go; a full 10 years may need another source.
 - [ ] Move the last WHITEPAPER benchmark table from `backtest.py` (the Double 7s winner table: stocks, index funds, watchlist, Bitcoin) into results.json when the watchlist and Bitcoin are rerun. The S&P 500 and sp-century tables are done.
 
 ## Mobbin: stock view (2026-11-20: Robinhood, TradingView, Yahoo Finance, Apple Stocks, Webull, Public, Stock Events, moomoo)
