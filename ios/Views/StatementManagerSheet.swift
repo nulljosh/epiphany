@@ -152,13 +152,18 @@ struct StatementManagerSheet: View {
         }
     }
 
+    /// The text sent with an upload. Empty when PDFKit cannot read the file, and then the server tries.
+    nonisolated static func pdfText(_ data: Data) -> String {
+        PDFDocument(data: data)?.string ?? ""
+    }
+
     private func upload(data: Data, filename: String) {
         let contentBase64 = data.base64EncodedString()
         isUploading = true
         Task {
             do {
                 // Off the main actor: PDFKit walks every page synchronously.
-                let text = await Task.detached { PDFDocument(data: data)?.string ?? "" }.value
+                let text = await Task.detached { Self.pdfText(data) }.value
                 let updatedStatements = try await EpiphanyAPI.shared.uploadStatement(filename: filename, contentBase64: contentBase64, text: text)
                 await MainActor.run {
                     isUploading = false
