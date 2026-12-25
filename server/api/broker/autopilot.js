@@ -26,7 +26,7 @@ export default async function handler(req, res) {
     ]);
     const sanitized = settings ? {
       enabled: settings.enabled,
-      mode: settings.mode,
+      mode: 'paper', // an older saved 'live' trades on paper too
       maxNotional: settings.maxNotional ?? 1,
       allocation: settings.allocation ?? 10,
       allowCrypto: settings.allowCrypto ?? false,

@@ -63,7 +63,7 @@ which run inside the page and are not filtered.
 | `/broker/morning-run` | POST | Runs the morning strategy pass (also on cron). Paper positions size as allocation % of a virtual $10,000 |
 | `/broker/crypto-paper` | GET | Crypto paper trading, daily on cron including weekends (Bearer CRON_SECRET). Holds BTC while above its 100 day average. Opt in with `allowCrypto`. Never places real orders |
 | `/broker/impact-test` | POST | Dry-run a strategy change |
-| `/broker/autopilot` | POST | `{enabled, mode}`. Paper by default; **real orders only with `mode: 'live'`** |
+| `/broker/autopilot` | POST | `{enabled, mode}`. **Practice only for now**: `mode` is always saved as paper. Real orders need the `EPIPHANY_ALLOW_LIVE_TRADES=true` setting, which is off |
 | `/broker/disconnect` | POST | `{broker}`, unlinks the account |
 | `/bank` | POST | `{action: status, connect or disconnect}`. Read-only bank link through Plaid, owner only for now. Off until `PLAID_CLIENT_ID`, `PLAID_SECRET` and `PLAID_TOKEN_KEY` are set |
 | `/broker/wealthsimple-auth`, `/broker/alpaca` | POST | Account linking |

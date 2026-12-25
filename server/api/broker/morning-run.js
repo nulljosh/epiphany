@@ -12,12 +12,13 @@
 // average the target is SSO (2x S&P 500), below it BIL (T-bills). Each user is sized to the target and the
 // other side is sold, so a switch only happens when the side changes. Paper mode logs simulated
 // fills against a KV position book. Live mode (real orders through the user's
-// linked SnapTrade brokerage) is opt-in: autopilot.js defaults to 'paper' and accepts
-// mode 'live' from the web and Mac apps. The caps below bound it.
+// linked SnapTrade brokerage) is switched off (_live.js): a setting saved as 'live'
+// trades on paper. The caps below bound it if it is ever switched on.
 import { getKv } from '../_kv.js';
 import { YAHOO_HEADERS } from '../stocks-shared.js';
 import { verifyCronSecret } from '../_shared-secret.js';
 import { isProByEmail } from '../gates.js';
+import { liveTradingAllowed } from './_live.js';
 import { SnapTradeAdapter } from '../../../src/utils/brokers/snaptrade.js';
 import { trend2x } from '../../../src/utils/indicators.js';
 
@@ -142,11 +143,11 @@ async function executeForUser(kv, userId, signals) {
   const maxNotional = Number.isFinite(cap) && cap > 0 ? cap : 500;
   const alloc = Number(ap.allocation) > 0 ? Number(ap.allocation) : 10;
 
-  if (ap.mode !== 'live') {
+  if (ap.mode !== 'live' || !liveTradingAllowed()) {
     // Paper sizes the position as allocation % of a virtual account. The old $1 default is not a choice and
     // would buy zero shares, so it does not cap. A cap the user set above $1 still holds. Live is untouched.
     const trades = await runPaper(kv, userId, signals, Math.min(cap > 1 ? cap : Infinity, (PAPER_BASE * alloc) / 100));
-    return { userId, mode: ap.mode, trades };
+    return { userId, mode: 'paper', trades };
   }
 
   // Live: hard-capped per-trade notional and total fill count, auto-reverts to paper.

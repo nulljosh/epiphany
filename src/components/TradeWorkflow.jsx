@@ -5,8 +5,6 @@ import { generateRecommendations } from '../utils/recommendations';
 
 const STEPS = ['Connect', 'Sync', 'Recommend', 'Review'];
 const font = '-apple-system, BlinkMacSystemFont, system-ui, sans-serif';
-const LIVE_MAX_NOTIONAL = 50;
-const LIVE_TRADE_CAP = 20;
 
 // Premium auto-trading controls. Self-contained: GET /api/broker/autopilot
 // returns the pro flag, settings, and trade log; POST saves settings.
@@ -94,7 +92,7 @@ export function AutopilotCard({ dark, t }) {
           <>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
               <span onClick={() => save({ mode: 'paper' })} style={pill(settings.mode !== 'live')}>Paper</span>
-              <span onClick={() => save({ mode: 'live' })} style={pill(settings.mode === 'live')}>Live</span>
+              <span aria-disabled="true" style={{ ...pill(false), opacity: 0.4, cursor: 'default' }}>Live</span>
               <span onClick={() => save({ allowCrypto: !settings.allowCrypto })} style={pill(Boolean(settings.allowCrypto))}>Crypto weekends</span>
               <div style={{ flex: 1 }} />
               <span style={{ fontSize: 11, color: t.textTertiary }}>Max / trade</span>
@@ -107,9 +105,7 @@ export function AutopilotCard({ dark, t }) {
               />
             </div>
             <div style={{ fontSize: 11, color: t.textTertiary, marginBottom: 10 }}>
-              {settings.mode === 'live'
-                ? `Live -- real orders through your linked brokerage, capped at $${LIVE_MAX_NOTIONAL}/trade and ${LIVE_TRADE_CAP} trades total, then auto-reverts to paper.`
-                : `Paper trading -- simulated fills, no real orders are placed.${settings.allowCrypto ? ' Crypto weekends holds BTC while it is above its 100 day average, every day including weekends.' : ''}`}
+              {`Paper trading -- simulated fills, no real orders are placed. Live trading is off for now.${settings.allowCrypto ? ' Crypto weekends holds BTC while it is above its 100 day average, every day including weekends.' : ''}`}
             </div>
             {trades.length > 0 && (
               <>
