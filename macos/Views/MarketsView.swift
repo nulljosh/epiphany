@@ -426,14 +426,14 @@ struct MarketsView: View {
                     let query = searchText.trimmingCharacters(in: .whitespaces)
                     if !query.isEmpty, searchedQuery == query, filteredItems.isEmpty, searchResults.isEmpty {
                         ContentUnavailableView.search(text: query).padding(.top, 32)
-                    } else if query.isEmpty, filteredItems.isEmpty, signalFilter != nil || activeList != nil {
-                        // An empty list or a signal nothing has used to leave the column blank.
+                    } else if query.isEmpty, filteredItems.isEmpty, gainersOnly || signalFilter != nil || activeList != nil {
+                        // An empty list or a filter nothing passes used to leave the column blank.
                         ContentUnavailableView {
                             Label("Nothing to show", systemImage: "line.3.horizontal.decrease.circle")
                         } description: {
-                            Text("Nothing here matches this list and signal.")
+                            Text("Nothing here matches this list and these filters.")
                         } actions: {
-                            Button("Show everything") { signalFilter = nil; activeList = nil }
+                            Button("Show everything") { gainersOnly = false; signalFilter = nil; activeList = nil }
                         }
                         .padding(.top, 32)
                     }
@@ -710,6 +710,7 @@ private struct AssetDetailView: View {
     let item: MarketItem
     @State private var range = "1y"
     @State private var history: [PriceHistory.DataPoint] = []
+    @State private var isLoading = true
     @State private var stats: [(String, String)] = []
     @State private var livePrice: Double?
     @State private var tallChart = false
@@ -764,6 +765,44 @@ private struct AssetDetailView: View {
         }
     }
 
+    /// Same date labels as the iPhone: times on one-day ranges, years on the long ones.
+    private var axisFormat: Date.FormatStyle {
+        if ["1m", "1d"].contains(range) { return .dateTime.hour().minute() }
+        if ["5y", "max"].contains(range) { return .dateTime.year() }
+        return .dateTime.month(.abbreviated).day()
+    }
+
+    private func priceChart(points: [(Date, Double)], color: Color) -> some View {
+        Chart {
+            ForEach(points, id: \.0) { p in
+                LineMark(x: .value("Date", p.0), y: .value("Price", p.1), series: .value("Series", "Price"))
+                    .foregroundStyle(color)
+            }
+            // Same overlays as a stock: SMA 20 amber, EMA 50 slate.
+            if showSMA {
+                ForEach(Indicators.sma(prices: points, period: 20), id: \.date) { p in
+                    LineMark(x: .value("Date", p.date), y: .value("SMA", p.value), series: .value("Series", "SMA"))
+                        .foregroundStyle(Palette.warningAmber)
+                }
+            }
+            if showEMA {
+                ForEach(Indicators.ema(prices: points, period: 50), id: \.date) { p in
+                    LineMark(x: .value("Date", p.date), y: .value("EMA", p.value), series: .value("Series", "EMA"))
+                        .foregroundStyle(Palette.slate)
+                }
+            }
+            scrubMarks(color: color)
+        }
+        .chartXAxis {
+            AxisMarks(values: .automatic(desiredCount: 5)) {
+                AxisValueLabel(format: axisFormat)
+                    .foregroundStyle(Color.secondary)
+            }
+        }
+        .chartYScale(domain: .automatic(includesZero: false))
+        .chartOverlay { proxy in scrubLayer(proxy: proxy, points: points) }
+    }
+
     var body: some View {
         let color = changePercent >= 0 ? Palette.successGreen : Palette.dangerRed
         // Inline in the pane now, so the tall chart and stats scroll instead of clipping on a short window.
@@ -799,30 +838,19 @@ private struct AssetDetailView: View {
                     .labelsHidden()
                     ChartSizeButton(tall: $tallChart)
                 }
-                let points = points
-                Chart {
-                    ForEach(points, id: \.0) { p in
-                        LineMark(x: .value("Date", p.0), y: .value("Price", p.1), series: .value("Series", "Price"))
-                            .foregroundStyle(color)
+                // Same height in every state, so the stats below do not jump.
+                Group {
+                    if isLoading {
+                        ProgressView()
+                    } else if points.count >= 2 {
+                        priceChart(points: points, color: color)
+                    } else {
+                        Text("No chart data available")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
                     }
-                    // Same overlays as a stock: SMA 20 amber, EMA 50 slate.
-                    if showSMA {
-                        ForEach(Indicators.sma(prices: points, period: 20), id: \.date) { p in
-                            LineMark(x: .value("Date", p.date), y: .value("SMA", p.value), series: .value("Series", "SMA"))
-                                .foregroundStyle(Palette.warningAmber)
-                        }
-                    }
-                    if showEMA {
-                        ForEach(Indicators.ema(prices: points, period: 50), id: \.date) { p in
-                            LineMark(x: .value("Date", p.date), y: .value("EMA", p.value), series: .value("Series", "EMA"))
-                                .foregroundStyle(Palette.slate)
-                        }
-                    }
-                    scrubMarks(color: color)
                 }
-                .chartXAxis(.hidden)
-                .chartYScale(domain: .automatic(includesZero: false))
-                .chartOverlay { proxy in scrubLayer(proxy: proxy, points: points) }
+                .frame(maxWidth: .infinity)
                 .frame(height: tallChart ? 520 : 220)
                 VStack(spacing: 0) {
                     ForEach(rows, id: \.0) { row in
@@ -841,8 +869,13 @@ private struct AssetDetailView: View {
         }
         .task { stats = await EpiphanyAPI.shared.fetchMarketStats(symbol: item.symbol, isCrypto: { if case .crypto = item.kind { return true }; return false }()) }
         .task(id: range) {
-            guard let sym = item.yahooSymbol else { return }
-            history = (try? await EpiphanyAPI.shared.fetchPriceHistory(symbol: sym, range: range))?.history ?? []
+            guard let sym = item.yahooSymbol else { isLoading = false; return }
+            isLoading = true
+            let loaded = (try? await EpiphanyAPI.shared.fetchPriceHistory(symbol: sym, range: range))?.history ?? []
+            // A newer range is already loading; leave the spinner and the chart to it.
+            guard !Task.isCancelled else { return }
+            history = loaded
+            isLoading = false
         }
         .task {
             guard let sym = item.yahooSymbol else { return }
