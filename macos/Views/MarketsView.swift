@@ -128,11 +128,13 @@ struct MarketsView: View {
                 ProgressView()
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else if appState.stocks.isEmpty && appState.commodities.isEmpty && appState.crypto.isEmpty {
-                ContentUnavailableView(
-                    "Markets Temporarily Unavailable",
-                    systemImage: "chart.line.uptrend.xyaxis",
-                    description: Text("Click refresh to try again.")
-                )
+                ContentUnavailableView {
+                    Label("Markets Temporarily Unavailable", systemImage: "chart.line.uptrend.xyaxis")
+                } description: {
+                    Text("Click refresh to try again.")
+                } actions: {
+                    Button("Refresh") { Task { await refresh() } }
+                }
             } else {
                 // Mac layout, like Stocks: the list in a fixed column, the pick on the right.
                 HStack(spacing: 0) {
@@ -222,12 +224,16 @@ struct MarketsView: View {
                 let interval = appState.isStockDataStale ? 10 : 30
                 try? await Task.sleep(for: .seconds(interval))
                 guard isVisible else { continue }
-                async let s: Void = appState.loadStocks(force: true)
-                async let c: Void = appState.loadCommodities(force: true)
-                async let k: Void = appState.loadCrypto(force: true)
-                _ = await (s, c, k)
+                await refresh()
             }
         }
+    }
+
+    private func refresh() async {
+        async let s: Void = appState.loadStocks(force: true)
+        async let c: Void = appState.loadCommodities(force: true)
+        async let k: Void = appState.loadCrypto(force: true)
+        _ = await (s, c, k)
     }
 
     private func isPicked(_ item: MarketItem) -> Bool {
@@ -248,12 +254,7 @@ struct MarketsView: View {
                     Spacer()
 
                     Button {
-                        Task {
-                            async let s: Void = appState.loadStocks(force: true)
-                            async let c: Void = appState.loadCommodities(force: true)
-                            async let k: Void = appState.loadCrypto(force: true)
-                            _ = await (s, c, k)
-                        }
+                        Task { await refresh() }
                     } label: {
                         Image(systemName: "arrow.clockwise").accessibilityLabel("Refresh")
                             .frame(width: 28, height: 28)
@@ -406,14 +407,16 @@ struct MarketsView: View {
             }
             .pickerStyle(.inline)
         } label: {
-            Image(systemName: "line.3.horizontal.decrease.circle")
-                .font(.title3)
+            Image(systemName: "line.3.horizontal.decrease")
                 .foregroundStyle(gainersOnly || signalFilter != nil ? Color.accentColor : Color.primary)
+                .frame(width: 28, height: 28)
+                .contentShape(Circle())
         }
         .menuStyle(.button)
         .buttonStyle(.plain)
         .menuIndicator(.hidden)
         .fixedSize()
+        .liquidGlass(in: Circle(), interactive: true, fallback: .ultraThinMaterial)
         .help("Filter and sort. Sorted by \(activeSortLabel)")
         .accessibilityLabel("Filter and sort")
     }
@@ -426,14 +429,14 @@ struct MarketsView: View {
                     let query = searchText.trimmingCharacters(in: .whitespaces)
                     if !query.isEmpty, searchedQuery == query, filteredItems.isEmpty, searchResults.isEmpty {
                         ContentUnavailableView.search(text: query).padding(.top, 32)
-                    } else if query.isEmpty, filteredItems.isEmpty, signalFilter != nil || activeList != nil {
-                        // An empty list or a signal nothing has used to leave the column blank.
+                    } else if query.isEmpty, filteredItems.isEmpty, gainersOnly || signalFilter != nil || activeList != nil {
+                        // An empty list, a signal nothing has or a day with no gainers used to leave the column blank.
                         ContentUnavailableView {
                             Label("Nothing to show", systemImage: "line.3.horizontal.decrease.circle")
                         } description: {
-                            Text("Nothing here matches this list and signal.")
+                            Text("Nothing here matches your list and filters.")
                         } actions: {
-                            Button("Show everything") { signalFilter = nil; activeList = nil }
+                            Button("Show everything") { gainersOnly = false; signalFilter = nil; activeList = nil }
                         }
                         .padding(.top, 32)
                     }
