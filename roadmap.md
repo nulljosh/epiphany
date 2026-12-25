@@ -76,4 +76,4 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 
 ## Ingested 2026-12-25
 - [ ] (Note "Epiphany") App Store optimization, and refresh the banner etc.
-- [ ] (Note "Epiphany") Refresh white paper.
+- [x] (Note "Epiphany") Refresh white paper.
