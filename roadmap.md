@@ -75,3 +75,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
 - [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.
+
+## Ingested 2026-12-25
+- [ ] (Note "Epiphany") App Store optimization, and refresh the banner etc.
+- [ ] (Note "Epiphany") Refresh white paper.
