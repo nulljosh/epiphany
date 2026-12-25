@@ -161,7 +161,7 @@ export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zoomi
               </div>
             ))}
           </div>
-          <p className="fine reveal">Paid $1 before? Pro stays yours. Autopilot starts on practice money. Real money is up to you.</p>
+          <p className="fine reveal">Paid $1 before? Pro stays yours. Autopilot uses practice money only for now.</p>
         </section>
       </main>
 

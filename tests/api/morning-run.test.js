@@ -40,8 +40,20 @@ describe('morning-run Trend 2x', () => {
     placeOrder.mockClear();
     globalThis.__holdings = [];
     process.env.CRON_SECRET = 'cs';
+    process.env.EPIPHANY_ALLOW_LIVE_TRADES = 'true'; // off by default; on to test the live caps
   });
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    delete process.env.EPIPHANY_ALLOW_LIVE_TRADES;
+    vi.unstubAllGlobals();
+  });
+
+  it('practice only: a saved live setting places no real order', async () => {
+    delete process.env.EPIPHANY_ALLOW_LIVE_TRADES;
+    const d = await run(50, { mode: 'live' });
+    expect(placeOrder).not.toHaveBeenCalled();
+    expect(d.results[0].mode).toBe('paper');
+    expect(await kv.get('paperpos:u1')).toEqual({ BIL: 25 });
+  });
 
   it('paper: above the average buys SSO', async () => {
     const d = await run(200);

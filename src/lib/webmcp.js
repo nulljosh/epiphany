@@ -123,7 +123,7 @@ function buildTools(get) {
     // ---- consequential ----------------------------------------------------
     {
       name: 'set_broker_autopilot',
-      description: 'Turn automated broker trading on or off. This lets the app place real trades with real money.',
+      description: 'Turn automated broker trading on or off. Trades are practice only for now, with no real money.',
       requiresConfirmation: true,
       inputSchema: {
         type: 'object',

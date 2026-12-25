@@ -5,6 +5,7 @@
 import { getKv } from '../_kv.js';
 import { getSessionUser, errorResponse } from '../auth-helpers.js';
 import { isAdmin } from '../gates.js';
+import { liveTradingAllowed } from './_live.js';
 
 const TRADE_BASE = 'https://trade-service.wealthsimple.com';
 const AUTH_BASE = 'https://api.production.wealthsimple.com/v1/oauth/v2/token';
@@ -59,6 +60,7 @@ export default async function handler(req, res) {
   // Places real orders with stored tokens — admin-only until per-user flow ships.
   const session = await getSessionUser(req);
   if (!session || !isAdmin(session.email)) return errorResponse(res, 401, 'Unauthorized');
+  if (!liveTradingAllowed()) return errorResponse(res, 403, 'Practice trades only for now');
 
   const { symbol, side, qty = 1, userId } = req.body || {};
   if (!symbol || !side || !userId) return res.status(400).json({ error: 'Missing symbol, side, or userId' });
