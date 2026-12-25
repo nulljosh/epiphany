@@ -14,6 +14,7 @@ import {
   findInsights,
   MIN_MERCHANT_KEY_LENGTH,
   needsReview,
+  statementPeriod,
 } from './statements-shared.js';
 import { detectRecurring } from './recurring.js';
 
@@ -37,6 +38,11 @@ function applyRulesToSummary(summary, rules, filename) {
   const categorized = applyCategoryRules(transactions, rules);
   if (categorized.every((txn, i) => txn === transactions[i])) return summary;
   return { ...summary, transactions: categorized, spendingMonth: summarizeTransactions(categorized, filename) };
+}
+
+function withPeriod(statement) {
+  const period = statementPeriod(statement);
+  return period ? { ...statement, period } : statement;
 }
 
 function safeName(name = 'statement.pdf') {
@@ -121,7 +127,7 @@ async function refreshStoredStatements(kv, statements, rules = {}) {
     })
   );
 
-  return refreshed.sort((a, b) => String(a?.spendingMonth?.sortKey || '').localeCompare(String(b?.spendingMonth?.sortKey || '')));
+  return refreshed.map(withPeriod).sort((a, b) => String(a?.spendingMonth?.sortKey || '').localeCompare(String(b?.spendingMonth?.sortKey || '')));
 }
 
 export default async function handler(req, res) {
@@ -209,14 +215,14 @@ export default async function handler(req, res) {
         return errorResponse(res, 502, `Could not store statement: ${blobErr?.message || 'unknown error'}`);
       }
 
-      const nextRecord = {
+      const nextRecord = withPeriod({
         id: recordId,
         filename,
         uploadedAt: new Date().toISOString(),
         blobUrl,
         spendingMonth,
         transactions: transactions || [],
-      };
+      });
       const nextStatements = [...(Array.isArray(statements) ? statements : [])]
         .filter((item) => item?.spendingMonth?.month !== spendingMonth?.month)
         .concat(nextRecord)

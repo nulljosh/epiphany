@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { parseStatementText, categorizeTransaction, summarizeTransactions } from '../../server/api/statements-shared.js';
+import { parseStatementText, categorizeTransaction, summarizeTransactions, statementPeriod } from '../../server/api/statements-shared.js';
+
+describe('statementPeriod', () => {
+  const uploadedAt = '2026-11-03T00:00:00Z';
+
+  it('uses the summary month, then the rows, then the file name', () => {
+    expect(statementPeriod({ filename: 'Jan26.pdf', spendingMonth: { sortKey: '2026-02' } })).toBe('2026-02');
+    expect(statementPeriod({ filename: 'tfsa.pdf', transactions: [{ date: '2026-10-03' }] })).toBe('2026-10');
+    expect(statementPeriod({ filename: 'Jan26.pdf' })).toBe('2026-01');
+    expect(statementPeriod({ filename: 'March_2026.pdf' })).toBe('2026-03');
+    expect(statementPeriod({ filename: 'October.pdf', uploadedAt })).toBe('2026-10');
+    expect(statementPeriod({ filename: 'December.pdf', uploadedAt })).toBe('2025-12');
+  });
+
+  it('gives nothing when no month is named', () => {
+    expect(statementPeriod({ filename: 'statement.pdf', uploadedAt })).toBe('');
+    expect(statementPeriod({ filename: 'market.pdf', uploadedAt })).toBe('');
+  });
+});
 
 describe('categorizeTransaction', () => {
   it('returns null for income/deposits', () => {
