@@ -206,13 +206,14 @@ function addClusterMarker(maplibregl, map, markersArray, lon, lat, count, color)
 
 export function buildPopupHTML(data) {
   const esc = (s) => (s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-  return `<div style="font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif">
+  // The --map- colours are set on the map's container, so an open pop-up follows light and dark.
+  return `<div>
     ${data.image ? `<img src="${esc(data.image)}" alt="" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px" />` : ''}
-    <div style="font-weight:700;font-size:12px">${esc(data.title)}</div>
-    <div style="margin-top:4px;color:#cbd5e1;font-size:11px;line-height:1.45">${esc(data.detail)}</div>
-    <div style="margin-top:6px;font-size:10px;color:#7FB2FF;text-transform:uppercase;letter-spacing:0.06em">${esc(data.level)}</div>
-    <div style="margin-top:6px;font-size:10px;color:#93c5fd">Source: ${esc(data.source || 'Unknown')}</div>
-    ${data.link ? `<a href="${esc(data.link)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;color:#60a5fa;font-size:11px;text-decoration:underline">${esc(data.linkLabel || 'Open source')} &#8594;</a>` : ''}
+    <div style="font-weight:700;font-size:15px;line-height:20px;padding-right:20px">${esc(data.title)}</div>
+    <div style="margin-top:4px;color:var(--map-sub)">${esc(data.detail)}</div>
+    <div style="margin-top:8px;font-size:11px;color:var(--map-sub);text-transform:uppercase;letter-spacing:0.06em">${esc(data.level)}</div>
+    <div style="margin-top:4px;font-size:11px;color:var(--map-sub)">Source: ${esc(data.source || 'Unknown')}</div>
+    ${data.link ? `<a href="${esc(data.link)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:8px;color:var(--map-link);text-decoration:underline">${esc(data.linkLabel || 'Open source')} &#8594;</a>` : ''}
   </div>`;
 }
 
@@ -222,18 +223,18 @@ function venueExtrasHTML(details) {
     `<img src="${esc(url)}" alt="" style="width:80px;height:60px;object-fit:cover;border-radius:6px;flex-shrink:0" />`
   ).join('');
   const rating = details.rating != null
-    ? `<div style="margin-top:6px;font-size:11px;color:#facc15">★ ${details.rating.toFixed(1)} <span style="color:#93c5fd">(${details.reviewCount || 0} reviews)</span></div>`
+    ? `<div style="margin-top:6px;font-size:11px">★ ${details.rating.toFixed(1)} <span style="color:var(--map-sub)">(${details.reviewCount || 0} reviews)</span></div>`
     : '';
   const openStatus = details.isOpenNow != null
-    ? `<div style="margin-top:4px;font-size:11px;font-weight:600;color:${details.isOpenNow ? '#4ade80' : '#f87171'}">${details.isOpenNow ? 'Open now' : 'Closed'}</div>`
+    ? `<div style="margin-top:4px;font-size:11px;font-weight:600;color:var(${details.isOpenNow ? '--map-open' : '--map-closed'})">${details.isOpenNow ? 'Open now' : 'Closed'}</div>`
     : '';
   const reviews = (details.reviews || []).map((r) =>
-    `<div style="margin-top:6px;font-size:10px;color:#cbd5e1"><b>${esc(r.user)}</b> ${'★'.repeat(r.rating)}<br/>${esc(r.text)}</div>`
+    `<div style="margin-top:6px;font-size:11px;color:var(--map-sub)"><b>${esc(r.user)}</b> ${'★'.repeat(r.rating)}<br/>${esc(r.text)}</div>`
   ).join('');
   return `<div style="margin-top:8px">
     ${photos ? `<div style="display:flex;gap:6px;overflow-x:auto">${photos}</div>` : ''}
     ${rating}${openStatus}${reviews}
-    ${details.yelpUrl ? `<a href="${esc(details.yelpUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;color:#60a5fa;font-size:11px;text-decoration:underline">Reviews on Yelp &#8594;</a>` : ''}
+    ${details.yelpUrl ? `<a href="${esc(details.yelpUrl)}" target="_blank" rel="noopener noreferrer" style="display:inline-block;margin-top:6px;color:var(--map-link);text-decoration:underline">Reviews on Yelp &#8594;</a>` : ''}
   </div>`;
 }
 
@@ -287,8 +288,8 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
   const darkRef = useRef(dark);
   // Map overlay colours from the design kit (brand/BRAND.md).
   const P = dark
-    ? { panel: 'rgba(28,28,30,0.9)', solid: 'rgba(28,28,30,0.97)', line: 'rgba(245,245,247,0.16)', ink: '#f5f5f7', sub: '#a1a1a6', active: '#3a3a3c', input: '#2c2c2e', link: '#5aaeff', shadow: '0 8px 30px rgba(0,0,0,.35)' }
-    : { panel: 'rgba(255,255,255,0.92)', solid: 'rgba(255,255,255,0.98)', line: 'rgba(29,29,31,0.14)', ink: '#1d1d1f', sub: '#6e6e73', active: '#e5e5ea', input: '#f5f5f7', link: '#1462e0', shadow: '0 8px 30px rgba(29,29,31,.15)' };
+    ? { panel: 'rgba(28,28,30,0.9)', solid: 'rgba(28,28,30,0.97)', line: 'rgba(245,245,247,0.16)', ink: '#f5f5f7', sub: '#a1a1a6', active: '#3a3a3c', input: '#2c2c2e', link: '#5aaeff', open: '#4ade80', closed: '#f87171', shadow: '0 8px 30px rgba(0,0,0,.35)' }
+    : { panel: 'rgba(255,255,255,0.92)', solid: 'rgba(255,255,255,0.98)', line: 'rgba(29,29,31,0.14)', ink: '#1d1d1f', sub: '#6e6e73', active: '#e5e5ea', input: '#f5f5f7', link: '#1462e0', open: '#15803d', closed: '#b91c1c', shadow: '0 8px 30px rgba(29,29,31,.15)' };
   const activePopupRef = useRef(null);
   const fetchCountRef = useRef(0);
 
@@ -1410,15 +1411,18 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
     .sort((a, b) => (a.km ?? 0) - (b.km ?? 0));
 
   return (
-    <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%' }}>
+    <div ref={containerRef} style={{ position: 'relative', width: '100%', height: '100%', '--map-sub': P.sub, '--map-link': P.link, '--map-open': P.open, '--map-closed': P.closed }}>
       <style>{`
         @keyframes pulse-blue { 0%{opacity:1} 50%{opacity:0.45} 100%{opacity:1} }
         @keyframes pulse-amber { 0%{opacity:1} 50%{opacity:0.45} 100%{opacity:1} }
         @keyframes pulse-red { 0%{opacity:1} 50%{opacity:0.45} 100%{opacity:1} }
         @keyframes pulse-dot { 0%{opacity:1} 50%{opacity:0.45} 100%{opacity:1} }
-        .epiphany-map-popup .maplibregl-popup-content { background:rgba(2,6,23,0.92); color:#fff; border:1px solid rgba(255,255,255,0.24); border-radius:12px; padding:10px 12px; }
-        .epiphany-map-popup .maplibregl-popup-tip { border-top-color:rgba(2,6,23,0.92); }
-        .epiphany-map-popup .maplibregl-popup-close-button { color:#94a3b8; font-size:16px; padding:2px 6px; }
+        .epiphany-map-popup .maplibregl-popup-content { background:${P.solid}; color:${P.ink}; border:1px solid ${P.line}; border-radius:20px; padding:12px 16px; font:13px/18px ${SYSTEM_FONT}; box-shadow:${P.shadow}; }
+        .epiphany-map-popup[class*="anchor-bottom"] .maplibregl-popup-tip { border-top-color:${P.solid}; }
+        .epiphany-map-popup[class*="anchor-top"] .maplibregl-popup-tip { border-bottom-color:${P.solid}; }
+        .epiphany-map-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color:${P.solid}; }
+        .epiphany-map-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color:${P.solid}; }
+        .epiphany-map-popup .maplibregl-popup-close-button { top:4px; right:4px; width:32px; height:32px; border-radius:16px; color:${P.sub}; font-size:16px; }
         .maplibregl-ctrl-attrib.maplibregl-compact { background:rgba(2,6,23,0.72); color:#94a3b8; }
         .maplibregl-ctrl-attrib a { color:#cbd5e1; }
         ${dark ? '' : '.maplibregl-canvas { filter: brightness(0.88) saturate(1.4) contrast(1.06); }'}
@@ -1587,7 +1591,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
                 selectedPlaceMarkerRef.current?.remove();
                 if (map && maplibreRef.current) {
                   selectedPlaceMarkerRef.current = new maplibreRef.current.Marker({ color: '#60a5fa' })
-                    .setLngLat([place.lon, place.lat]).setPopup(new maplibreRef.current.Popup().setText(place.title)).addTo(map);
+                    .setLngLat([place.lon, place.lat]).setPopup(new maplibreRef.current.Popup({ closeButton: false, className: 'epiphany-map-popup' }).setText(place.title)).addTo(map);
                   map.flyTo({ center: [place.lon, place.lat], zoom: 16, duration: 600 });
                 }
                 setShowPlaces(false);

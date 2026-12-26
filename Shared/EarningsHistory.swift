@@ -153,7 +153,7 @@ struct AnalystLine: View {
     }
 }
 
-/// Market cap and P/E by quarter. From /api/earnings-history.
+/// Market cap and P/E by quarter, with older year ends. From /api/earnings-history.
 struct ValuationHistory: Decodable, Equatable {
     struct Point: Decodable, Equatable {
         let date: String
@@ -162,15 +162,21 @@ struct ValuationHistory: Decodable, Equatable {
     let marketCap: [Point]
     let pe: [Point]
 
-    /// The quarters behind a chart tab, or nil for Price and for a metric with too little history to draw.
-    func points(for metric: ChartMetric) -> [Point]? {
+    /// The bars behind a chart tab under the chart's range, or nil for Price and for a metric with too little history
+    /// to draw. The figures are quarterly, so anything under a year shows the past year, and there are at least two bars.
+    func points(for metric: ChartMetric, range: String = "max", now: Date = Date()) -> [Point]? {
         let points: [Point]
         switch metric {
         case .price: return nil
         case .marketCap: points = marketCap
         case .pe: points = pe
         }
-        return points.count > 1 ? points : nil
+        guard points.count > 1 else { return nil }
+        let years = ["2y": 2, "5y": 5, "10y": 10, "max": 10][range] ?? 1
+        let from = (Calendar(identifier: .gregorian).date(byAdding: .year, value: -years, to: now) ?? now)
+            .formatted(.iso8601.year().month().day())
+        let shown = points.filter { $0.date >= from }
+        return shown.count > 1 ? shown : Array(points.suffix(2))
     }
 }
 
@@ -199,7 +205,7 @@ struct ChartMetricTabs: View {
     }
 }
 
-/// One bar a quarter, in the price chart's place.
+/// One bar a reported date, in the price chart's place.
 struct ValuationChart: View {
     let points: [ValuationHistory.Point]
     let metric: ChartMetric
@@ -210,7 +216,8 @@ struct ValuationChart: View {
             ForEach(points, id: \.date) { p in
                 VStack(spacing: 4) {
                     RoundedRectangle(cornerRadius: 4).fill(Palette.appleBlue)
-                        .frame(width: 28, height: 176 * abs(p.value) / top)
+                        .frame(maxWidth: 28)
+                        .frame(height: 176 * abs(p.value) / top)
                         .frame(height: 176, alignment: .bottom)
                     Text(metric == .pe ? String(format: "%.1f", p.value) : CurrencyFormatter.formatAbbreviated(p.value))
                         .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)

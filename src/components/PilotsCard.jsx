@@ -2,6 +2,7 @@
 // ended against the S&P 500, and which of them you also hold. Read only, from /api/pilots.
 import { useEffect, useState } from 'react';
 import { Card } from './ui';
+import { FILING_ALERTS_KEY, canNotify, filingAlertsOn, rememberFilings } from '../hooks/useFilingAlerts';
 
 const pct = (x) => (x == null ? '–' : `${x >= 0 ? '+' : ''}${(x * 100).toFixed(1)}%`);
 const short = (iso) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -10,6 +11,17 @@ export default function PilotsCard({ dark, t, holdings = [] }) {
   const [data, setData] = useState(null);
   const [open, setOpen] = useState(null);
   const [failed, setFailed] = useState(false);
+  const [alertsOn, setAlertsOn] = useState(filingAlertsOn);
+  const [blocked, setBlocked] = useState(false);
+
+  // Turning it on asks for notifications; a no leaves it off and says where to allow them.
+  const toggleAlerts = async (on) => {
+    setBlocked(false);
+    if (on && (await Notification.requestPermission()) !== 'granted') { setBlocked(true); return; }
+    if (on) rememberFilings(data.pilots);
+    try { localStorage.setItem(FILING_ALERTS_KEY, on ? '1' : '0'); } catch { /* private mode */ }
+    setAlertsOn(on);
+  };
 
   useEffect(() => {
     let live = true;
@@ -74,6 +86,17 @@ export default function PilotsCard({ dark, t, holdings = [] }) {
             </div>
           );
         })}
+        {data?.pilots?.length > 0 && canNotify() && (
+          <div style={{ borderTop: `1px solid ${t.border}`, paddingTop: 12 }}>
+            <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, fontSize: 13, color: t.text, cursor: 'pointer' }}>
+              Notify me about new filings
+              <input type="checkbox" checked={alertsOn} onChange={e => toggleAlerts(e.target.checked)} />
+            </label>
+            <div style={{ fontSize: 11, color: t.textTertiary, marginTop: 4 }}>
+              {blocked ? "Notifications are off for Epiphany. Allow them in your browser's settings, then try again." : 'Checked while Epiphany is open.'}
+            </div>
+          </div>
+        )}
       </div>
     </Card>
   );

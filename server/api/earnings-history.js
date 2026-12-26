@@ -98,17 +98,17 @@ export async function fetchSummary(symbol) {
   return null;
 }
 
-/** Market cap and P/E over time, oldest first: { marketCap: [{ date, value }], pe: [...] }. Quarter ends, then today's trailing value. */
+/** Market cap and P/E over time, oldest first: { marketCap: [{ date, value }], pe: [...] }. Older year ends, quarter ends, then today's trailing value. */
 export function parseValuation(json) {
   const rows = json?.timeseries?.result || [];
   const series = (name) => {
     const byDate = new Map();
-    for (const type of [`quarterly${name}`, `trailing${name}`]) {
+    for (const type of [`annual${name}`, `quarterly${name}`, `trailing${name}`]) {
       for (const p of rows.find((r) => r?.meta?.type?.[0] === type)?.[type] || []) {
         if (p?.asOfDate && typeof p.reportedValue?.raw === 'number') byDate.set(p.asOfDate, p.reportedValue.raw);
       }
     }
-    return [...byDate].sort(([a], [b]) => a.localeCompare(b)).slice(-6).map(([date, value]) => ({ date, value }));
+    return [...byDate].sort(([a], [b]) => a.localeCompare(b)).slice(-10).map(([date, value]) => ({ date, value }));
   };
   return { marketCap: series('MarketCap'), pe: series('PeRatio') };
 }
@@ -120,7 +120,7 @@ async function fetchValuation(symbol, now = Date.now()) {
   const crumb = session.crumb ? `&crumb=${encodeURIComponent(session.crumb)}` : '';
   for (const base of BASES) {
     try {
-      const r = await fetch(`${base}/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(symbol)}?type=quarterlyMarketCap,trailingMarketCap,quarterlyPeRatio,trailingPeRatio&period1=${end - 3 * 365 * 86400}&period2=${end}${crumb}`,
+      const r = await fetch(`${base}/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(symbol)}?type=annualMarketCap,quarterlyMarketCap,trailingMarketCap,annualPeRatio,quarterlyPeRatio,trailingPeRatio&period1=${end - 10 * 365 * 86400}&period2=${end}${crumb}`,
         { headers: session.cookie ? { ...YAHOO_HEADERS, Cookie: session.cookie } : YAHOO_HEADERS, signal: AbortSignal.timeout(8000) });
       if (r.ok) return await r.json();
     } catch { /* the other host */ }
