@@ -6,7 +6,7 @@ struct TickerBarView: View {
 
     @State private var trackOffset: CGFloat = 0
     @State private var isHovering = false
-    @State private var containerWidth: CGFloat = 0
+    @State private var trackOverflows = false
     @State private var singleTrackWidth: CGFloat = 0
 
     private let itemSpacing: CGFloat = 18
@@ -23,11 +23,10 @@ struct TickerBarView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            ZStack(alignment: .leading) {
-                if visibleStocks.isEmpty {
-                    Color.clear
-                } else {
+        // The track sits outside the GeometryReader, so a resize doesn't rebuild every price on every frame.
+        Color.clear
+            .overlay(alignment: .leading) {
+                if !visibleStocks.isEmpty {
                     HStack(spacing: itemSpacing) {
                         tickerTrack(visibleStocks, measureWidth: true)
                         tickerTrack(visibleStocks, measureWidth: false)
@@ -36,14 +35,11 @@ struct TickerBarView: View {
                     .offset(x: trackOffset)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .contentShape(Rectangle())
             .onHover { hovering in
                 isHovering = hovering
             }
-            .onAppear { containerWidth = geometry.size.width }
-            .onChange(of: geometry.size.width) { _, w in containerWidth = w }
-        }
+            .background(overflowReader)
         .onChange(of: animationInputs) { _, _ in
             syncAnimation()
         }
@@ -80,13 +76,22 @@ struct TickerBarView: View {
         }
     }
 
+    /// Only whether the track overflows is stored, so resizing doesn't redraw or restart the scroll on every frame.
+    private var overflowReader: some View {
+        GeometryReader { geo in
+            let overflows = singleTrackWidth > geo.size.width
+            Color.clear
+                .onAppear { trackOverflows = overflows }
+                .onChange(of: overflows) { _, new in trackOverflows = new }
+        }
+    }
+
     private var animationInputs: [Int] {
-        // Only whether the track overflows matters, so resizing doesn't restart the scroll on every frame.
-        [stockIdentity, Int(singleTrackWidth), singleTrackWidth > containerWidth ? 1 : 0, isHovering ? 1 : 0]
+        [stockIdentity, Int(singleTrackWidth), trackOverflows ? 1 : 0, isHovering ? 1 : 0]
     }
 
     private func syncAnimation() {
-        guard !isHovering, singleTrackWidth > containerWidth, visibleStocks.count > 1 else {
+        guard !isHovering, trackOverflows, visibleStocks.count > 1 else {
             withAnimation(.none) { trackOffset = 0 }
             return
         }

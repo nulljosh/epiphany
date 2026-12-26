@@ -140,7 +140,8 @@ struct SituationView: View {
         .onReceive(Timer.publish(every: Flight.tick, on: .main, in: .common).autoconnect()) { now in
             let elapsed = min(now.timeIntervalSince(lastFlightTick), 1)
             lastFlightTick = now
-            guard appState.situationFlightsEnabled, !flights.isEmpty, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
+            // Moving the planes redraws every pin, so they wait while the window is being dragged.
+            guard appState.situationFlightsEnabled, !flights.isEmpty, !isResizingWindow, !ProcessInfo.processInfo.isLowPowerModeEnabled else { return }
             withAnimation(.linear(duration: Flight.tick)) {
                 flights = flights.map { flight in
                     var updated = flight
@@ -192,6 +193,7 @@ struct SituationView: View {
                 try? await Task.sleep(for: .milliseconds(200))
                 guard !Task.isCancelled else { return }
                 visibleRegion = region
+                fitRadar(to: region)
                 try? await Task.sleep(for: .milliseconds(300))
                 guard !Task.isCancelled else { return }
                 if let category = selectedVenueCategory { Task { await searchVenues(category) } }
@@ -229,6 +231,17 @@ struct SituationView: View {
         .onChange(of: appState.situationWildfiresEnabled) { _, _ in
             reload(visibleRegion)
         }
+    }
+
+    /// True while someone is dragging a window edge.
+    private var isResizingWindow: Bool {
+        NSApplication.shared.windows.contains { $0.inLiveResize }
+    }
+
+    private func fitRadar(to region: MKCoordinateRegion) {
+        guard showRainRadar else { return }
+        radarLonDelta = region.span.longitudeDelta
+        if RainRadar.needsRecentre(radarCenter, for: region.center) { radarCenter = region.center }
     }
 
     @MapContentBuilder
@@ -397,9 +410,9 @@ struct SituationView: View {
         }
         .mapStyle(activeMapStyle)
         .onMapCameraChange(frequency: .continuous) { context in
-            guard showRainRadar else { return }
-            radarLonDelta = context.region.span.longitudeDelta
-            if RainRadar.needsRecentre(radarCenter, for: context.region.center) { radarCenter = context.region.center }
+            // A resize changes the span on every frame; the radar is fitted once the area settles instead.
+            guard !isResizingWindow else { return }
+            fitRadar(to: context.region)
         }
         .task(id: showStorms) {
             guard showStorms else { storms = []; return }
