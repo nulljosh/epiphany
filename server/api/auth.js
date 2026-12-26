@@ -169,6 +169,7 @@ async function providerJson(response, label) {
 
 // __Host- makes the browser insist on Secure, Path=/ and this exact host, so no other subdomain can set it.
 const GOOGLE_NONCE = '__Host-epiphany_gnonce';
+const GITHUB_STATE = '__Host-epiphany_ghstate';
 
 export default async function handler(req, res) {
   try {
@@ -193,6 +194,9 @@ export default async function handler(req, res) {
     if (!clientId) return errorResponse(res, 501, 'GitHub OAuth not configured');
     const base = getBaseUrl();
     const params = new URLSearchParams({ client_id: clientId, scope: 'user:email', redirect_uri: `${base}/api/auth?action=github-callback` });
+    const state = generateToken();
+    params.set('state', state);
+    res.setHeader('Set-Cookie', [`${GITHUB_STATE}=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`]);
     res.writeHead(302, { Location: `https://github.com/login/oauth/authorize?${params}` });
     return res.end();
   }
@@ -201,7 +205,8 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && action === 'github-callback') {
     const { code, error: ghError } = req.query;
     const base = getBaseUrl();
-    if (ghError || !code) { res.writeHead(302, { Location: `${base}/?auth_error=github_denied` }); return res.end(); }
+    const expected = parseCookies(req)[GITHUB_STATE];
+    if (ghError || !code || !expected || req.query.state !== expected) { res.writeHead(302, { Location: `${base}/?auth_error=github_denied` }); return res.end(); }
     if (!process.env.GITHUB_CLIENT_ID || !process.env.GITHUB_CLIENT_SECRET) {
       res.writeHead(302, { Location: `${base}/?auth_error=github_config` }); return res.end();
     }
