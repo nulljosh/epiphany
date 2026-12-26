@@ -22,19 +22,18 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **Main feature:** Markets or the map? Working answer: the map, with markets second. Web, iPhone and Mac already open on it, and the web search and share text now matches the landing (the watch has no map). Open: Joshua to confirm, and the screenshots are not yet read (notes 2026-11-23; `notes/attachments/2026-11-23/22738-*.png`, not in this repo).
 
 ## Portfolio and money
-- [ ] Pilots, next: congress trades and push alerts for new filings (web v1 shipped 6.7.0: six investors' top 10 from their latest 13F, return since the quarter ended against the S&P 500, holdings you share). The iPhone and Mac card is in the code (`Shared/PilotsCard.swift`), not yet in a shipped build; the watch has none. All three mark a pilot when a newer filing appears. iPhone and Mac can also notify you, from a switch on the card (in the code, not yet shipped); instant push needs an APNs key, and the web has no alert.
+- [ ] Pilots, next: congress trades and push alerts for new filings (web v1 shipped 6.7.0: six investors' top 10 from their latest 13F, return since the quarter ended against the S&P 500, holdings you share). The iPhone and Mac card is in the code (`Shared/PilotsCard.swift`), not yet in a shipped build; the watch has none. All three mark a pilot when a newer filing appears. All three can also notify you, from a switch on the card (in the code; the iPhone and Mac one is not yet shipped). The web one checks only while Epiphany is open and is hidden on Android; the watch has none. Instant push needs an APNs key. Congress trades are not started.
 - [ ] Sync statements from Wealthsimple instead of uploading PDFs. The code is in: the Plaid bank link saves one statement per month and refreshes on its own (web, iPhone and Mac; the watch has no statements). Open: Joshua to connect Wealthsimple under Settings (Bank account on the web, Bank statements in the apps) and confirm the months arrive. A month with an uploaded PDF keeps the PDF.
 - [ ] Teach the statement parser the TFSA statement (contributions, withdrawals, buys, sells).
 - [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots. Web: built in the Portfolio tab (`PerformancePanel`). iPhone and Mac: the same card is in the code (`Shared/Performance.swift`), not yet in a shipped build. Watch: its own page is in the code (`watchos/Views/PerformanceView.swift`), with an email and password sign-in, not yet in a shipped build.
-- [x] Gain chart: web, iPhone and Mac have value, cost basis and amount invested toggles from the daily snapshots (the watch has no chart). Amount invested comes from linked broker deposits and withdrawals.
 
 ## Markets and stocks
-- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass. Macro and crypto charts can be dragged to read a point, and an empty list says so. Open: compare the page with current apps on Mobbin.)
+- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass. Macro and crypto charts can be dragged to read a point, and an empty list says so, with Gainers Only too. Those charts also show dates, a spinner while loading and a line when there is no data (in the code, not yet shipped). Open: compare the page with current apps on Mobbin.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders. The iPhone and Mac apps now do all five on the device (no web or watch), and iOS decides when the background check runs. Still open: instant server push, which needs an APNs key.
 - [ ] Rerun `backtest.py watchlist`, `etfs`, `sp500` and `btc-years`, then `whitepaper`: the winner table is generated from results.json, but its numbers were copied from the saved `tradingview/results-*.txt` runs, so they are rounded.
 - [ ] Ticker bar: Wall Street tape look (dotted font).
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders.
-- [ ] Chart metric tabs, next: web, iPhone and Mac have Price, Market Cap and P/E tabs on the stock chart (Yahoo's history by quarter, about six points; the watch has no chart). Open: market cap and P/E that follow the chart's range, which needs a longer history.
+- [ ] Chart metric tabs, next: web, iPhone and Mac have Price, Market Cap and P/E tabs on the stock chart (Yahoo's history by quarter, with older year ends; they follow the chart's range, with anything under a year showing the past year; the watch has no chart). Open: check on live data how far back Yahoo's year ends go; a full 10 years may need another source.
 - [ ] Move the last WHITEPAPER benchmark table from `backtest.py` (the Double 7s winner table: stocks, index funds, watchlist, Bitcoin) into results.json when the watchlist and Bitcoin are rerun. The S&P 500 and sp-century tables are done.
 
 ## Mobbin: stock view (2026-11-20: Robinhood, TradingView, Yahoo Finance, Apple Stocks, Webull, Public, Stock Events, moomoo)
@@ -49,10 +48,10 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Map
 - [ ] Incidents like a local gas line fire: find a feed that carries them.
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
-- [ ] Map overlay UI from the design kit. (Layer toggles and map style are in Settings; the controls are restyled on web, iPhone and Mac, the watch has no map. Open: the web map pop-ups, and a look on real devices.)
+- [ ] Map overlay UI from the design kit. (Layer toggles and map style are in Settings; the controls are restyled on web, iPhone and Mac, and so are the web map pop-ups; the watch has no map. Open: a look on real devices.)
 ## Apps and settings
 - [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price. The tests are written (`MacEndToEndTests` for the sections and the Pro screen, `ProPlansTests` for the prices and a test purchase) but CI only builds the Mac app. Open: run both on a Mac with the commands in `macos/CLAUDE.md`, then check Portfolio signed in and one sandbox purchase by hand.
-- [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands.
+- [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands. The script and notes are up to date. Open: run `npm run shots` on a Mac, and retake `public/landing/web-light.jpg` and `web-dark.jpg` by hand (the script does not make them).
 
 ## QA (2026-12-07)
 - [ ] Run the iPhone app (no simulator on this Mac). The Mac windows were checked from photos on 2026-12-21; the map location button now has its permission and is still untested.
@@ -71,7 +70,10 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] (Note "Epiphany") Mac: make the nav bar more native and integrated. In the screenshots it is a floating five-tab bar that covers the content behind it.
 - [ ] (Note "Epiphany") Mac Settings UI needs an overhaul, "this is a mess". The screenshot shows Map Sources: a long stack of toggle cards, with the Flights checkboxes (Passenger, Cargo, Military, Private) floating centred and out of line. Local screenshot: notes/attachments/2026-12-22/24519-1.png
 - [ ] (Note "Epiphany") Portfolio should have the value up top, and account information, spending etc. below. Today Accounts sits above Total Value. Local screenshot: notes/attachments/2026-12-22/24519-2.png
-- [x] (Note "Epiphany") Simplify the graphs, "they're way too complicated": Spending & Savings Forecast (confidence band, and the forecast line doubles back on itself from December to May, which looks like a bug) and the stacked By Month bars. Local screenshot: notes/attachments/2026-12-22/24519-3.png
 - [ ] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
 - [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.
+
+## Ingested 2026-12-25
+- [ ] (Note "Epiphany") App Store optimization, and refresh the banner etc. (2026-12-25: new search keywords are in `metadata/version/next/en-CA.json`, not yet sent to App Store Connect. Open: the link preview banner `public/og.png` still says "Everything in your world." while the site says "Your world, on one screen.", and new screenshots.)
+- [ ] (Note "Epiphany") Refresh white paper.

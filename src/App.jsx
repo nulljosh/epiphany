@@ -18,6 +18,7 @@ import { useSubscription } from './hooks/useSubscription';
 import { useAuth } from './hooks/useAuth';
 import { useWatchlist } from './hooks/useWatchlist';
 import { useAlerts } from './hooks/useAlerts';
+import { useFilingAlerts } from './hooks/useFilingAlerts';
 import { useWebMCP } from './lib/webmcp';
 import AlertsPanel from './components/AlertsPanel';
 import { useWeather } from './hooks/useWeather';
@@ -195,6 +196,7 @@ export default function App() {
   const { watchlist, addSymbol, removeSymbol, toggleSymbol } = useWatchlist(user);
   const { alerts, activeCount, addAlert, removeAlert, clearTriggered, checkAlerts } = useAlerts(user);
   useWebMCP({ watchlist, addSymbol, removeSymbol, alerts, addAlert, removeAlert });
+  useFilingAlerts();
   const [showAlerts, setShowAlerts] = useState(false);
   const weather = useWeather();
 

@@ -123,6 +123,10 @@ Epiphany is a personal intelligence dashboard for your money, location, and mark
 | `Shared/PaperAutopilotCard.swift` | Display-only Autopilot status card on iOS (Settings) and macOS (Portfolio): running or off, paper or live, what runs when, last trade. No manual orders, no live switch, no enrollment, which stays on the web (App Review fallback, Guideline 3.2.1). The full `AutopilotSection` stays hidden. watchOS has no Autopilot screen |
 | `Shared/PilotsCard.swift` | Pilots card in Portfolio on iOS and macOS, read only from `/api/pilots`, mirrors `src/components/PilotsCard.jsx`. Hidden when the filings can't load. Its switch (off by default) turns on a notification for each new filing, posted on the device by `Shared/AlertWatcher.swift`; the web has no filing alert. watchOS has no Pilots |
 
+## Android, Windows and Linux
+
+`kmp/` is one Kotlin app for all three, and it does not match the web. It has email sign-in, holdings and account balances (read only), brokerage connect and disconnect, the Fear & Greed score and the S&P 500 list. It has no map, live prices, charts, signals, alerts, people, Autopilot or Pro purchase. The "native release" workflow builds it, on demand or on a `native-v*` tag.
+
 ## CLI
 
 | File | What it owns |

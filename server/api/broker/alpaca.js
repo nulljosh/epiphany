@@ -1,4 +1,7 @@
-export const ALPACA_BASE = process.env.ALPACA_BASE_URL || 'https://paper-api.alpaca.markets';
+import { liveTradingAllowed } from './_live.js';
+
+// ALPACA_BASE_URL can point at the real-money API, so it only counts when live trades are allowed.
+export const ALPACA_BASE = (liveTradingAllowed() && process.env.ALPACA_BASE_URL) || 'https://paper-api.alpaca.markets';
 
 export function alpacaHeaders(json = false) {
   const headers = {

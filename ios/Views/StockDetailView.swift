@@ -125,8 +125,7 @@ struct StockDetailView: View {
                     .frame(height: 220)
                 }
 
-                // Quarters have no range or candles to pick.
-                if valuationPoints == nil { priceControls }
+                priceControls
 
                 LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 12) {
                     ForEach(KeyStats.rows(liveStock ?? stock), id: \.label) { row in
@@ -342,7 +341,7 @@ struct StockDetailView: View {
         }
     }
 
-    /// The price chart's range and type pickers.
+    /// The range picker for every tab, and the price chart's type picker.
     @ViewBuilder
     private var priceControls: some View {
         Picker("Range", selection: $selectedRange) {
@@ -353,39 +352,41 @@ struct StockDetailView: View {
         .pickerStyle(.segmented)
         .padding(.horizontal)
 
-        ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 6) {
-                ForEach(ChartType.allCases, id: \.self) { type in
-                    Button {
-                        chartType = type
-                        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                    } label: {
-                        Text(type.rawValue)
-                            .font(.caption2.weight(.semibold))
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 5)
-                            .background(
-                                chartType == type
-                                    ? Palette.appleBlue.opacity(0.2)
-                                    : Color.clear,
-                                in: Capsule()
-                            )
-                            .overlay(
-                                Capsule().stroke(
-                                    chartType == type ? Palette.appleBlue : .secondary.opacity(0.3),
-                                    lineWidth: 1
+        if valuationPoints == nil {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 6) {
+                    ForEach(ChartType.allCases, id: \.self) { type in
+                        Button {
+                            chartType = type
+                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                        } label: {
+                            Text(type.rawValue)
+                                .font(.caption2.weight(.semibold))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 5)
+                                .background(
+                                    chartType == type
+                                        ? Palette.appleBlue.opacity(0.2)
+                                        : Color.clear,
+                                    in: Capsule()
                                 )
-                            )
-                            .foregroundStyle(chartType == type ? Palette.appleBlue : .secondary)
+                                .overlay(
+                                    Capsule().stroke(
+                                        chartType == type ? Palette.appleBlue : .secondary.opacity(0.3),
+                                        lineWidth: 1
+                                    )
+                                )
+                                .foregroundStyle(chartType == type ? Palette.appleBlue : .secondary)
+                        }
                     }
                 }
+                .padding(.horizontal)
             }
-            .padding(.horizontal)
         }
     }
 
-    /// The quarters to draw instead of the price, on the Market Cap and P/E tabs.
-    private var valuationPoints: [ValuationHistory.Point]? { valuation?.points(for: metric) }
+    /// The bars to draw instead of the price, on the Market Cap and P/E tabs.
+    private var valuationPoints: [ValuationHistory.Point]? { valuation?.points(for: metric, range: selectedRange) }
 
     struct OHLCPoint: Identifiable {
         let id: Int

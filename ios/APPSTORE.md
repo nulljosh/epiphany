@@ -21,7 +21,7 @@ v1.0 passed App Store review, live within 24h: https://apps.apple.com/app/epipha
    bundle `com.heyitsmejosh.epiphany`, SKU `epiphany-ios`, price **$2.99 (Tier 3)**
 2. Xcode: Any iOS Device (arm64) → Product → Archive → Distribute → App Store Connect
 3. TestFlight: install via internal testing, smoke-test login/map/markets/portfolio
-4. Listing: screenshots from iPhone 17 Pro simulator (⌘S; 1320×2868), description below,
+4. Listing: screenshots from `npm run shots` (see App Store Screenshots below), description below,
    keywords, support URL https://epiphany.jaybulb.com,
    privacy URL https://epiphany.jaybulb.com/privacy.html
 5. App Privacy questionnaire — declare, all "linked to you", none used for tracking:
@@ -65,11 +65,13 @@ mode on iOS (enrollment stays on web) — small change in AutopilotSection.swift
 
 ## App Store Screenshots
 
-Updated 2026-06-14. Five 1320×2868 screenshots:
+Run `npm run shots` on a Mac. It takes five 1320×2868 screenshots on the iPhone 17 Pro Max simulator with sample data
+(`UITEST_DEMO`, so no real account is shown), copies them to `ios/screenshots/appstore/` and `public/screenshots/`,
+remakes the book art, tries the App Store Connect upload, then commits and pushes.
 
-1. **Situation** — Live MapKit map with 8 toggleable data layers (earthquakes, flights, weather, incidents, crime, events, traffic, wildfires). Category chips for venues (Restaurant, Gas, Groceries, Coffee, Parks, Shopping).
-2. **Markets** — Markets list filtered by asset type (All, Stocks, Commodities, Crypto). Live ticker bar at top showing real-time quotes (UST100.23, FCX, COPX, JPM). Fear & Greed sentiment (34/Fear) with 34Y indicator. News, Macro, Alerts feed segmentation.
-3. **Stock Detail** — Deep dive sheet: SPCX chart (Heikin Ashi + technical indicators SMA 20/EMA 50, Candles, Hollow, Bars, Line, Step, Area options), fundamentals (Prev Close, Day Range, 52-week Range, Market Cap, P/E, Dividend), Buy/Sell order buttons.
-4. **Portfolio** — Net worth ($144.62, +$0.74 YoY). Holdings breakdown by account (TFSA $0.01, Trade $136.94). Spending forecast ($1,652 this month; next month $1,354–$1,893). Allocation pie chart (income/savings/goals).
-5. **Settings** — User profile (Joshua Trommel, jtrommele@gmail.com, Free tier). Brokerage (Wealthsimple linked, Re-sync/Disconnect options). Autopilot (BETA, hourly trading, currently unavailable/Retry). Account (Change Name). Security section.
+1. **Map**: the live map with search, filters and nearby places.
+2. **Markets**: stocks, crypto and commodities.
+3. **Stock detail**: one stock's chart and key figures.
+4. **Portfolio**: the sample user's accounts, holdings and budget.
+5. **Settings**: the sample user's profile and app settings.
 
