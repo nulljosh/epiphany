@@ -170,6 +170,7 @@ async function providerJson(response, label) {
 // __Host- makes the browser insist on Secure, Path=/ and this exact host, so no other subdomain can set it.
 const GOOGLE_NONCE = '__Host-epiphany_gnonce';
 const GITHUB_STATE = '__Host-epiphany_ghstate';
+const TWITTER_STATE = '__Host-epiphany_xstate';
 
 // A provider or a reset link just proved who owns this address. If nobody had before, whoever made the
 // account may be someone else, so their password, sessions and API key all go.
@@ -459,6 +460,7 @@ export default async function handler(req, res) {
       scope: 'tweet.read users.read', state,
       code_challenge: codeChallenge, code_challenge_method: 'S256',
     });
+    res.setHeader('Set-Cookie', [`${TWITTER_STATE}=${state}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=600`]);
     res.writeHead(302, { Location: `https://x.com/i/oauth2/authorize?${params}` });
     return res.end();
   }
@@ -467,7 +469,7 @@ export default async function handler(req, res) {
   if (req.method === 'GET' && action === 'twitter-callback') {
     const { code, state, error: xError } = req.query;
     const base = getBaseUrl();
-    if (xError || !code || !state) { res.writeHead(302, { Location: `${base}/?auth_error=twitter_denied` }); return res.end(); }
+    if (xError || !code || !state || parseCookies(req)[TWITTER_STATE] !== state) { res.writeHead(302, { Location: `${base}/?auth_error=twitter_denied` }); return res.end(); }
     if (!process.env.TWITTER_CLIENT_ID || !process.env.TWITTER_CLIENT_SECRET) {
       res.writeHead(302, { Location: `${base}/?auth_error=twitter_config` }); return res.end();
     }
