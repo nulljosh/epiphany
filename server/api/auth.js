@@ -171,6 +171,26 @@ async function providerJson(response, label) {
 const GOOGLE_NONCE = '__Host-epiphany_gnonce';
 const GITHUB_STATE = '__Host-epiphany_ghstate';
 
+// A provider or a reset link just proved who owns this address. If nobody had before, whoever made the
+// account may be someone else, so their password, sessions and API key all go.
+async function claimAccount(user, kv) {
+  if (user.verified) return;
+  user.verified = true;
+  user.passwordHash = null;
+  user.sessionsValidAfter = Date.now();
+  if (user.readOnlyApiKey) await kv.del(`readonly_api:${user.readOnlyApiKey}`);
+  user.readOnlyApiKey = null;
+  user.readOnlyApiEnabled = false;
+}
+
+// Provider keys hold a copy of the account from sign-in time; the user: record is the truth.
+async function linkedUser(kv, key) {
+  const copy = await kv.get(key);
+  if (!copy?.email) return null;
+  const current = await kv.get(`user:${copy.email.toLowerCase()}`);
+  return current && current.id === copy.id ? current : null;
+}
+
 export default async function handler(req, res) {
   try {
     const kv = await getKv();
@@ -230,10 +250,11 @@ export default async function handler(req, res) {
       const githubId = String(ghUser.id);
       const normalizedEmail = primaryEmail.toLowerCase();
 
-      let user = await kv.get(`github:${githubId}`);
+      let user = await linkedUser(kv, `github:${githubId}`);
       if (!user) {
         user = await kv.get(`user:${normalizedEmail}`);
         if (user) {
+          await claimAccount(user, kv);
           user.githubId = githubId;
           user.avatarUrl = user.avatarUrl || ghUser.avatar_url || null;
           await kv.set(`user:${normalizedEmail}`, user);
@@ -306,10 +327,11 @@ export default async function handler(req, res) {
       const googleId = String(gUser.sub);
       const normalizedEmail = gUser.email.toLowerCase();
 
-      let user = await kv.get(`google:${googleId}`);
+      let user = await linkedUser(kv, `google:${googleId}`);
       if (!user) {
         user = await kv.get(`user:${normalizedEmail}`);
         if (user) {
+          await claimAccount(user, kv);
           user.googleId = googleId;
           user.avatarUrl = user.avatarUrl || gUser.picture || null;
           await kv.set(`user:${normalizedEmail}`, user);
@@ -389,10 +411,11 @@ export default async function handler(req, res) {
       const facebookId = String(fbUser.id);
       const normalizedEmail = fbUser.email.toLowerCase();
 
-      let user = await kv.get(`facebook:${facebookId}`);
+      let user = await linkedUser(kv, `facebook:${facebookId}`);
       if (!user) {
         user = await kv.get(`user:${normalizedEmail}`);
         if (user) {
+          await claimAccount(user, kv);
           user.facebookId = facebookId;
           user.avatarUrl = user.avatarUrl || fbUser.picture?.data?.url || null;
           await kv.set(`user:${normalizedEmail}`, user);
@@ -474,7 +497,7 @@ export default async function handler(req, res) {
       // ponytail: X's API doesn't expose email, so we can't link to an existing
       // email account like GitHub/Google do — key solely on twitterId + a stable
       // synthesized address (same fallback pattern as Sign in with Apple).
-      let user = await kv.get(`twitter:${twitterId}`);
+      let user = await linkedUser(kv, `twitter:${twitterId}`);
       if (!user) {
         const id = crypto.randomUUID();
         const email = `${twitterId}@twitter.local`;
@@ -616,6 +639,10 @@ export default async function handler(req, res) {
         return errorResponse(res, 401, 'Invalid credentials');
       }
 
+      if (!user.passwordHash) {
+        return errorResponse(res, 401, 'This account has no password. Sign in with Google, GitHub or Apple, or reset your password.');
+      }
+
       const valid = await bcrypt.compare(password, user.passwordHash);
       if (!valid) {
         return errorResponse(res, 401, 'Invalid credentials');
@@ -671,12 +698,13 @@ export default async function handler(req, res) {
           : null;
 
       // Check if Apple ID is already linked
-      let user = await kv.get(`apple:${appleUserId}`);
+      let user = await linkedUser(kv, `apple:${appleUserId}`);
 
       if (!user && appleEmail) {
         // Check if email account exists -- link it
         const existingUser = await kv.get(`user:${appleEmail.toLowerCase()}`);
         if (existingUser) {
+          await claimAccount(existingUser, kv);
           existingUser.appleId = appleUserId;
           await kv.set(`user:${appleEmail.toLowerCase()}`, existingUser);
           await kv.set(`apple:${appleUserId}`, existingUser);
@@ -788,7 +816,9 @@ export default async function handler(req, res) {
     if (!user) {
       return errorResponse(res, 400, 'Invalid or expired reset token');
     }
+    await claimAccount(user, kv);
     user.passwordHash = await bcrypt.hash(password, 10);
+    user.sessionsValidAfter = Date.now();
     await kv.set(`user:${resetData.email}`, user);
     await kv.del(`reset:${token}`);
     return res.status(200).json({ ok: true, message: 'Password has been reset successfully', name: user.name || null });
@@ -809,13 +839,17 @@ export default async function handler(req, res) {
       return errorResponse(res, 401, 'Authentication required');
     }
 
+    if (!user.passwordHash) return errorResponse(res, 400, 'This account has no password yet. Use Forgot password to set one.');
     const valid = await bcrypt.compare(currentPassword, user.passwordHash);
     if (!valid) {
       return errorResponse(res, 401, 'Current password is incorrect');
     }
 
     user.passwordHash = await bcrypt.hash(newPassword, 10);
+    user.sessionsValidAfter = Date.now();
     await kv.set(`user:${user.email}`, user);
+    // This device stays signed in.
+    await updateCurrentSession(req, kv, (current) => ({ ...current, expiresAt: Date.now() + SESSION_TTL * 1000 }));
     return res.status(200).json({ ok: true, message: 'Password updated successfully', user: publicUser(user) });
   }
 
@@ -836,6 +870,7 @@ export default async function handler(req, res) {
       return errorResponse(res, 401, 'Authentication required');
     }
 
+    if (!user.passwordHash) return errorResponse(res, 400, 'This account has no password yet. Use Forgot password to set one.');
     const valid = await bcrypt.compare(password, user.passwordHash);
     if (!valid) {
       return errorResponse(res, 401, 'Password is incorrect');
@@ -864,6 +899,10 @@ export default async function handler(req, res) {
       await kv.del(`user:${normalizedEmail}`);
       await updateCurrentSession(req, kv, (current) => ({ ...current, email: previousEmail }));
       return errorResponse(res, 503, 'Failed to migrate account data');
+    }
+
+    for (const provider of ['google', 'github', 'apple', 'facebook', 'twitter']) {
+      if (user[`${provider}Id`]) await kv.set(`${provider}:${user[`${provider}Id`]}`, user);
     }
 
     return res.status(200).json({ ok: true, message: 'Email updated successfully', user: publicUser(user) });
