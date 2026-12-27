@@ -25,7 +25,7 @@ final class LocationManager: NSObject, ObservableObject {
             manager.requestLocation()
         case .denied, .restricted:
             locationName = "Current Location"
-            locationSubtitle = "Location access denied"
+            locationSubtitle = "Location is off. Turn it on in System Settings, under Privacy & Security."
         @unknown default:
             locationName = "Current Location"
             locationSubtitle = "Location unavailable"
@@ -81,7 +81,7 @@ extension LocationManager: CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in
             self.locationName = "Current Location"
-            self.locationSubtitle = error.localizedDescription
+            self.locationSubtitle = "Location unavailable"
         }
     }
 }
