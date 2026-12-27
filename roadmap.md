@@ -66,7 +66,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **RBC via Plaid**: full access requested 2026-12-21, Plaid answers in 2 to 3 business days. Once approved: check RBC under Institutions, OAuth institutions in the Plaid dashboard, then Settings, Bank statements, Connect bank in the Mac app, and confirm Wealthsimple and RBC both show. The application says bank linking is on for the owner's account only and has no multi-factor step, so tell Plaid before opening it to customers.
 
 ## Ingested 2026-12-22
-- [ ] (Note "Epiphany") Mac app lags badly while resizing. Should be fluid.
+- [x] (Note "Epiphany") Mac app lags badly while resizing. Should be fluid. (The map's pins, planes and rain radar and the Markets ticker no longer redraw on every frame of a resize. In the code, not yet in a shipped build or checked on a Mac.)
 - [ ] (Note "Epiphany") Mac: make the nav bar more native and integrated. In the screenshots it is a floating five-tab bar that covers the content behind it.
 - [ ] (Note "Epiphany") Mac Settings UI needs an overhaul, "this is a mess". The screenshot shows Map Sources: a long stack of toggle cards, with the Flights checkboxes (Passenger, Cargo, Military, Private) floating centred and out of line. Local screenshot: notes/attachments/2026-12-22/24519-1.png
 - [ ] (Note "Epiphany") Portfolio should have the value up top, and account information, spending etc. below. Today Accounts sits above Total Value. Local screenshot: notes/attachments/2026-12-22/24519-2.png
