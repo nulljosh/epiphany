@@ -1423,10 +1423,15 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
         .epiphany-map-popup.maplibregl-popup-anchor-left .maplibregl-popup-tip { border-right-color:${P.solid}; }
         .epiphany-map-popup.maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color:${P.solid}; }
         .epiphany-map-popup .maplibregl-popup-close-button { top:4px; right:4px; width:32px; height:32px; border-radius:16px; color:${P.sub}; font-size:16px; }
-        .maplibregl-ctrl-attrib.maplibregl-compact { background:rgba(2,6,23,0.72); color:#94a3b8; }
-        .maplibregl-ctrl-attrib a { color:#cbd5e1; }
-        ${dark ? '' : '.maplibregl-canvas { filter: brightness(0.88) saturate(1.4) contrast(1.06); }'}
-        .maplibregl-ctrl-attrib-button { filter: invert(1); background-color: transparent; }
+        .maplibregl-ctrl.maplibregl-ctrl-group { background:${P.panel}; border:1px solid ${P.line}; border-radius:24px; box-shadow:none; backdrop-filter:blur(12px); }
+        .maplibregl-ctrl-group button { width:48px; height:48px; }
+        .maplibregl-ctrl-group button:first-child { border-radius:24px 24px 0 0; }
+        .maplibregl-ctrl-group button:last-child { border-radius:0 0 24px 24px; }
+        .maplibregl-ctrl-group button + button { border-top:1px solid ${P.line}; }
+        .maplibregl-ctrl-attrib.maplibregl-compact { background:${P.panel}; color:${P.sub}; }
+        .maplibregl-ctrl-attrib a { color:${P.sub}; }
+        .maplibregl-ctrl-attrib-button { background-color: transparent; }
+        ${dark ? '.maplibregl-ctrl-group .maplibregl-ctrl-icon, .maplibregl-ctrl-attrib-button { filter: invert(1); }' : '.maplibregl-canvas { filter: brightness(0.88) saturate(1.4) contrast(1.06); }'}
       `}</style>
       <div
         ref={mapRef}
@@ -1578,7 +1583,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
             <input value={placesQuery} onChange={event => setPlacesQuery(event.target.value)} placeholder="Find a place or category" aria-label="Filter places" style={{ width: '100%', boxSizing: 'border-box', marginTop: 10, padding: '8px 12px', borderRadius: 999, border: `1px solid ${P.line}`, background: P.input, color: P.ink }} />
           </div>
           {placesLoading && <div style={{ padding: 14 }}>Loading places…</div>}
-          {placesError && <div role="alert" style={{ padding: 14, color: '#ff8a83' }}>{placesError}</div>}
+          {placesError && <div role="alert" style={{ padding: 14, color: P.closed }}>{placesError}</div>}
           {!placesLoading && !placesError && <div style={{ overflowY: 'auto', flex: 1 }}>
             <div style={{ padding: '9px 12px', fontSize: 11, color: P.sub }}>
               {listedPlaces.length} {placesSection === 'places' ? 'places' : 'geolocated events'}
@@ -1616,7 +1621,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
         );
       })()}
       {mapLayers.rain && rainIndex >= 0 && (
-        <div style={{ position: 'absolute', bottom: 82, left: 12, zIndex: 3, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', bottom: chrome ? 116 : 82, left: chrome ? 70 : 12 /* beside the zoom buttons, above the map credit on a phone */, zIndex: 3, pointerEvents: 'none' }}>
           <div style={{ background: P.panel, backdropFilter: 'blur(8px)', border: `1px solid ${P.line}`, borderRadius: 999, padding: '5px 12px', color: P.ink, fontSize: 11, fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
             Radar {new Date(rainFrames[rainIndex].time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{rainIndex === rainFrames.length - 1 ? ' · latest' : ''}
           </div>
@@ -1631,12 +1636,12 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
       )}
 
       {mapError && (
-        <div style={{ position: 'absolute', inset: 0, zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(2,6,23,0.82)', backdropFilter: 'blur(8px)' }}>
-          <div style={{ textAlign: 'center', color: '#fff', fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif' }}>
-            <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 12 }}>Map failed to load</div>
+        <div style={{ position: 'absolute', inset: 0, zIndex: 10, display: 'flex', alignItems: 'center', justifyContent: 'center', background: P.panel, backdropFilter: 'blur(8px)' }}>
+          <div style={{ textAlign: 'center', color: P.ink, fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif' }}>
+            <div style={{ fontSize: 13, color: P.sub, marginBottom: 12 }}>Map failed to load</div>
             <button
               onClick={() => { setMapError(false); setRetryKey(k => k + 1); }}
-              style={{ padding: '8px 20px', borderRadius: 8, border: '1px solid rgba(255,255,255,0.2)', background: 'rgba(255,255,255,0.08)', color: '#fff', fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}
+              style={{ height: 48, padding: '0 20px', borderRadius: 24, border: `1px solid ${P.line}`, background: P.input, color: P.ink, fontSize: 13, cursor: 'pointer', fontFamily: 'inherit' }}
             >Retry</button>
           </div>
         </div>
