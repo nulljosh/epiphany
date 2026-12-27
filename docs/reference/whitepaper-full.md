@@ -1,6 +1,6 @@
 # Epiphany Technical Whitepaper
 
-**v2.6.2 web / 2.5.5 iOS / 2.5.2 macOS** | August 2026
+**Web 6.12.0, iPhone and Mac 6.13.0, Watch 6.3.1** (versions in the code) | December 2026
 
 Everything happening in your world, on one screen.
 
@@ -24,7 +24,7 @@ The core bet is that a disciplined, sized, rules based strategy beats
 discretionary trading, because discretion is where fear and excitement
 override a plan. The pipeline runs signal to execution and is paper only by
 default, so the strategy proves itself on real prices before it risks real
-money; going live is a separate opt in step, never the default.
+money. Real trading from the server is switched off for now.
 
 ### 1. The rule: Trend 2x
 
@@ -49,19 +49,19 @@ Epiphany Kelly, lost money in testing (section 5) and was retired.
 
 Each position is a fixed slice: 10% of the strategy's money on the Mac runner,
 10% of a virtual $10,000 for paper users on the server (a cap the user sets above $1 still holds), and
-a hard $50 per-trade cap for live. Whole shares only for stocks and funds.
+a hard $50 per-trade cap for live, should it ever be switched on. Whole shares only for stocks and funds.
 At most 10 positions at once on the Double 7s runner. Trend 2x holds one fund at a
 time, and its only leverage is the 2x fund itself.
 
 ### 3. Two places it runs
 
-- **Autopilot (server, Premium).** A user links a brokerage through SnapTrade,
-  turns Autopilot on and sets a per-trade cap (`server/api/broker/autopilot.js`).
-  A weekday cron (`server/api/broker/morning-run.js`) reads SPY against its 200
-  day average and moves every enrolled user toward SSO or BIL. Paper by default:
-  the trades are simulated and logged, no order leaves. Live mode is opt in,
-  places real orders through SnapTrade, is capped at $50 a trade and 20 fills,
-  then flips the user back to paper on its own.
+- **Autopilot (server, Pro).** A user turns Autopilot on and sets a per-trade
+  cap (`server/api/broker/autopilot.js`). A weekday cron
+  (`server/api/broker/morning-run.js`) reads SPY against its 200 day average and
+  moves every enrolled user toward SSO or BIL. Paper only for now: the trades are
+  simulated and logged, no order leaves. The code for live orders through
+  SnapTrade, capped at $50 a trade and 20 fills, is switched off
+  (`server/api/broker/_live.js`).
 - **Crypto paper (server, every day).** Crypto never closes, so the 12:00 UTC
   cron (`server/api/broker/crypto-paper.js`) runs seven days a week, weekends
   included. Rule: hold Bitcoin while it is above its 100 day average, otherwise
@@ -94,8 +94,8 @@ time, and its only leverage is the 2x fund itself.
 
 ### 4. Guardrails
 
-- **Paper first.** Both places start on practice money. Real money is a
-  separate opt in, never the default.
+- **Paper first.** Both places run on practice money. Real orders from the
+  server are switched off.
 - **Hard caps.** Live server trades are capped per trade and in count,
   whatever the user sets.
 - **Kill switch.** Turning Autopilot off, unlinking the brokerage, or Pause in
@@ -1072,6 +1072,12 @@ more trustworthy than a locally tracked one that can drift from reality.
 | News | GDELT | None | Geo extraction |
 | Predictions | Polymarket | None | Whale tracking, probability markets |
 | Macro | FRED | API key | Fed funds, CPI, GDP, unemployment, treasuries |
+| Economy | BLS | None | Alongside FRED |
+| Stocks | Yahoo Finance | None | Prices and history |
+| Crypto | CoinGecko | None | Kraken and Coinbase as backups |
+| Forecast | MET Norway | None | Local weather |
+| Air quality | Open-Meteo | None | Local readings |
+| Filings | SEC | None | Company and investor filings |
 
 All sources fetch in parallel every 120 seconds and pause when the tab is hidden
 (`useVisibilityPolling`), because polling a backgrounded tab burns quota for a
@@ -1084,7 +1090,7 @@ live map is worse than no dot at all.
 
 ## Map Engine
 
-MapLibre GL JS on a CARTO dark basemap. DOM markers with per layer CSS pulse
+MapLibre GL JS on a CARTO basemap, dark or light to match the theme. DOM markers with per layer CSS pulse
 animations. The heatmap is computed client side from every geo tagged point.
 Geolocation chain is browser GPS, then cached position (30 minute TTL), then IP
 fallback, because a map with no starting location is a blank screen and a
@@ -1095,11 +1101,12 @@ steady map with no jumps or flashes.
 
 ## Auth and Billing
 
-Sessions use bcrypt with tokens in Upstash Redis (KV). Billing is Stripe
-Checkout, Free or $1 per week Premium. Free gets the map, ticker, and situation
-monitor, because the ambient picture of what's happening is the hook; Premium
-unlocks portfolio, ontology, and deep data, the parts that cost real money in
-API calls and compute per user.
+Passwords are hashed with bcrypt, and sessions live in Upstash Redis (KV).
+Epiphany is free, with Pro at $1.99 a month or $14.99 a year and a 3 day trial,
+billed through Stripe on the web and the App Store in the apps. Anyone who paid
+the earlier $1 keeps Pro for life. The map is free, because the ambient picture
+of what's happening is the hook. Pro adds live prices, full stock signals, price
+alerts, the Daily Brief, the People tracker, brokerage sync and Autopilot.
 
 ## Companion Apps
 
@@ -1108,12 +1115,11 @@ API calls and compute per user.
 | iOS | SwiftUI | 4 tabs, MapKit, parallel preload, auto refresh markets |
 | macOS | SwiftUI | 5 section nav, MapKit |
 | watchOS | SwiftUI | Glance complications |
-
-Native apps are live on the App Store (id6779522175). Portfolio, ontology, and deep
-data are gated behind Pro on every platform, matching the web tiering, so a
-Premium subscription means the same thing everywhere instead of being a web only
-perk.
 | Widgets | SwiftUI | iOS and macOS extensions |
+
+Native apps are on the App Store (id6779522175). Pro is checked in one place on
+the server (`server/api/gates.js`), so a subscription means the same thing on
+every platform instead of being a web only perk.
 
 All native apps share the API backend over URLSession with cookie persistence, so
 the trading and prediction logic lives in one place instead of being reimplemented

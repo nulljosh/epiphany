@@ -254,7 +254,7 @@ describe('stored statements after a parser update', () => {
     expect(res.statusCode).toBe(200);
     expect(summarizeStatementBuffer).toHaveBeenCalledTimes(1);
     expect(res.body.statements.find((s) => s.id === 'tfsa').transactions).toEqual(rows);
-    expect(res.body.statements.find((s) => s.id === 'jan')).toEqual(bank);
+    expect(res.body.statements.find((s) => s.id === 'jan')).toEqual({ ...bank, period: '2026-01' });
   });
 });
 

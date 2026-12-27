@@ -28,7 +28,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] From the daily snapshots: net worth over time, rate of return with a custom range, against the S&P 500 over 1M/3M/YTD, a monthly returns grid, hit rate. They wait on weeks of snapshots. Web: built in the Portfolio tab (`PerformancePanel`). iPhone and Mac: the same card is in the code (`Shared/Performance.swift`), not yet in a shipped build. Watch: its own page is in the code (`watchos/Views/PerformanceView.swift`), with an email and password sign-in, not yet in a shipped build.
 
 ## Markets and stocks
-- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, links, refresh and back are Liquid Glass. Macro and crypto charts can be dragged to read a point, and an empty list says so, with Gainers Only too. Those charts also show dates, a spinner while loading and a line when there is no data (in the code, not yet shipped). Open: compare the page with current apps on Mobbin.)
+- [ ] Mac Markets: a Mobbin pass. (The portfolio section is gone, it lives in Portfolio; search, filter, links, refresh and back are Liquid Glass. Macro and crypto charts can be dragged to read a point, show dates, a spinner while loading and a line when there is no data (in the code, not yet shipped). An empty list or filter says so, and the page has a Refresh button when nothing loads. Open: compare the page with current apps on Mobbin.)
 - [ ] Push notifications with the phone locked: price alerts, severe weather nearby, M4+ quakes, wildfires, bill reminders. The iPhone and Mac apps now do all five on the device (no web or watch), and iOS decides when the background check runs. Still open: instant server push, which needs an APNs key.
 - [ ] Rerun `backtest.py watchlist`, `etfs`, `sp500` and `btc-years`, then `whitepaper`: the winner table is generated from results.json, but its numbers were copied from the saved `tradingview/results-*.txt` runs, so they are rounded.
 - [ ] Ticker bar: Wall Street tape look (dotted font).
@@ -54,7 +54,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands. The script and notes are up to date. Open: run `npm run shots` on a Mac, and retake `public/landing/web-light.jpg` and `web-dark.jpg` by hand (the script does not make them).
 
 ## QA (2026-12-07)
-- [ ] Run the iPhone app (no simulator on this Mac). The Mac windows were checked from photos on 2026-12-21; the map location button now has its permission and is still untested.
+- [ ] Run the iPhone app (no simulator on this Mac). The Mac windows were checked from photos on 2026-12-21; the map location button now has its permission. On iPhone, `testTheLocationButtonFindsYou` in `ios/UITests/PaywallTests.swift` presses it on GitHub's simulator and keeps three pictures. Open: look at those pictures, and press the button on the Mac.
 
 ## Ingested 2026-11-29
 - [ ] UI and icon inspiration (screenshots notes/attachments/2026-11-29/23373-*.png)
@@ -66,14 +66,14 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] **RBC via Plaid**: full access requested 2026-12-21, Plaid answers in 2 to 3 business days. Once approved: check RBC under Institutions, OAuth institutions in the Plaid dashboard, then Settings, Bank statements, Connect bank in the Mac app, and confirm Wealthsimple and RBC both show. The application says bank linking is on for the owner's account only and has no multi-factor step, so tell Plaid before opening it to customers.
 
 ## Ingested 2026-12-22
-- [ ] (Note "Epiphany") Mac app lags badly while resizing. Should be fluid.
+- [x] (Note "Epiphany") Mac app lags badly while resizing. Should be fluid. (The map's pins, planes and rain radar and the Markets ticker no longer redraw on every frame of a resize. In the code, not yet in a shipped build or checked on a Mac.)
 - [ ] (Note "Epiphany") Mac: make the nav bar more native and integrated. In the screenshots it is a floating five-tab bar that covers the content behind it.
 - [ ] (Note "Epiphany") Mac Settings UI needs an overhaul, "this is a mess". The screenshot shows Map Sources: a long stack of toggle cards, with the Flights checkboxes (Passenger, Cargo, Military, Private) floating centred and out of line. Local screenshot: notes/attachments/2026-12-22/24519-1.png
 - [ ] (Note "Epiphany") Portfolio should have the value up top, and account information, spending etc. below. Today Accounts sits above Total Value. Local screenshot: notes/attachments/2026-12-22/24519-2.png
-- [ ] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
+- [x] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
 - [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.
 
 ## Ingested 2026-12-25
 - [ ] (Note "Epiphany") App Store optimization, and refresh the banner etc. (2026-12-25: new search keywords are in `metadata/version/next/en-CA.json`, not yet sent to App Store Connect. Open: the link preview banner `public/og.png` still says "Everything in your world." while the site says "Your world, on one screen.", and new screenshots.)
-- [ ] (Note "Epiphany") Refresh white paper.
+- [x] (Note "Epiphany") Refresh white paper.
