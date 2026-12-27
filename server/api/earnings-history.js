@@ -108,7 +108,7 @@ export function parseValuation(json) {
         if (p?.asOfDate && typeof p.reportedValue?.raw === 'number') byDate.set(p.asOfDate, p.reportedValue.raw);
       }
     }
-    return [...byDate].sort(([a], [b]) => a.localeCompare(b)).slice(-10).map(([date, value]) => ({ date, value }));
+    return [...byDate].sort(([a], [b]) => a.localeCompare(b)).map(([date, value]) => ({ date, value }));
   };
   return { marketCap: series('MarketCap'), pe: series('PeRatio') };
 }

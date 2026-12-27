@@ -16,6 +16,17 @@ describe('parseValuation', () => {
     });
     expect(parseValuation(null)).toEqual({ marketCap: [], pe: [] });
   });
+
+  it('keeps every year end Yahoo sends, so the long ranges have their oldest bars', () => {
+    const points = (dates) => dates.map((asOfDate) => ({ asOfDate, reportedValue: { raw: 1e12 } }));
+    const years = Array.from({ length: 10 }, (_, i) => `${2016 + i}-12-31`);
+    const quarters = ['2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30'];
+    const json = { timeseries: { result: [
+      { meta: { type: ['annualMarketCap'] }, annualMarketCap: points(years) },
+      { meta: { type: ['quarterlyMarketCap'] }, quarterlyMarketCap: points(quarters) },
+    ] } };
+    expect(parseValuation(json).marketCap.map((p) => p.date)).toEqual([...years, ...quarters.slice(1)]);
+  });
 });
 
 describe('parseEarningsHistory', () => {
