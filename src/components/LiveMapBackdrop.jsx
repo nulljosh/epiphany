@@ -1621,7 +1621,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
         );
       })()}
       {mapLayers.rain && rainIndex >= 0 && (
-        <div style={{ position: 'absolute', bottom: 82, left: chrome ? 70 : 12 /* beside the zoom buttons */, zIndex: 3, pointerEvents: 'none' }}>
+        <div style={{ position: 'absolute', bottom: chrome ? 116 : 82, left: chrome ? 70 : 12 /* beside the zoom buttons, above the map credit on a phone */, zIndex: 3, pointerEvents: 'none' }}>
           <div style={{ background: P.panel, backdropFilter: 'blur(8px)', border: `1px solid ${P.line}`, borderRadius: 999, padding: '5px 12px', color: P.ink, fontSize: 11, fontFamily: '-apple-system,BlinkMacSystemFont,system-ui,sans-serif', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>
             Radar {new Date(rainFrames[rainIndex].time * 1000).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}{rainIndex === rainFrames.length - 1 ? ' · latest' : ''}
           </div>
