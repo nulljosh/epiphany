@@ -29,13 +29,13 @@ The honest part: test enough ideas and a few will look good by luck. This one be
 
 ## Where it runs
 
-- **In the app (Pro).** Every weekday morning the server checks the rule and moves each signed-up user toward SSO or BIL. It uses practice money only for now.
+- **In the app (Pro).** Every weekday morning the server checks the rule and moves each signed-up user toward SSO or BIL. It uses practice money only. Real trading is switched off for now.
 - **Bitcoin practice.** Hold Bitcoin while it is above its 100-day average, cash when it is below. Practice only.
 - **On the Mac.** A small program runs the same rule on a $100,000 Interactive Brokers practice account, 15 minutes before the market closes. It refuses to touch a real account.
 
-Practice money always comes first, and real money is a separate choice you make. Every trade has a hard size limit, one switch turns everything off, and every trade is logged with its time, side, size and price. Nothing goes real until it beats the market on practice money going forward, not just in old data.
+Practice money always comes first. Every trade has a hard size limit, one switch turns everything off, and every trade is logged with its time, side, size and price. Nothing goes real until it beats the market on practice money going forward, not just in old data.
 
-Your Wealthsimple, Questrade or US brokerage accounts sync read-only, so the app shows your real balance. Interactive Brokers is the way to place real trades from Canada, since Alpaca does not take Canadians.
+Your Wealthsimple, Questrade or US brokerage accounts sync read-only, so the app shows your real balance.
 
 ## Case: Anthropic vs Nvidia, late 2026
 

@@ -778,7 +778,7 @@ struct PortfolioView: View {
 
     // Newest month first, the same order as the web list and the iOS statements sheet.
     private var statementsRecentFirst: [Statement] {
-        appState.statements.sorted { ($0.spendingMonth?.sortKey ?? "") > ($1.spendingMonth?.sortKey ?? "") }
+        appState.statements.sorted { $0.sortPeriod > $1.sortPeriod }
     }
 
     private var statementsContent: some View {
@@ -853,7 +853,7 @@ struct PortfolioView: View {
                             .padding(.bottom, 10)
                         } label: {
                             HStack {
-                                Text(statement.spendingMonth?.month ?? statement.filename)
+                                Text(statement.monthTitle)
                                     .font(.headline)
                                 Spacer()
                                 Text("\(statement.transactions.count)")
@@ -870,6 +870,8 @@ struct PortfolioView: View {
                             .padding(.horizontal)
                             .padding(.vertical, 12)
                         }
+                        // Keeps the disclosure arrow off the card's edge.
+                        .padding(.leading, 12)
 
                         if statement.id != statementsRecentFirst.last?.id {
                             Divider().padding(.horizontal)
