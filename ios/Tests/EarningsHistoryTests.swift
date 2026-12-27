@@ -20,4 +20,14 @@ final class EarningsHistoryTests: XCTestCase {
         XCTAssertEqual(v.points(for: .marketCap)?.count, 2)
         XCTAssertNil(v.points(for: .pe)) // one quarter is not a chart
     }
+
+    func testLongRangesShowOneBarAYear() throws {
+        let dates = ["2018-12-31", "2023-12-31", "2024-12-31", "2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"]
+        let v = ValuationHistory(marketCap: dates.map { .init(date: $0, value: 1) }, pe: [])
+        let now = try XCTUnwrap(ISO8601DateFormatter().date(from: "2026-12-21T12:00:00Z"))
+        func shown(_ range: String) -> [String]? { v.points(for: .marketCap, range: range, now: now)?.map(\.date) }
+        XCTAssertEqual(shown("max"), ["2018-12-31", "2023-12-31", "2024-12-31", "2025-12-31", "2026-09-30"])
+        XCTAssertEqual(shown("5y"), ["2023-12-31", "2024-12-31", "2025-12-31", "2026-09-30"])
+        XCTAssertEqual(shown("1y"), ["2025-12-31", "2026-03-31", "2026-06-30", "2026-09-30"])
+    }
 }
