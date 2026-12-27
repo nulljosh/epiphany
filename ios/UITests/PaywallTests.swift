@@ -44,8 +44,10 @@ final class PaywallTests: XCTestCase {
         let found = app.buttons.matching(NSPredicate(format: "label == 'Current location' AND (value == 'Vancouver' OR value == 'Current Location')")).firstMatch
         XCTAssertTrue(found.waitForExistence(timeout: 60), "the map did not get the phone's location")
         // Each press is a step closer: region, city, street. The pictures show where the map went.
+        // Found by its name alone: a press can change the place it says, and then the search above finds nothing.
+        let button = app.buttons.matching(NSPredicate(format: "label == 'Current location'")).firstMatch
         for step in ["region", "city", "street"] {
-            found.tap()
+            button.tap()
             sleep(5)
             let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
             shot.name = "location-\(step)"
