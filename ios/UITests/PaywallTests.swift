@@ -34,7 +34,6 @@ final class PaywallTests: XCTestCase {
     func testTheLocationButtonFindsYou() {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 49.2827, longitude: -123.1207))
         let app = XCUIApplication()
-        app.resetAuthorizationStatus(for: .location)
         app.launchArguments += ["UITEST_DEMO", "-whats_new_seen_version", "99.0.0"]
         app.launch()
         let allow = XCUIApplication(bundleIdentifier: "com.apple.springboard").buttons["Allow While Using App"]
