@@ -1,10 +1,13 @@
 package com.nulljosh.epiphany
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -23,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
@@ -46,6 +51,7 @@ fun AppScreen(
 ) {
     var fearGreed by remember { mutableStateOf<FearGreed?>(null) }
     var sp500 by remember { mutableStateOf<List<Sp500Constituent>>(emptyList()) }
+    var openSymbol by remember { mutableStateOf<String?>(null) }
     var loading by remember { mutableStateOf(true) }
     var error by remember { mutableStateOf<String?>(null) }
 
@@ -166,9 +172,55 @@ fun AppScreen(
                     }
                     Text("S&P 500 (${sp500.size})", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 16.dp))
                     LazyColumn(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        items(sp500) { c -> Text("${c.symbol} - ${c.name} (${c.sector})") }
+                        items(sp500) { c ->
+                            Column(
+                                Modifier.fillMaxWidth().clickable {
+                                    openSymbol = if (openSymbol == c.symbol) null else c.symbol
+                                },
+                            ) {
+                                Text("${c.symbol} - ${c.name} (${c.sector})")
+                                if (openSymbol == c.symbol) StockDetail(client, c.symbol)
+                            }
+                        }
                     }
                 }
+            }
+        }
+    }
+}
+
+// One year of daily closes as a line, with the same Long/Hold/Short signal
+// the web shows on its 1Y chart.
+@Composable
+private fun StockDetail(client: EpiphanyClient, symbol: String) {
+    var closes by remember(symbol) { mutableStateOf<List<Double>?>(null) }
+    LaunchedEffect(symbol) {
+        closes = runCatching { client.closes(symbol) }.getOrDefault(emptyList())
+    }
+
+    val prices = closes
+    Column(Modifier.padding(vertical = 8.dp)) {
+        when {
+            prices == null -> CircularProgressIndicator()
+            prices.size < 2 -> Text("No price history right now.")
+            else -> {
+                Indicators.signal(prices)?.let { Text("Signal: ${it.label}", style = MaterialTheme.typography.titleMedium) }
+                val lineColor = MaterialTheme.colorScheme.onSurface
+                Canvas(Modifier.fillMaxWidth().height(120.dp).padding(vertical = 8.dp)) {
+                    val low = prices.min()
+                    val span = (prices.max() - low).takeIf { it > 0.0 } ?: 1.0
+                    val path = Path()
+                    prices.forEachIndexed { i, price ->
+                        val x = size.width * i / (prices.size - 1)
+                        val y = size.height * (1f - ((price - low) / span).toFloat())
+                        if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+                    }
+                    drawPath(path, lineColor, style = Stroke(width = 2.dp.toPx()))
+                }
+                Text(
+                    "Past year, daily closes. Technical analysis of recent price history. Not financial advice.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
         }
     }

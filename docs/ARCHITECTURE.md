@@ -125,7 +125,7 @@ Epiphany is a personal intelligence dashboard for your money, location, and mark
 
 ## Android, Windows and Linux
 
-`kmp/` is one Kotlin app for all three, and it does not match the web. It has email sign-in, holdings and account balances (read only), brokerage connect and disconnect, the Fear & Greed score and the S&P 500 list. It has no map, live prices, charts, signals, alerts, people, Autopilot or Pro purchase. The "native release" workflow builds it, on demand or on a `native-v*` tag.
+`kmp/` is one Kotlin app for all three, and it does not match the web. It has email sign-in, holdings and account balances (read only), brokerage connect and disconnect, the Fear & Greed score and the S&P 500 list. Pressing a company in that list shows its past year as a line chart with the web's Long, Hold or Short signal (`Indicators.kt`, which mirrors `signal()` in `src/utils/indicators.js`). It has no map, live prices, other chart types or ranges, alerts, people, Autopilot or Pro purchase. The "native release" workflow builds it, on demand or on a `native-v*` tag.
 
 ## CLI
 
