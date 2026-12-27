@@ -27,6 +27,24 @@ final class MacEndToEndTests: XCTestCase {
         }
     }
 
+    /// The map's location button, with this Mac's real location. The first run asks for permission: click Allow within a minute.
+    func testTheLocationButtonFindsYou() {
+        let app = launch()
+        // Until there is a location, the value is "Locating..." or a reason that starts with "Location".
+        let found = app.buttons.matching(NSPredicate(format: "label == 'Go to my location' AND value LIKE '?*' AND NOT (value BEGINSWITH 'Locat')")).firstMatch
+        XCTAssertTrue(found.waitForExistence(timeout: 60), "the map did not get this Mac's location")
+        // Each press is a step closer: region, city, street. The pictures show where the map went.
+        for step in ["region", "city", "street"] {
+            found.click()
+            sleep(5)
+            let shot = XCTAttachment(screenshot: app.windows.firstMatch.screenshot())
+            shot.name = "location-\(step)"
+            shot.lifetime = .keepAlways
+            add(shot)
+        }
+        XCTAssertEqual(app.state, .runningForeground)
+    }
+
     private func launch(_ arguments: [String] = []) -> XCUIApplication {
         // By path, not bundle id, for the reason in MacScreenshot.
         let runner = Bundle(for: MacEndToEndTests.self).bundleURL

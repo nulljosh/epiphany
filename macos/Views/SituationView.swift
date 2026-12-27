@@ -732,8 +732,10 @@ struct SituationView: View {
                 .liquidGlass(in: Circle(), fallback: .ultraThinMaterial)
         }
         .buttonStyle(.plain)
-        .help("Go to my location")
+        // With no location the button can't move the map, so it says why.
+        .help(locationManager.currentLocation == nil ? locationManager.locationSubtitle : "Go to my location")
         .accessibilityLabel("Go to my location")
+        .accessibilityValue(locationManager.currentLocation == nil ? locationManager.locationSubtitle : locationManager.locationName)
     }
 
     private func searchVenues(_ category: VenueCategory) async {
