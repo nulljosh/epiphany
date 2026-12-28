@@ -37,6 +37,9 @@ done
 echo "==> Remaking the book's chapter art from the new screenshots"
 python3 ../tools/gen-plates.py || echo "!! Book art not remade (needs Pillow), run tools/gen-plates.py later"
 
+echo "==> Remaking the link preview banner from the new screenshots"
+node ../tools/gen-og.mjs || echo "!! Banner not remade (needs Playwright's Chromium), run tools/gen-og.mjs later"
+
 echo "==> Uploading to App Store Connect"
 VERSION="$(awk '/MARKETING_VERSION:/ {print $2; exit}' project.yml)"
 for device in IPHONE_65 IPHONE_67; do
@@ -50,7 +53,7 @@ cd ..
 for shot in "${SHOTS[@]}"; do
   git add -f "ios/screenshots/appstore/${shot}.png"
 done
-git add ios/README.md public/screenshots public/book/art
+git add ios/README.md public/screenshots public/book/art public/og.png index.html
 
 if git diff --cached --quiet; then
   echo "==> No changes to commit"
