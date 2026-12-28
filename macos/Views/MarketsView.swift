@@ -833,7 +833,10 @@ private struct AssetDetailView: View {
     }
 
     var body: some View {
-        let color = changePercent >= 0 ? Palette.successGreen : Palette.dangerRed
+        // Pick 1Y and the change is over the year, not today, same as a stock.
+        let ranged = isLoading ? nil : LivePrice.rangeChange(price: price, history: history, range: range)
+        let shownPercent = ranged?.percent ?? changePercent
+        let color = shownPercent >= 0 ? Palette.successGreen : Palette.dangerRed
         // Inline in the pane now, so the tall chart and stats scroll instead of clipping on a short window.
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
@@ -847,9 +850,12 @@ private struct AssetDetailView: View {
                                 Text(scrubLabel(scrub.date))
                                     .font(.headline.monospacedDigit()).foregroundStyle(.secondary)
                             } else {
-                                Text(String(format: "%@%.2f%%", changePercent >= 0 ? "+" : "", changePercent))
+                                Text(String(format: "%@%.2f%%", shownPercent >= 0 ? "+" : "", shownPercent))
                                     .font(.headline.monospacedDigit()).foregroundStyle(color)
-                                    .contentTransition(.numericText(value: changePercent))
+                                    .contentTransition(.numericText(value: shownPercent))
+                                if let ranged {
+                                    Text(ranged.words).font(.headline).foregroundStyle(.secondary)
+                                }
                             }
                         }
                         .animation(.snappy, value: price)

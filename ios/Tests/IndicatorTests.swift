@@ -113,4 +113,16 @@ final class IndicatorTests: XCTestCase {
     func testDouble7sHoldsInADowntrend() {
         XCTAssertEqual(Indicators.double7s(closes: (0..<250).map { 100 + Double($0) * 0.5 }.reversed()), .hold)
     }
+
+    // MARK: - Change over the chart's range
+
+    func testRangeChangeRunsFromTheFirstBar() throws {
+        let history = [80.0, 90.0].map { PriceHistory.DataPoint(date: "2026-01-02", open: nil, high: nil, low: nil, close: $0, volume: nil) }
+        let year = try XCTUnwrap(LivePrice.rangeChange(price: 100, history: history, range: "1y"))
+        XCTAssertEqual(year.amount, 20, accuracy: 0.001)
+        XCTAssertEqual(year.percent, 25, accuracy: 0.001)
+        XCTAssertEqual(year.words, "past year")
+        XCTAssertNil(LivePrice.rangeChange(price: 100, history: history, range: "1d"))
+        XCTAssertNil(LivePrice.rangeChange(price: 100, history: [], range: "1y"))
+    }
 }

@@ -58,6 +58,15 @@ enum LivePrice {
         }
     }
 
+    /// The change since the chart's first bar, with the web's words for the range.
+    /// nil on one-day ranges or with no history, where the day change is the right one.
+    static func rangeChange(price: Double, history: [PriceHistory.DataPoint], range: String) -> (amount: Double, percent: Double, words: String)? {
+        let words = ["15m": "past 5 days", "5d": "past week", "1mo": "past month", "3mo": "past 3 months",
+                     "1y": "past year", "5y": "past 5 years", "max": "all time"]
+        guard let label = words[range], let base = history.first?.close, base > 0 else { return nil }
+        return (price - base, (price / base - 1) * 100, label)
+    }
+
     private struct Tick: Decodable { let type: String; let price: String? }
 
     /// Crypto ticks over Coinbase's public feed, at most one update a second. Returns when the socket
