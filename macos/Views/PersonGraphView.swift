@@ -17,44 +17,41 @@ struct PersonGraphView: View {
     }
 
     var body: some View {
-        GeometryReader { geo in
-            let bounds = geo.size
-            TimelineView(.animation(paused: !isSimulating)) { _ in
-                Canvas { context, _ in
-                    for (i, j) in edges {
-                        guard i < nodes.count, j < nodes.count else { continue }
-                        var path = Path()
-                        path.move(to: nodes[i].position)
-                        path.addLine(to: nodes[j].position)
-                        context.stroke(path, with: .color(.secondary.opacity(0.3)), lineWidth: 1)
-                    }
+        TimelineView(.animation(paused: !isSimulating)) { _ in
+            Canvas { context, _ in
+                for (i, j) in edges {
+                    guard i < nodes.count, j < nodes.count else { continue }
+                    var path = Path()
+                    path.move(to: nodes[i].position)
+                    path.addLine(to: nodes[j].position)
+                    context.stroke(path, with: .color(.secondary.opacity(0.3)), lineWidth: 1)
                 }
-                .frame(width: bounds.width, height: bounds.height)
-                .overlay {
-                    ForEach(Array(nodes.enumerated()), id: \.offset) { index, node in
-                        nodeView(node.person)
-                            .position(node.position)
-                            .gesture(
-                                DragGesture()
-                                    .onChanged { value in
-                                        draggedIndex = index
-                                        nodes[index].position = value.location
-                                        nodes[index].pinned = true
-                                    }
-                                    .onEnded { _ in
-                                        draggedIndex = nil
-                                    }
-                            )
-                            .onTapGesture {
-                                onSelect?(node.person)
-                            }
-                    }
-                }
-                .onAppear {
-                    initializeGraph(bounds: bounds)
+            }
+            .overlay {
+                ForEach(Array(nodes.enumerated()), id: \.offset) { index, node in
+                    nodeView(node.person)
+                        .position(node.position)
+                        .gesture(
+                            DragGesture()
+                                .onChanged { value in
+                                    draggedIndex = index
+                                    nodes[index].position = value.location
+                                    nodes[index].pinned = true
+                                }
+                                .onEnded { _ in
+                                    draggedIndex = nil
+                                }
+                        )
+                        .onTapGesture {
+                            onSelect?(node.person)
+                        }
                 }
             }
         }
+        // The graph sits outside the GeometryReader, so a resize doesn't rebuild every person on every frame.
+        .background(GeometryReader { geo in
+            Color.clear.onAppear { initializeGraph(bounds: geo.size) }
+        })
         .background(Palette.bgDark)
         .onReceive(Timer.publish(every: 1.0 / 60.0, on: .main, in: .common).autoconnect()) { _ in
             guard isSimulating else { return }
