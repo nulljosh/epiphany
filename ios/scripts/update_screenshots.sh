@@ -42,9 +42,21 @@ node ../scripts/landing-shots.mjs || echo "!! Landing pictures not retaken, run 
 
 echo "==> Uploading to App Store Connect"
 VERSION="$(awk '/MARKETING_VERSION:/ {print $2; exit}' project.yml)"
+# The 6.5 inch slot does not take 1320x2868, so it gets copies resized to 1284x2778.
+SMALL_DIR="$(mktemp -d)"
+trap 'rm -rf "$SMALL_DIR"' EXIT
+mkdir "$SMALL_DIR/en-US"
+for shot in "${SHOTS[@]}"; do
+  sips -z 2778 1284 "fastlane/screenshots/en-US/${DEVICE}-${shot}.png" \
+    --out "$SMALL_DIR/en-US/${DEVICE}-${shot}.png" >/dev/null
+done
 for device in IPHONE_65 IPHONE_67; do
+  case "$device" in
+    IPHONE_65) shots_path="$SMALL_DIR" ;;
+    *)         shots_path=fastlane/screenshots ;;
+  esac
   asc screenshots upload --app 6779522175 --version "$VERSION" \
-    --path fastlane/screenshots --device-type "$device" --replace --confirm \
+    --path "$shots_path" --device-type "$device" --replace --confirm \
     || echo "!! ASC upload failed for $device, screenshots still updated locally"
 done
 
