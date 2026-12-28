@@ -67,9 +67,10 @@ mode on iOS (enrollment stays on web) — small change in AutopilotSection.swift
 
 Run `npm run shots` on a Mac. It takes five 1320×2868 screenshots on the iPhone 17 Pro Max simulator with sample data
 (`UITEST_DEMO`, so no real account is shown), copies them to `ios/screenshots/appstore/` and `public/screenshots/`,
-remakes the book art, retakes the two landing page pictures from the live site with a sample user
-(`scripts/landing-shots.mjs`, needs `npx playwright install chromium` once), tries the App Store Connect upload
-(with copies resized to 1284×2778 for the 6.5 inch slot), then commits and pushes.
+remakes the book art and the link preview banner (`public/og.png`, or run `node tools/gen-og.mjs` alone), retakes the two
+landing page pictures from the live site with a sample user (`scripts/landing-shots.mjs`, needs
+`npx playwright install chromium` once), tries the App Store Connect upload (with copies resized to 1284×2778 for the
+6.5 inch slot), then commits and pushes.
 
 1. **Map**: the live map with search, filters and nearby places.
 2. **Markets**: stocks, crypto and commodities.

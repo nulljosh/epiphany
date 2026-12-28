@@ -164,6 +164,7 @@ struct ValuationHistory: Decodable, Equatable {
 
     /// The bars behind a chart tab under the chart's range, or nil for Price and for a metric with too little history
     /// to draw. The figures are quarterly, so anything under a year shows the past year, and there are at least two bars.
+    /// Past two years it's one bar a year, the year's latest, so ten years fit a phone.
     func points(for metric: ChartMetric, range: String = "max", now: Date = Date()) -> [Point]? {
         let points: [Point]
         switch metric {
@@ -176,6 +177,12 @@ struct ValuationHistory: Decodable, Equatable {
         let from = (Calendar(identifier: .gregorian).date(byAdding: .year, value: -years, to: now) ?? now)
             .formatted(.iso8601.year().month().day())
         let shown = points.filter { $0.date >= from }
+        if years > 2 {
+            let yearly = shown.indices
+                .filter { $0 == shown.count - 1 || shown[$0].date.prefix(4) != shown[$0 + 1].date.prefix(4) }
+                .map { shown[$0] }
+            if yearly.count > 1 { return yearly }
+        }
         return shown.count > 1 ? shown : Array(points.suffix(2))
     }
 }
