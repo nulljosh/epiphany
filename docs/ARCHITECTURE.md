@@ -215,6 +215,7 @@ Epiphany is a personal intelligence dashboard for your money, location, and mark
 |---|---|
 | `scripts/check-no-teal-purple.py` | Linter: scans CSS/JS for hardcoded teal/purple colors (design system violation). Part of pre-commit check |
 | `scripts/e2e-upgrade.mjs` | End-to-end test: simulates user upgrading from free to paid tier |
+| `scripts/landing-shots.mjs` | Retakes the light and dark landing page pictures from the live site with a sample user. `npm run shots` runs it |
 | `scripts/kv-portfolio-edit.sh` | Manual KV editing for admin. Fetch, edit, push portfolio JSON |
 | `scripts/rotate-keys.sh` | Walks through rotating the Stripe, spark-api and Upstash secrets. Not automated; manual run only |
 | `scripts/sync-version-badges.js` + `scripts/sync-version.sh` | Keep README version badge, package.json, and CLAUDE.md in sync |
