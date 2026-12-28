@@ -156,6 +156,8 @@ struct PortfolioView: View {
                             }
                             PilotsCard(holdings: resolvedPortfolio?.holdings ?? [])
                                 .padding(.horizontal)
+                            CongressCard(holdings: resolvedPortfolio?.holdings ?? [])
+                                .padding(.horizontal)
 
                             combinedSpendingCard
                             ReviewQueueCard()

@@ -86,6 +86,7 @@ which run inside the page and are not filtered.
 | `/earnings-history` | `?symbol=`, last four quarters, price target, insider trades, market cap and P/E by quarter |, |
 | `/fomc` |, Fed decision days |, |
 | `/pilots` |, famous investors' top 13F holdings; `newFiling` from when a newer 13F first appears until the next one |, |
+| `/congress` |, the ten latest US House stock trade reports, with the stock trades that could be read from each PDF | 1h |
 
 `/crypto` and `/prices` try CoinGecko first, then Kraken, then Coinbase when CoinGecko refuses. Cloudflare Workers share IP addresses, and CoinGecko rate-limits by IP.
 

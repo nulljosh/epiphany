@@ -19,6 +19,7 @@ import { groupSpending, spendGroup } from '../utils/spendGroups';
 // TradeWorkflow stays off: it adds USD trade values to CAD cash and needs the same currency conversion first.
 import { AutopilotCard } from './TradeWorkflow';
 import PilotsCard from './PilotsCard';
+import CongressCard from './CongressCard';
 import GainChart from './GainChart';
 import PerformancePanel from './PerformancePanel';
 import MoneyGlance from './MoneyGlance';
@@ -1241,6 +1242,7 @@ export default function FinancePanel({ dark, t, stocks, isAuthenticated }) {
             </Card>
 
             <PilotsCard dark={dark} t={t} holdings={holdings} />
+            <CongressCard dark={dark} t={t} holdings={holdings} />
 
             {SHOW_GOALS && goals.length > 0 && (
             <Card dark={dark} t={t} style={{ marginBottom: 16 }}>

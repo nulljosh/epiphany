@@ -12,7 +12,7 @@ const DEFAULT_STATEMENTS_DIR = path.join(process.env.HOME || '', 'Documents/Misc
 // The race keeps a bad PDF from hanging a request.
 const PARSE_TIMEOUT_MS = 12000;
 
-async function parsePdfBuffer(buffer) {
+export async function parsePdfBuffer(buffer) {
   const { extractText, getDocumentProxy } = await import('unpdf');
   const work = (async () => {
     const pdf = await getDocumentProxy(new Uint8Array(buffer));
