@@ -75,5 +75,5 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.
 
 ## Ingested 2026-12-25
-- [ ] (Note "Epiphany") App Store optimization, and refresh the banner etc. (2026-12-25: new search keywords, promotional text and a plainer "Map" heading in the description are in `metadata/version/next/en-CA.json`, not yet sent to App Store Connect. Open: the link preview banner `public/og.png` still says "Everything in your world." while the site says "Your world, on one screen.", and new screenshots.)
+- [ ] (Note "Epiphany") App Store optimization, and refresh the banner etc. (2026-12-25: new search keywords, promotional text and a plainer "Map" heading in the description are in `metadata/version/next/en-CA.json`, not yet sent to App Store Connect. Open: the link preview banner `public/og.png` still says "Everything in your world." while the site says "Your world, on one screen.", and new screenshots. `tools/gen-og.mjs` now draws a new white banner with the site's line, but it has not been run yet: run `npm run shots` on a Mac for both, or `node tools/gen-og.mjs` for the banner alone.)
 - [x] (Note "Epiphany") Refresh white paper.
