@@ -83,7 +83,7 @@ struct StockDetailView: View {
                 ChartMetricTabs(history: valuation, metric: $metric)
 
                 if let valuationPoints {
-                    ValuationChart(points: valuationPoints, metric: metric)
+                    ValuationChart(points: valuationPoints, metric: metric, range: selectedRange)
                 } else if isLoading {
                     ProgressView()
                         .frame(height: 220)
