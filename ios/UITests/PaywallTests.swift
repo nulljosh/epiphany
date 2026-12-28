@@ -13,7 +13,12 @@ final class PaywallTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments += ["UITEST_DEMO", "UITEST_PAYWALL", "-whats_new_seen_version", "99.0.0"]
         app.launch()
-        guard let first = waitFor(app, "the yearly price", { self.words(in: $0).contains("14.99") ? self.words(in: $0) : nil }) else { return }
+        // Just after a simulator boots, the test store can be late and the sheet says "Subscription Unavailable". Open the app again.
+        guard let first = waitFor(app, "the yearly price", { screen -> String? in
+            let words = self.words(in: screen)
+            if words.contains("Subscription Unavailable") { app.terminate(); sleep(10); app.launch() }
+            return words.contains("14.99") ? words : nil
+        }) else { return }
         sleep(4)   // the sheet fades its plans in
 
         picture("paywall")
@@ -35,7 +40,8 @@ final class PaywallTests: XCTestCase {
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.buttons["Allow While Using App"]
         XCTAssertTrue(allow.waitForExistence(timeout: 180), "location prompt")
-        allow.tap()
+        // A tap can be lost while the alert is still being drawn (seen on 2026-12-28: it was still up six minutes later).
+        for _ in 0..<10 where allow.exists { allow.tap(); sleep(3) }
 
         // The place name needs Apple's lookup; without it the button says "Current Location". New York means no fix.
         let places = ["Vancouver", "Current Location"]
