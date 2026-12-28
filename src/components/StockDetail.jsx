@@ -286,12 +286,16 @@ const RANGES = [
 ];
 
 // Market cap and P/E under the chart's range. The figures are quarterly, so anything under a year shows the past year,
-// and there are always at least two bars. Same as ValuationHistory.points in Shared/EarningsHistory.swift.
+// and there are always at least two bars. Past two years it's one bar a year, the year's latest, so ten years fit a phone.
+// Same as ValuationHistory.points in Shared/EarningsHistory.swift.
 const VALUATION_YEARS = { '2y': 2, '5y': 5, '10y': 10, max: 10 };
 const inRange = (points, range) => {
+  const years = VALUATION_YEARS[range] || 1;
   const from = new Date();
-  from.setUTCFullYear(from.getUTCFullYear() - (VALUATION_YEARS[range] || 1));
+  from.setUTCFullYear(from.getUTCFullYear() - years);
   const shown = points.filter((p) => p.date >= from.toISOString().slice(0, 10));
+  const yearly = shown.filter((p, i) => p.date.slice(0, 4) !== shown[i + 1]?.date.slice(0, 4));
+  if (years > 2 && yearly.length > 1) return yearly;
   return shown.length > 1 ? shown : points.slice(-2);
 };
 

@@ -85,6 +85,12 @@ struct MarketsView: View {
         }
     }
 
+    /// Your watchlist leads the Now list, same as the iPhone and the website. A search, a saved list, Macro and Crypto stay one list.
+    private var watchedItems: [MarketItem] {
+        guard marketFilter == .now, activeList == nil, searchText.isEmpty else { return [] }
+        return filteredItems.filter { appState.isInWatchlist($0.symbol) }
+    }
+
     private var activeSortLabel: String {
         "\(sortField.title) \(sortAscending ? "ascending" : "descending")"
     }
@@ -440,8 +446,17 @@ struct MarketsView: View {
                         }
                         .padding(.top, 32)
                     }
-                    ForEach(filteredItems) { item in
-                        marketRow(item)
+                    let watched = watchedItems
+                    if watched.isEmpty {
+                        ForEach(filteredItems) { item in marketRow(item) }
+                    } else {
+                        let others = filteredItems.filter { !appState.isInWatchlist($0.symbol) }
+                        listHeader("Watchlist")
+                        ForEach(watched) { item in marketRow(item) }
+                        if !others.isEmpty {
+                            listHeader("More stocks")
+                            ForEach(others) { item in marketRow(item) }
+                        }
                     }
                 }
                 .padding(.horizontal)
@@ -487,6 +502,17 @@ struct MarketsView: View {
             }
             .padding(.vertical, 6)
         }
+    }
+
+    private func listHeader(_ title: String) -> some View {
+        Text(title)
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 8)
+            .padding(.top, 12)
+            .padding(.bottom, 4)
+            .accessibilityAddTraits(.isHeader)
     }
 
     private func marketRow(_ item: MarketItem) -> some View {
