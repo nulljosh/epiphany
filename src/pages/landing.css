@@ -127,7 +127,8 @@ html:has(.lp) { scroll-behavior: smooth; }
   .lp .band, .lp .sec { padding: 64px 16px; }
   .lp .band-head { grid-template-columns: 1fr; }
   .lp .band-art { width: 120px; height: 120px; }
-  .lp .cells, .lp .plans, .lp .foot-top, .lp .foot-cols { grid-template-columns: 1fr; }
+  .lp .cells, .lp .plans, .lp .foot-top { grid-template-columns: 1fr; }
+  .lp .foot-cols { grid-template-columns: 1fr 1fr; }
   .lp .frow { padding: 24px; }
 }
 

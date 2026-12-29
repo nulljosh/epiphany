@@ -124,10 +124,9 @@ export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zoomi
             <figcaption>The web app, on live prices.</figcaption>
           </figure>
           <figure className="stage reveal">
-            {/* The 6.0 film, made from the app's own screens (docs/ad). Click to play: no autoplay, it has sound. */}
-            <video src="/epiphany-6.mp4" poster="/epiphany-6-poster.jpg" controls playsInline preload="none" width="1920" height="1080"
-              aria-label="Epiphany 6 film: rain radar, weather warnings, storms, insiders, owners and today's big moves." />
-            <figcaption>Epiphany 6, in twenty seconds.</figcaption>
+            {/* The match-cut trailer (/matchcut). Click to play: no autoplay, it has sound. */}
+            <video src="/trailer.mp4" poster="/trailer.jpg" controls playsInline preload="none" width="1920" height="1080" aria-label="The Epiphany trailer" />
+            <figcaption>The trailer. Art from the Cleveland Museum of Art, public domain.</figcaption>
           </figure>
           <div className="frows">
             {ROWS.map((r) => (

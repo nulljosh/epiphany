@@ -1,6 +1,6 @@
 // Footer band: Epiphany's own things in a row (a map pin, candles, a flight, the weather, coins, the globe), cut like a line engraving in plain 2D canvas. Faint rules
 // run across the band; inside the glyphs they thicken, and thicken again on the edge facing away from the light, so the
-// glyphs look cut into the page. Drawn once per size and theme. Same engine as the Hermes landing; only the glyphs differ.
+// glyphs look cut into the page. A glyph lifts under the pointer and bounces on a tap. Same engine as the Hermes landing; only the glyphs differ.
 (function () {
   var band = document.querySelector('.word-band'), canvas = band && band.querySelector('canvas');
   if (!canvas) return;
@@ -40,8 +40,8 @@
   function paint(c, w, h, colour) {
     var g = grid(w, h), gap = (w - g.cell * g.per) / g.per, rowH = h / g.rows;
     GLYPHS.forEach(function (draw, i) {
-      var col = i % g.per, row = Math.floor(i / g.per);
-      c.save(); c.translate(gap / 2 + col * (g.cell + gap), row * rowH + (rowH - g.cell) / 2 + rowH * 0.04); c.scale(g.cell / 100, g.cell / 100);
+      var col = i % g.per, row = Math.floor(i / g.per), up = lift[i] * g.cell * 0.11;
+      c.save(); c.translate(gap / 2 + col * (g.cell + gap), row * rowH + (rowH - g.cell) / 2 + rowH * 0.04 - up); c.scale(g.cell / 100, g.cell / 100);
       c.fillStyle = c.strokeStyle = colour; draw(c); c.restore();
     });
   }
@@ -57,7 +57,7 @@
     if (mask) { x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0); }
     return c;
   }
-  var drawnW = 0;
+  var drawnW = 0, lift = GLYPHS.map(function () { return 0; }), speed = lift.slice(), over = -1, raf = 0;
   function draw() {
     var dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (!w || !h) return;
@@ -76,6 +76,25 @@
     ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
     ctx.globalCompositeOperation = 'source-over';
   }
+  // Play: each glyph sits on a spring. The one under the pointer rises, a tap kicks it.
+  function step() {
+    var moving = false;
+    lift.forEach(function (v, i) {
+      speed[i] = (speed[i] + ((i === over ? 1 : 0) - v) * 0.18) * 0.76; lift[i] = v + speed[i];
+      if (Math.abs(speed[i]) > 0.002) moving = true;
+    });
+    draw(); raf = moving ? requestAnimationFrame(step) : 0;
+  }
+  function wake() { if (!raf && !matchMedia('(prefers-reduced-motion: reduce)').matches) raf = requestAnimationFrame(step); }
+  function at(e) {
+    var r = canvas.getBoundingClientRect(), g = grid(r.width, r.height);
+    var i = Math.floor((e.clientY - r.top) / (r.height / g.rows)) * g.per + Math.floor((e.clientX - r.left) / (r.width / g.per));
+    return i >= 0 && i < GLYPHS.length ? i : -1;
+  }
+  canvas.addEventListener('pointermove', function (e) { var i = at(e); if (i !== over) { over = i; wake(); } });
+  canvas.addEventListener('pointerleave', function () { over = -1; wake(); });
+  canvas.addEventListener('pointerdown', function (e) { var i = at(e); if (i >= 0) { speed[i] += 0.45; wake(); } });
+  canvas.style.cursor = 'pointer'; canvas.style.touchAction = 'pan-y';
   band.classList.add('live');
   draw();
   // iOS fires resize as the toolbar slides; only a width change needs a redraw
