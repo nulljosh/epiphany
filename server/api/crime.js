@@ -1,5 +1,5 @@
 // Crime data endpoint: universal coverage for any location
-// Sources: US city open data portals (when nearby), Canadian open data, news RSS fallback
+// Sources: US city open data portals (when nearby)
 
 const CACHE_TTL_MS = 5 * 60 * 1000;
 const TIMEOUT_MS = 8000;
@@ -23,20 +23,6 @@ async function fetchWithTimeout(url, ms = TIMEOUT_MS) {
     clearTimeout(timer);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     return res.json();
-  } catch (err) {
-    clearTimeout(timer);
-    throw err;
-  }
-}
-
-async function fetchText(url, ms = TIMEOUT_MS) {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), ms);
-  try {
-    const res = await fetch(url, { signal: controller.signal });
-    clearTimeout(timer);
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    return res.text();
   } catch (err) {
     clearTimeout(timer);
     throw err;
@@ -168,109 +154,9 @@ async function fetchPortland(lat, lon) {
 // Vancouver's `crime` dataset and Surrey's CKAN datastore API have both been
 // retired (verified 2026-06-19: Vancouver no longer lists the dataset, Surrey's
 // endpoint 301s to an HTML portal). No replacement structured feed exists for
-// Metro Vancouver, so Canadian coverage (including Langley) relies entirely on
-// fetchNewsBasedCrime below.
+// Metro Vancouver.
+// Headlines are not used: they have no location, and a made-up pin is worse than none.
 const CA_PORTALS = [];
-
-// Worldwide crime data via geocoded local news search -- works for any location
-async function fetchNewsBasedCrime(lat, lon) {
-  const incidents = [];
-
-  // Reverse geocode to get city + broader region (county/state) + country for localized search
-  const { city, region, countryCode } = await reverseGeocode(lat, lon);
-
-  const searchTerms = [];
-  if (city) searchTerms.push(city);
-  if (region && region !== city) searchTerms.push(region);
-
-  // Fetch crime news for the city and its broader region
-  const fetchers = searchTerms.slice(0, 2).map(term => fetchCrimeNews(lat, lon, term, countryCode).catch(() => []));
-  const results = await Promise.all(fetchers);
-  const allNews = results.flat();
-
-  // Deduplicate by title prefix
-  const seen = new Set();
-  for (const item of allNews) {
-    const key = item.title.toLowerCase().slice(0, 40);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    incidents.push(item);
-  }
-
-  return incidents;
-}
-
-// Reverse geocode to get city/region/country for localized news searches -- works worldwide
-async function reverseGeocode(lat, lon) {
-  try {
-    const data = await fetchWithTimeout(
-      `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json&zoom=10`,
-      5000
-    );
-    const addr = data.address || {};
-    return {
-      city: addr.city || addr.town || addr.village || addr.county || null,
-      region: addr.county || addr.state || null,
-      countryCode: (addr.country_code || 'us').toUpperCase(),
-    };
-  } catch {
-    return { city: null, region: null, countryCode: 'US' };
-  }
-}
-
-// News RSS fallback: search Google News for local crime reports, localized to the user's country
-async function fetchCrimeNews(lat, lon, cityName, countryCode = 'US') {
-  const incidents = [];
-  // Qualify the place name with its region/country in the query so small or
-  // ambiguous towns (e.g. "Langley" -- also exists in WA and the UK) actually
-  // surface results instead of being drowned out by name collisions.
-  const regionHint = countryCode === 'CA' ? 'BC OR Canada' : '';
-  const query = encodeURIComponent(`"${cityName}" ${regionHint} crime OR theft OR assault OR robbery`.trim());
-  const cityLower = cityName.toLowerCase();
-
-  try {
-    const rss = await fetchText(
-      `https://news.google.com/rss/search?q=${query}&hl=en&gl=${countryCode}&ceid=${countryCode}:en`
-    );
-
-    // Parse RSS items (simple regex extraction)
-    const items = rss.match(/<item>[\s\S]*?<\/item>/g) || [];
-    for (const item of items.slice(0, 25)) {
-      const titleMatch = item.match(/<title><!\[CDATA\[(.*?)\]\]>/);
-      const dateMatch = item.match(/<pubDate>(.*?)<\/pubDate>/);
-      const title = titleMatch ? titleMatch[1] : null;
-      if (!title) continue;
-
-      const lower = title.toLowerCase();
-
-      // Relevance: article must actually mention the searched place --
-      // prevents unrelated national news (e.g. a story from the other
-      // side of the country) from appearing as a local crime pin. Match on
-      // a word boundary so "Langley" doesn't also accept "Langley Park".
-      const cityRegex = new RegExp(`\\b${cityLower.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`);
-      if (!cityRegex.test(lower)) continue;
-
-      // Filter for crime-related articles
-      const isCrime = ['crime', 'theft', 'assault', 'robbery', 'stabbing', 'shooting',
-        'homicide', 'murder', 'break-in', 'break and enter', 'arson', 'fraud',
-        'stolen', 'arrest', 'suspect', 'police', 'rcmp', 'charged'].some(k => lower.includes(k));
-      if (!isCrime) continue;
-
-      incidents.push({
-        lat: lat + (Math.random() - 0.5) * 0.02,
-        lng: lon + (Math.random() - 0.5) * 0.02,
-        type: 'crime',
-        category: 'News Report',
-        title: title.length > 80 ? title.slice(0, 77) + '...' : title,
-        severity: categorySeverity(title),
-        timestamp: dateMatch ? new Date(dateMatch[1]).toISOString() : new Date().toISOString(),
-        source: 'news_rss',
-      });
-    }
-  } catch { /* news RSS unavailable */ }
-
-  return incidents;
-}
 
 function categorySeverity(category) {
   if (!category) return 'low';
@@ -316,10 +202,6 @@ export default async function handler(req, res) {
       }
     }
 
-    // Always try Canadian/news fallback for universal coverage
-    attemptedSources.push('news_fallback');
-    fetchers.push(fetchNewsBasedCrime(lat, lon).catch(() => []));
-
     const results = await Promise.all(fetchers);
     const incidents = results.flat();
 
@@ -352,7 +234,7 @@ export default async function handler(req, res) {
     }
     return res.status(200).json({
       incidents: [],
-      attemptedSources: ['news_fallback'],
+      attemptedSources: [],
       meta: buildMeta('degraded', {
         degraded: true,
         warning: 'Crime providers failed and no cached data is available',

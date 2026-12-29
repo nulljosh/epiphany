@@ -21,6 +21,7 @@ const IP_GEO_JUNK = { lat: 40.7128, lon: -74.0060 };
 const LAST_GEO_KEY = 'epiphany_last_geo_v2';
 const FRESH_GEO_MS = 30 * 60 * 1000;
 const GEO_DETAIL_ZOOM = 13.6;
+const PLACE_EMOJI = { 'Food & drink': '🍽️', Coffee: '☕', Grocery: '🛒', Shopping: '🛍️', 'Gas station': '⛽', Park: '🌳', Recreation: '🌳', Education: '🎓', Health: '⚕️', Attraction: '⭐', Cemetery: '🪦' };
 const CACHE_DETAIL_ZOOM = 13.2;
 const IP_FALLBACK_ZOOM = 11.5;
 const API_BASE = import.meta.env.VITE_API_BASE_URL || '';
@@ -316,6 +317,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
   const [savedPlaces, setSavedPlaces] = useState(() => { try { return JSON.parse(localStorage.getItem('savedPlaces') || '[]'); } catch { return []; } });
   const storeSaved = (next) => { setSavedPlaces(next); try { localStorage.setItem('savedPlaces', JSON.stringify(next)); } catch { /* private mode */ } };
   const [places, setPlaces] = useState([]);
+  const [streetPlaces, setStreetPlaces] = useState([]);
   const [placesLoading, setPlacesLoading] = useState(false);
   const [placesError, setPlacesError] = useState('');
   const [placesQuery, setPlacesQuery] = useState('');
@@ -838,6 +840,18 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
     return array.slice(0, Math.ceil(maxCount * 0.25)); // 25% at low zoom
   }, []);
 
+  // Shops, food, parks around the centre, drawn at street zoom. Its own fetch: Overpass is slow and must not hold the other layers.
+  // ponytail: web only; iPhone and Mac need the same layer in a native build.
+  const streetKey = `lat=${center.lat.toFixed(2)}&lon=${center.lon.toFixed(2)}`;
+  useEffect(() => {
+    let cancelled = false;
+    fetch(apiPath(`/api/places?${streetKey}`))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (!cancelled && d?.places) setStreetPlaces(d.places); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [streetKey]);
+
   // API-dependent markers
   useEffect(() => {
     if (!mapInstanceRef.current || !maplibreRef.current) return;
@@ -853,6 +867,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
       n: payload.newsArticles.length,
       cr: payload.crimeIncidents.length,
       le: payload.localEvents.length,
+      sp: streetPlaces.map((p) => p.id).join('|'),
       wa: payload.weatherAlerts.length,
       wf: payload.wildfires.length,
       fl: payload.flights.length,
@@ -984,7 +999,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
       addMarker(
         EMOJI_CSS,
         article.title,
-        { type: 'news', title: article.title || 'News', detail: detail || 'News article', level: 'global', source: 'GDELT News', link: article.url || 'https://www.gdeltproject.org/' },
+        { type: 'news', title: article.title || 'News', detail: detail || 'News article', level: 'global', source: article.source || 'News', link: article.url || 'https://www.gdeltproject.org/' },
         target.lon, target.lat, 'news', '📰'
       );
     });
@@ -1029,6 +1044,22 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
         lon, lat, 'localEvents', ({ attraction: '⭐', recreation: '🌳', community: '📣', education: '🎓', cemetery: '🪦' })[ev.category] || (ev.kind === 'place' ? '📍' : '🎟️')
       );
     });
+
+    if (mapLayers.localEvents !== false && currentZoom >= 13) {
+      const drawn = new Set(payload.localEvents.map((e) => e.title));
+      clusterPoints(streetPlaces.filter((p) => !drawn.has(p.title)), currentZoom, extractCoords).forEach((c) => {
+        if (c.cluster) {
+          addClusterMarker(maplibregl, mapInstanceRef.current, markersRef.current, c.lon, c.lat, c.count, '#8CA0B3');
+          return;
+        }
+        const { title, category, lat, lon } = c.item;
+        addMarker(
+          EMOJI_CSS, title,
+          { type: 'local-event', title, detail: category, level: 'place', source: 'OpenStreetMap', link: mapsLink(lat, lon), linkLabel: 'Get Directions' },
+          lon, lat, 'localEvents', PLACE_EMOJI[category] || '📍'
+        );
+      });
+    }
 
     // Emergency services (fire stations, hospitals, ambulances) — data from incidents.js Overpass
     if (mapLayers.incidents !== false)
@@ -1199,7 +1230,7 @@ function LiveMapBackdrop({ dark, mapLayers, onMapReady, autoGeo = true, chrome =
     // New set is fully rendered — now retire the previous markers (no flash).
     staleMarkers.forEach(m => m.remove());
     staleFlights.forEach(entry => entry.marker.remove());
-  }, [center.lat, center.lon, payload, mapLoaded, mapLayers, zoomTick, windowHours]);
+  }, [center.lat, center.lon, payload, streetPlaces, mapLoaded, mapLayers, zoomTick, windowHours]);
 
   // Moves the planes between polls.
   useEffect(() => {
