@@ -23,17 +23,15 @@
       "layers": [
         {
           "glass": false,
-          "image-name": "glyph.svg",
-          "name": "Epiphany"
+          "image-name": "icon.png",
+          "name": "icon"
         }
       ],
-      "lighting": "individual",
-      "name": "Epiphany",
       "shadow": {
-        "kind": "neutral",
-        "opacity": 0.3
+        "kind": "none",
+        "opacity": 0
       },
-      "specular": true,
+      "specular": false,
       "translucency": {
         "enabled": false,
         "value": 0
