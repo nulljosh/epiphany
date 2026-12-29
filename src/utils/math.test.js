@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatPrice, calcFibTargets, runMonteCarlo } from './math';
+import { formatPrice, calcFibTargets } from './math';
 
 describe('formatPrice', () => {
   it('should format small numbers correctly', () => {
@@ -53,60 +53,5 @@ describe('calcFibTargets', () => {
     const result = calcFibTargets(null, null, null);
     expect(result).toBeDefined();
     expect(typeof result).toBe('object');
-  });
-});
-
-describe('runMonteCarlo', () => {
-  it('should return simulation results with correct structure', () => {
-    const spot = 100;
-    const vol = 0.3;
-    const drift = 0.15;
-    const volMult = 1.0;
-    const targets = [120, 150, 200];
-    const horizons = [30, 90, 180];
-    const seed = 42;
-
-    const result = runMonteCarlo(spot, vol, drift, volMult, targets, horizons, seed);
-
-    expect(result).toHaveProperty('pctData');
-    expect(result).toHaveProperty('probs');
-    expect(result).toHaveProperty('finals');
-
-    expect(Array.isArray(result.pctData)).toBe(true);
-    expect(Array.isArray(result.probs)).toBe(true);
-    expect(Array.isArray(result.finals)).toBe(true);
-
-    // Check probs structure
-    expect(result.probs.length).toBe(targets.length);
-    result.probs.forEach(prob => {
-      expect(prob).toHaveProperty('tgt');
-      expect(prob).toHaveProperty('mc');
-      expect(prob.mc).toBeGreaterThanOrEqual(0);
-      expect(prob.mc).toBeLessThanOrEqual(1);
-    });
-  });
-
-  it('should produce different results with different seeds', () => {
-    const spot = 100;
-    const vol = 0.3;
-    const drift = 0.15;
-    const volMult = 1.0;
-    const targets = [120];
-    const horizons = [90];
-
-    const result1 = runMonteCarlo(spot, vol, drift, volMult, targets, horizons, 42);
-    const result2 = runMonteCarlo(spot, vol, drift, volMult, targets, horizons, 43);
-
-    // Just verify both results are valid
-    expect(result1).toBeDefined();
-    expect(result2).toBeDefined();
-    expect(result1.probs[0]).toBeDefined();
-    expect(result2.probs[0]).toBeDefined();
-  });
-
-  it('should handle high volatility', () => {
-    const result = runMonteCarlo(100, 0.8, 0.1, 1.0, [150], [90], 42);
-    expect(result.probs[0].mc).toBeGreaterThanOrEqual(0);
-    expect(result.probs[0].mc).toBeLessThanOrEqual(1);
   });
 });

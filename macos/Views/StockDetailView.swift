@@ -129,6 +129,8 @@ struct StockDetailView: View {
 
                 EarningsHistoryCard(symbol: stock.symbol, price: stock.price, valuation: $valuation)
 
+                ForecastCard(symbol: stock.symbol)
+
                 VStack(alignment: .leading, spacing: 12) {
                     HStack(alignment: .firstTextBaseline) {
                         Text("Related News").font(.headline)
