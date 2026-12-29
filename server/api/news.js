@@ -245,7 +245,7 @@ function extractGeo(article) {
   // Keyword match against title
   const titleLower = (article.title || '').toLowerCase();
   for (const city of CITIES) {
-    if (titleLower.includes(city.name.toLowerCase())) {
+    if (new RegExp(`\\b${city.name.toLowerCase()}\\b`).test(titleLower)) {
       return { lat: city.lat, lon: city.lon };
     }
   }
@@ -302,7 +302,7 @@ async function fetchGdelt(url) {
   }
 }
 
-async function fetchGoogleNews(queryTerms, lat, lon) {
+async function fetchGoogleNews(queryTerms) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
 
@@ -330,7 +330,7 @@ async function fetchGoogleNews(queryTerms, lat, lon) {
       // the only publisher identity in the feed.
       const sourceUrl = (item.match(/<source\b[^>]*\burl="([^"]+)"/i)?.[1] || '').trim() || null;
       const pubDate = (item.match(/<pubDate>([\s\S]*?)<\/pubDate>/i)?.[1] || '').trim();
-      const { lat: gLat, lon: gLon } = extractGeo({ title });
+      const { lat, lon } = extractGeo({ title });
 
       let source = sourceTag;
       if (!source) {
@@ -351,8 +351,8 @@ async function fetchGoogleNews(queryTerms, lat, lon) {
         source,
         sourceUrl,
         image: null,
-        lat: gLat ?? lat ?? null,
-        lon: gLon ?? lon ?? null,
+        lat,
+        lon,
         publishedAt,
         newsSource: 'google',
       };
@@ -377,7 +377,7 @@ function decodeXml(text) {
 }
 
 // Plain RSS 2.0 reader for Bing, Yahoo Finance and CNBC feeds.
-async function fetchRss(url, newsSource, lat, lon) {
+async function fetchRss(url, newsSource) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 8000);
   try {
@@ -395,15 +395,15 @@ async function fetchRss(url, newsSource, lat, lon) {
       if (!source) { try { source = new URL(articleUrl).hostname.replace(/^www\./, ''); } catch { source = ''; } }
       const image = tag('News:Image') || decodeXml(item.match(/<media:(?:content|thumbnail)\b[^>]*\burl="([^"]+)"/i)?.[1]) || null;
       const pubDate = tag('pubDate');
-      const { lat: gLat, lon: gLon } = extractGeo({ title });
+      const { lat, lon } = extractGeo({ title });
       return {
         title,
         url: articleUrl,
         source,
         sourceUrl: null,
         image,
-        lat: gLat ?? lat ?? null,
-        lon: gLon ?? lon ?? null,
+        lat,
+        lon,
         publishedAt: pubDate && !Number.isNaN(Date.parse(pubDate)) ? new Date(pubDate).toISOString() : null,
         newsSource,
       };
@@ -425,16 +425,16 @@ const MORE_BUSINESS = [
   ['https://www.cbc.ca/webfeed/rss/rss-business', 'cbc'],
   ['https://feeds.npr.org/1006/rss.xml', 'npr'],
 ];
-async function fetchRssNews(queryTerms, lat, lon) {
+async function fetchRssNews(queryTerms, local = false) {
   const q = queryTerms.join(' ');
   const ticker = queryTerms[1] === 'stock' && /^[A-Za-z.^=-]{1,10}$/.test(queryTerms[0]) ? queryTerms[0].toUpperCase() : null;
   const feeds = [
-    fetchGoogleNews(queryTerms, lat, lon),
-    fetchRss(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`, 'bing', lat, lon),
+    fetchGoogleNews(queryTerms),
+    fetchRss(`https://www.bing.com/news/search?q=${encodeURIComponent(q)}&format=rss`, 'bing'),
   ];
-  if (ticker) feeds.push(fetchRss(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(ticker)}&region=US&lang=en-US`, 'yahoo', lat, lon));
-  else if (lat == null) feeds.push(fetchRss(CNBC_BUSINESS, 'cnbc', null, null), fetchRss(MARKETWATCH_TOP, 'marketwatch', null, null),
-    ...MORE_BUSINESS.map(([u, src]) => fetchRss(u, src, null, null)));
+  if (ticker) feeds.push(fetchRss(`https://feeds.finance.yahoo.com/rss/2.0/headline?s=${encodeURIComponent(ticker)}&region=US&lang=en-US`, 'yahoo'));
+  else if (!local) feeds.push(fetchRss(CNBC_BUSINESS, 'cnbc'), fetchRss(MARKETWATCH_TOP, 'marketwatch'),
+    ...MORE_BUSINESS.map(([u, src]) => fetchRss(u, src)));
   return (await Promise.all(feeds)).flat();
 }
 
@@ -485,7 +485,7 @@ async function handleStockNews(req, res, query) {
   try {
     const [gdeltResult, googleResult] = await Promise.allSettled([
       fetchGdelt(gdeltUrl),
-      fetchRssNews([query, 'stock'], null, null),
+      fetchRssNews([query, 'stock']),
     ]);
 
     const gdeltArticles = gdeltResult.status === 'fulfilled' ? gdeltResult.value : [];
@@ -500,7 +500,7 @@ async function handleStockNews(req, res, query) {
     return res.status(200).json(data);
   } catch {
     try {
-      const googleArticles = await fetchRssNews([query, 'stock'], null, null);
+      const googleArticles = await fetchRssNews([query, 'stock']);
       const articles = dedup(googleArticles).filter(a => isEnglishTitle(a.title) && aboutTicker(a.title, query));
       if (articles.length > 0) {
         const data = { articles, meta: buildMeta('live', { degraded: true }) };
@@ -541,7 +541,7 @@ export default async function handler(req, res) {
   // Build cache key
   const near = lat && lon ? nearestCity(parseFloat(lat), parseFloat(lon)) : null;
   const cacheKey = near ? `${category}:city:${near.name}` : `${category}::`; // general key unchanged, its cache stays warm
-  const kvKey = `news:geo:v3:${cacheKey}`;
+  const kvKey = `news:geo:v4:${cacheKey}`;
 
   // L1 in-memory
   const hit = cache.get(cacheKey);
@@ -602,7 +602,7 @@ export default async function handler(req, res) {
   // "loads forever then errors" report. Never re-fetch what already ran.
   const [gdeltResult, googleResult] = await Promise.allSettled([
     fetchGdelt(url),
-    fetchRssNews(queryTerms, parsedLat, parsedLon),
+    fetchRssNews(queryTerms, parsedLat != null),
   ]);
   let googleArticles = googleResult.status === 'fulfilled' ? googleResult.value : [];
 
@@ -672,7 +672,7 @@ export default async function handler(req, res) {
     }
 
     // A city with no fresh news still gets headlines: fall back to the general feed's cache.
-    const general = near ? await kvReadNews(`news:geo:v3:${category}::`) : null;
+    const general = near ? await kvReadNews(`news:geo:v4:${category}::`) : null;
     if (general?.data) {
       res.setHeader('Cache-Control', 's-maxage=60');
       return res.status(200).json({
