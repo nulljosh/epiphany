@@ -12,8 +12,8 @@ Your world on one screen: the map, the markets and your money.
 </p>
 
 <p align="center">
-  <a href="public/epiphany-6.mp4"><img src="public/epiphany-6-poster.jpg" width="700" alt="Watch the Epiphany 6 film"></a><br>
-  <a href="public/epiphany-6.mp4">Watch the film</a>, twenty seconds.
+  <a href="public/trailer.mp4"><img src="public/trailer.jpg" width="700" alt="Watch the Epiphany trailer"></a><br>
+  <a href="public/trailer.mp4">Watch the trailer</a>, half a minute.
 </p>
 
 - **Map:** flights, weather, news and incidents around you, live.
