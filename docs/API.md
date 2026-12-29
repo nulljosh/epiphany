@@ -84,6 +84,7 @@ which run inside the page and are not filtered.
 | `/polymarket-whales` |, prediction-market flow |, |
 | `/search` | `?q=shopify`, ticker and company search |, |
 | `/earnings-history` | `?symbol=`, last four quarters, price target, insider trades, market cap and P/E by quarter, and by day for the past year |, |
+| `/forecast` | `?symbol=`, price ranges for 1 month, 1 year and 5 years: lognormal with option-implied volatility, and a replay of past days. Assumes 8% a year | 1h |
 | `/fomc` |, Fed decision days |, |
 | `/pilots` |, famous investors' top 13F holdings; `newFiling` from when a newer 13F first appears until the next one |, |
 

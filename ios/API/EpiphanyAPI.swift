@@ -303,6 +303,12 @@ final class EpiphanyAPI: @unchecked Sendable, AuthAPI {
         return (w.quarters, w.analysts, w.insiders, w.ownership, w.valuation)
     }
 
+    /// Ranges for a month, a year and five years (/api/forecast).
+    func fetchForecast(symbol: String) async throws -> Forecast {
+        let url = try makeURL("/api/forecast", query: ["symbol": symbol])
+        return try decode(Forecast.self, from: try await perform(URLRequest(url: url)))
+    }
+
     func fetchQuotes(symbols: [String]) async throws -> [Stock] {
         guard !symbols.isEmpty else { return [] }
         let url = try makeURL("/api/stocks-free", query: ["symbols": symbols.joined(separator: ",")])

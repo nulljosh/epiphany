@@ -9,6 +9,7 @@ import { storedHoldings } from '../hooks/usePortfolio';
 import { usePremium, showPricing, PREMIUM_INDICATORS } from '../context/PremiumContext.js';
 import { marketStatus } from '../utils/marketStatus.js';
 import { visitStock, newsSince } from '../utils/stockSeen.js';
+import ForecastCard from './ForecastCard.jsx';
 
 // Unix seconds from Yahoo, as 'Oct 28'.
 function formatEventDate(ts) {
@@ -1371,6 +1372,9 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
             </div>
           </div>
         )}
+
+        {/* Forecast: ranges for a month, a year and five years */}
+        <ForecastCard key={stock.symbol} symbol={stock.symbol} t={t} style={{ ...glass, padding: 14, marginBottom: 12 }} />
 
         {/* Insiders: open-market buys and sells by officers and directors, last 90 days */}
         {insiders && (
