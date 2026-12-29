@@ -199,12 +199,14 @@ struct CrossrefResponse: Codable {
 
 struct PeopleIndexResponse: Codable {
     let people: [IndexedPerson]
+    let aiEnabled: Bool
 
-    enum CodingKeys: String, CodingKey { case people }
+    enum CodingKeys: String, CodingKey { case people, aiEnabled }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         people = (try? c.decode([IndexedPerson].self, forKey: .people)) ?? []
+        aiEnabled = (try? c.decode(Bool.self, forKey: .aiEnabled)) ?? false
     }
 }
 

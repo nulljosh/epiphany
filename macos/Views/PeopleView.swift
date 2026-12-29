@@ -9,6 +9,7 @@ struct PeopleView: View {
     @State private var suggestionIndex = 0
 
     @State private var indexedPeople: [IndexedPerson] = []
+    @State private var aiEnabled = false
     @State private var isLoadingIndex = false
     @State private var isIndexing = false
     @State private var indexError: String?
@@ -64,7 +65,7 @@ struct PeopleView: View {
             loadIndex()
         }
         .sheet(item: $selectedPerson) { person in
-            PersonDetailView(indexedPerson: person, onUpdate: { updated in
+            PersonDetailView(indexedPerson: person, aiEnabled: aiEnabled, onUpdate: { updated in
                 if let idx = indexedPeople.firstIndex(where: { $0.id == updated.id }) {
                     indexedPeople[idx] = updated
                 }
@@ -523,7 +524,9 @@ struct PeopleView: View {
         isLoadingIndex = true
         Task {
             do {
-                indexedPeople = try await EpiphanyAPI.shared.fetchPeopleIndex()
+                let index = try await EpiphanyAPI.shared.fetchPeopleIndex()
+                indexedPeople = index.people
+                aiEnabled = index.aiEnabled
             } catch {
                 // Index is supplementary
             }
