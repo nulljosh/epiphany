@@ -159,7 +159,7 @@ struct ValuationHistory: Decodable, Equatable {
         let date: String
         let value: Double
     }
-    /// The past year by day.
+    /// Both metrics again: the past year by day, or the year ends from before Yahoo's history.
     struct Daily: Decodable, Equatable {
         let marketCap: [Point]
         let pe: [Point]
@@ -167,6 +167,7 @@ struct ValuationHistory: Decodable, Equatable {
     let marketCap: [Point]
     let pe: [Point]
     var daily: Daily?
+    var older: Daily?
 
     /// Days back for the ranges under a year. Within a day it's the last two trading days.
     private static let days = ["live": 0, "1m": 0, "1d": 0, "15m": 7, "5d": 7, "1mo": 31, "3mo": 92, "6mo": 183]
@@ -184,8 +185,8 @@ struct ValuationHistory: Decodable, Equatable {
         let byDay: [Point]
         switch metric {
         case .price: return nil
-        case .marketCap: (points, byDay) = (marketCap, daily?.marketCap ?? [])
-        case .pe: (points, byDay) = (pe, daily?.pe ?? [])
+        case .marketCap: (points, byDay) = ((older?.marketCap ?? []) + marketCap, daily?.marketCap ?? [])
+        case .pe: (points, byDay) = ((older?.pe ?? []) + pe, daily?.pe ?? [])
         }
         guard points.count > 1 else { return nil }
         if Self.isDaily(range), byDay.count > 1 {

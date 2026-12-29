@@ -24,7 +24,8 @@ export function valuationBars(valuation, metric, range, now = new Date()) {
     if (shown.length <= MAX_DAILY_BARS) return shown;
     return Array.from({ length: MAX_DAILY_BARS }, (_, i) => shown[Math.round(i * (shown.length - 1) / (MAX_DAILY_BARS - 1))]);
   }
-  const points = valuation[metric];
+  // `older` is the year ends from before Yahoo's history.
+  const points = [...(valuation.older?.[metric] || []), ...valuation[metric]];
   const years = YEARS[range] || 1;
   const from = new Date(now);
   from.setUTCFullYear(from.getUTCFullYear() - years);

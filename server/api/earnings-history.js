@@ -153,11 +153,67 @@ export function dailyValuation(points, closes) {
   }).slice(-260);
 }
 
-// Two years, so the first day of the past year has a quarter end behind it.
+/**
+ * Year ends from before Yahoo's first one, worked out from SEC 10-K filings: { marketCap: [...], pe: [...] }.
+ * Closes are split-adjusted, so each share count and EPS is adjusted by the splits after it was stated.
+ * A loss has no P/E. A company with share classes has no share count here, so no market cap.
+ */
+export function olderValuation(facts, closes, splits, valuation) {
+  const rows = (space, name, unit) => facts?.facts?.[space]?.[name]?.units?.[unit] || [];
+  // Full fiscal years only. A later 10-K restates a year, so the latest filing wins.
+  const years = new Map();
+  for (const f of rows('us-gaap', 'EarningsPerShareDiluted', 'USD/shares')) {
+    const length = (Date.parse(f.end) - Date.parse(f.start)) / 86400000;
+    if (!f.form?.startsWith('10-K') || !(length > 350 && length < 380)) continue;
+    if (!years.has(f.end) || years.get(f.end).filed < f.filed) years.set(f.end, f);
+  }
+  const counts = rows('dei', 'EntityCommonStockSharesOutstanding', 'shares').filter((f) => f.form?.startsWith('10-K'));
+  const splitsAfter = (date) => splits.reduce((factor, s) => (s.date > date ? factor * s.ratio : factor), 1);
+  const out = { marketCap: [], pe: [] };
+  for (const [end, eps] of [...years].sort(([a], [b]) => a.localeCompare(b))) {
+    const close = closes.findLast((c) => c.date <= end);
+    if (!close || Date.parse(end) - Date.parse(close.date) > 10 * 86400000) continue;
+    const before = (metric) => !valuation[metric].length || end.slice(0, 4) < valuation[metric][0].date.slice(0, 4);
+    // The count on a 10-K's cover is dated a few weeks after the year end.
+    const count = counts.find((c) => c.end >= end && Date.parse(c.end) - Date.parse(end) < 120 * 86400000);
+    if (count && before('marketCap')) out.marketCap.push({ date: end, value: count.val * splitsAfter(count.end) * close.close });
+    if (eps.val > 0 && before('pe')) out.pe.push({ date: end, value: close.close * splitsAfter(eps.filed) / eps.val });
+  }
+  return out;
+}
+
+/** Splits from Yahoo's chart JSON: { date, ratio }, ratio 4 for a 4 for 1. */
+export function parseSplits(json) {
+  return Object.values(json?.chart?.result?.[0]?.events?.splits || {})
+    .filter((s) => s?.numerator > 0 && s.denominator > 0)
+    .map((s) => ({ date: new Date(s.date * 1000).toISOString().slice(0, 10), ratio: s.numerator / s.denominator }));
+}
+
+const SEC_UA = { 'User-Agent': 'Epiphany info@jaybulb.com', Accept: 'application/json' };
+let tickers = null;
+
+/** The company's SEC filing figures, or null for a symbol that doesn't file there or when SEC doesn't answer. */
+async function fetchFacts(symbol) {
+  const get = async (url) => {
+    const r = await fetch(url, { headers: SEC_UA, signal: AbortSignal.timeout(8000) });
+    if (r.ok) return r.json();
+    discardBody(r);
+    return null;
+  };
+  try {
+    tickers ||= await get('https://www.sec.gov/files/company_tickers.json');
+    const cik = Object.values(tickers || {}).find((c) => c.ticker === symbol)?.cik_str;
+    return cik ? await get(`https://data.sec.gov/api/xbrl/companyfacts/CIK${String(cik).padStart(10, '0')}.json`) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Ten years, for the year ends worked out from SEC filings.
 async function fetchCloses(symbol) {
   for (const base of BASES) {
     try {
-      const r = await fetch(`${base}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=2y`,
+      const r = await fetch(`${base}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=10y&events=split`,
         { headers: YAHOO_HEADERS, signal: AbortSignal.timeout(8000) });
       if (r.ok) return await r.json();
       discardBody(r);
@@ -177,6 +233,10 @@ export default async function handler(req, res) {
   const closes = parseCloses(chart);
   // Its own field: apps already out draw every point in marketCap and pe.
   valuation.daily = { marketCap: dailyValuation(valuation.marketCap, closes), pe: dailyValuation(valuation.pe, closes) };
+  // Also its own field, for the same reason. Funds and crypto have nothing to add to.
+  if (valuation.marketCap.length || valuation.pe.length) {
+    valuation.older = olderValuation(await fetchFacts(symbol), closes, parseSplits(chart), valuation);
+  }
   res.setHeader('Cache-Control', 'public, max-age=3600');
   return res.status(200).json({ symbol, quarters: parseEarningsHistory(json), analysts: parseAnalysts(json), insiders: parseInsiders(json), ownership: parseOwnership(json), valuation });
 }

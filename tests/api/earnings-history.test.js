@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { parseEarningsHistory, parseAnalysts, parseValuation, parseCloses, dailyValuation } from '../../server/api/earnings-history.js';
+import { parseEarningsHistory, parseAnalysts, parseValuation, parseCloses, dailyValuation, olderValuation, parseSplits } from '../../server/api/earnings-history.js';
+
+describe('olderValuation', () => {
+  it('works out year ends before Yahoo, adjusted for later splits', () => {
+    const eps = (year, val, filed) => ({ form: '10-K', start: `${year}-01-01`, end: `${year}-12-31`, val, filed });
+    const facts = { facts: {
+      'us-gaap': { EarningsPerShareDiluted: { units: { 'USD/shares': [eps(2018, 8, '2019-02-01'), eps(2019, -1, '2020-02-01'), eps(2022, 3, '2023-02-01')] } } },
+      dei: { EntityCommonStockSharesOutstanding: { units: { shares: [{ form: '10-K', end: '2019-01-20', val: 100 }] } } },
+    } };
+    const closes = ['2018-12-31', '2019-12-31', '2022-12-30'].map((date) => ({ date, close: 10 }));
+    const splits = parseSplits({ chart: { result: [{ events: { splits: { a: { date: Date.parse('2020-08-31') / 1000, numerator: 4, denominator: 1 } } } }] } });
+    const yahoo = [{ date: '2022-12-31', value: 1 }];
+    expect(olderValuation(facts, closes, splits, { marketCap: yahoo, pe: yahoo })).toEqual({
+      marketCap: [{ date: '2018-12-31', value: 4000 }],
+      pe: [{ date: '2018-12-31', value: 5 }],
+    });
+    expect(olderValuation(null, closes, [], { marketCap: yahoo, pe: yahoo })).toEqual({ marketCap: [], pe: [] });
+  });
+});
 
 describe('dailyValuation', () => {
   it('reads closes by exchange day, skipping gaps', () => {
