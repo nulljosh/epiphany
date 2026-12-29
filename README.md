@@ -12,7 +12,6 @@ Your world on one screen: the map, the markets and your money.
 </p>
 
 <p align="center">
-  <a href="public/epiphany-6.mp4"><img src="public/epiphany-6-poster.jpg" width="700" alt="Watch the Epiphany 6 film"></a><br>
   <a href="public/epiphany-6.mp4">Watch the film</a>, twenty seconds.
 </p>
 
