@@ -4,6 +4,7 @@ import { createChart, ColorType, LineType, LineStyle, CrosshairMode, TickMarkTyp
 import { formatCurrency, formatVolume, formatMarketCap, relativeTime, compactCurrency } from '../utils/formatting';
 import { signal as computeSignal } from '../utils/indicators';
 import { position, valuationLine, isCrypto } from '../utils/allocation';
+import { valuationBars, isDailyRange } from '../utils/valuation';
 import { storedHoldings } from '../hooks/usePortfolio';
 import { usePremium, showPricing, PREMIUM_INDICATORS } from '../context/PremiumContext.js';
 import { marketStatus } from '../utils/marketStatus.js';
@@ -285,20 +286,6 @@ const RANGES = [
   { key: 'max', label: 'ALL', range: 'max', interval: '1mo' },
 ];
 
-// Market cap and P/E under the chart's range. The figures are quarterly, so anything under a year shows the past year,
-// and there are always at least two bars. Past two years it's one bar a year, the year's latest, so ten years fit a phone.
-// Same as ValuationHistory.points in Shared/EarningsHistory.swift.
-const VALUATION_YEARS = { '2y': 2, '5y': 5, '10y': 10, max: 10 };
-const inRange = (points, range) => {
-  const years = VALUATION_YEARS[range] || 1;
-  const from = new Date();
-  from.setUTCFullYear(from.getUTCFullYear() - years);
-  const shown = points.filter((p) => p.date >= from.toISOString().slice(0, 10));
-  const yearly = shown.filter((p, i) => p.date.slice(0, 4) !== shown[i + 1]?.date.slice(0, 4));
-  if (years > 2 && yearly.length > 1) return yearly;
-  return shown.length > 1 ? shown : points.slice(-2);
-};
-
 const earningsSoon = (ts) => {
   if (!ts) return false;
   const ms = ts > 1e12 ? ts : ts * 1000;
@@ -333,7 +320,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
   const [valuation, setValuation] = useState(null);
   const [metric, setMetric] = useState('price');
   const metricTabs = [['price', 'Price'], ['marketCap', 'Market Cap'], ['pe', 'P/E']].filter(([key]) => key === 'price' || valuation?.[key]?.length > 1);
-  const metricPoints = metric !== 'price' && metricTabs.some(([key]) => key === metric) ? inRange(valuation[metric], range) : null;
+  const metricPoints = metric !== 'price' && metricTabs.some(([key]) => key === metric) ? valuationBars(valuation, metric, range) : null;
   const showsPrice = !metricPoints;
   const [activeIndicators, setActiveIndicators] = useState(() => loadIndicators());
   const [showIndicatorPanel, setShowIndicatorPanel] = useState(false);
@@ -1292,7 +1279,7 @@ export default function StockDetail({ stock, onClose, dark, t, onNavigate, curre
                     <div style={{ width: '50%', maxWidth: 48, height: `${Math.abs(p.value) / Math.max(...metricPoints.map((q) => Math.abs(q.value)), 0.01) * 100}%`, background: '#0A84FF', borderRadius: 4 }} />
                   </div>
                   <div style={{ fontSize: 11, fontWeight: 600, color: t.text, marginTop: 4 }}>{metric === 'pe' ? p.value.toFixed(1) : formatMarketCap(p.value)}</div>
-                  <div style={{ fontSize: 10, color: t.textTertiary || t.textSecondary }}>{new Date(p.date).toLocaleDateString(undefined, { month: 'short', year: '2-digit', timeZone: 'UTC' })}</div>
+                  <div style={{ fontSize: 10, color: t.textTertiary || t.textSecondary }}>{new Date(p.date).toLocaleDateString(undefined, { month: 'short', ...(isDailyRange(range) ? { day: 'numeric' } : { year: '2-digit' }), timeZone: 'UTC' })}</div>
                 </div>
               ))}
             </div>

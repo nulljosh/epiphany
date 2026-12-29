@@ -1,6 +1,6 @@
 // A stock's last four quarters of earnings (EPS actual against the estimate) and the analysts' price target,
 // plus insider buys and sells, from Yahoo's quoteSummary earningsHistory, financialData, insiderTransactions, institutionOwnership and majorHoldersBreakdown modules (same cookie and crumb session as the fundamentals).
-import { getYahooCrumb, YAHOO_HEADERS } from './stocks-shared.js';
+import { discardBody, getYahooCrumb, YAHOO_HEADERS } from './stocks-shared.js';
 import { errorResponse } from './auth-helpers.js';
 
 const BASES = ['https://query1.finance.yahoo.com', 'https://query2.finance.yahoo.com'];
@@ -128,13 +128,55 @@ async function fetchValuation(symbol, now = Date.now()) {
   return null;
 }
 
+/** Daily closes from Yahoo's chart JSON, oldest first: { date, close }, dated on the exchange's own calendar. */
+export function parseCloses(json) {
+  const r = json?.chart?.result?.[0];
+  const closes = r?.indicators?.quote?.[0]?.close || [];
+  const byDate = new Map();
+  (r?.timestamp || []).forEach((ts, i) => {
+    if (closes[i] > 0) byDate.set(new Date((ts + (r.meta?.gmtoffset || 0)) * 1000).toISOString().slice(0, 10), closes[i]);
+  });
+  return [...byDate].map(([date, close]) => ({ date, close }));
+}
+
+/**
+ * The past year of market cap or P/E by day, for the ranges under a year. Each day takes the latest reported point
+ * and moves it by the price since then, so the share count and EPS are that quarter's.
+ * A point over 100 days old is not carried on: Yahoo leaves P/E out for a loss, and an old one would hide that.
+ */
+export function dailyValuation(points, closes) {
+  return closes.flatMap(({ date, close }) => {
+    const point = points.findLast((p) => p.date <= date);
+    if (!point || Date.parse(date) - Date.parse(point.date) > 100 * 86400000) return [];
+    const base = closes.findLast((c) => c.date <= point.date)?.close;
+    return base ? [{ date, value: point.value * close / base }] : [];
+  }).slice(-260);
+}
+
+// Two years, so the first day of the past year has a quarter end behind it.
+async function fetchCloses(symbol) {
+  for (const base of BASES) {
+    try {
+      const r = await fetch(`${base}/v8/finance/chart/${encodeURIComponent(symbol)}?interval=1d&range=2y`,
+        { headers: YAHOO_HEADERS, signal: AbortSignal.timeout(8000) });
+      if (r.ok) return await r.json();
+      discardBody(r);
+    } catch { /* the other host */ }
+  }
+  return null;
+}
+
 export default async function handler(req, res) {
   const symbol = String(req.query?.symbol || '').toUpperCase().trim();
   if (!/^[A-Z0-9.\-^=]{1,15}$/.test(symbol)) return errorResponse(res, 400, 'symbol required');
   const json = await fetchSummary(symbol);
   if (!json) return errorResponse(res, 502, 'Earnings history unavailable');
   // After the summary, so it gets a crumb that the summary has already refreshed if it had gone stale.
-  const valuation = await fetchValuation(symbol);
+  const [timeseries, chart] = await Promise.all([fetchValuation(symbol), fetchCloses(symbol)]);
+  const valuation = parseValuation(timeseries);
+  const closes = parseCloses(chart);
+  // Its own field: apps already out draw every point in marketCap and pe.
+  valuation.daily = { marketCap: dailyValuation(valuation.marketCap, closes), pe: dailyValuation(valuation.pe, closes) };
   res.setHeader('Cache-Control', 'public, max-age=3600');
-  return res.status(200).json({ symbol, quarters: parseEarningsHistory(json), analysts: parseAnalysts(json), insiders: parseInsiders(json), ownership: parseOwnership(json), valuation: parseValuation(valuation) });
+  return res.status(200).json({ symbol, quarters: parseEarningsHistory(json), analysts: parseAnalysts(json), insiders: parseInsiders(json), ownership: parseOwnership(json), valuation });
 }

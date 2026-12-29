@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { parseEarningsHistory, parseAnalysts, parseValuation } from '../../server/api/earnings-history.js';
+import { parseEarningsHistory, parseAnalysts, parseValuation, parseCloses, dailyValuation } from '../../server/api/earnings-history.js';
+
+describe('dailyValuation', () => {
+  it('reads closes by exchange day, skipping gaps', () => {
+    const ts = (iso) => Date.parse(iso) / 1000;
+    const json = { chart: { result: [{ meta: { gmtoffset: 39600 }, timestamp: [ts('2026-12-17T23:00:00Z'), ts('2026-12-20T23:00:00Z')], indicators: { quote: [{ close: [10, null] }] } }] } };
+    expect(parseCloses(json)).toEqual([{ date: '2026-12-18', close: 10 }]);
+    expect(parseCloses(null)).toEqual([]);
+  });
+
+  it('moves the latest reported point by the price, and changes over at the next one', () => {
+    const closes = [{ date: '2026-09-29', close: 9 }, { date: '2026-09-30', close: 10 }, { date: '2026-10-01', close: 11 }, { date: '2026-12-21', close: 20 }];
+    const points = [{ date: '2026-09-30', value: 100 }, { date: '2026-12-21', value: 190 }];
+    expect(dailyValuation(points, closes)).toEqual([{ date: '2026-09-30', value: 100 }, { date: '2026-10-01', value: 110 }, { date: '2026-12-21', value: 190 }]);
+  });
+
+  it('does not carry a point past 100 days', () => {
+    const closes = [{ date: '2026-06-30', close: 10 }, { date: '2026-12-21', close: 20 }];
+    expect(dailyValuation([{ date: '2026-06-30', value: 30 }], closes)).toEqual([{ date: '2026-06-30', value: 30 }]);
+  });
+});
 
 describe('parseValuation', () => {
   it('joins the quarters and the trailing value, oldest first, skipping gaps', () => {

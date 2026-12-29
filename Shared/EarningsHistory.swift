@@ -159,20 +159,45 @@ struct ValuationHistory: Decodable, Equatable {
         let date: String
         let value: Double
     }
+    /// The past year by day.
+    struct Daily: Decodable, Equatable {
+        let marketCap: [Point]
+        let pe: [Point]
+    }
     let marketCap: [Point]
     let pe: [Point]
+    var daily: Daily?
 
-    /// The bars behind a chart tab under the chart's range, or nil for Price and for a metric with too little history
-    /// to draw. The figures are quarterly, so anything under a year shows the past year, and there are at least two bars.
-    /// Past two years it's one bar a year, the year's latest, so ten years fit a phone.
+    /// Days back for the ranges under a year. Within a day it's the last two trading days.
+    private static let days = ["live": 0, "1m": 0, "1d": 0, "15m": 7, "5d": 7, "1mo": 31, "3mo": 92, "6mo": 183]
+    private static let maxDailyBars = 8
+
+    /// Whether the range is under a year, so its bars are days.
+    static func isDaily(_ range: String) -> Bool { range == "ytd" || days[range] != nil }
+
+    /// The bars behind a chart tab under the chart's range, at least two, or nil for Price and for a metric with too
+    /// little history to draw. Under a year they are days, evenly spaced, up to eight so they fit a phone. From a year up
+    /// they are the reported quarters, and past two years one bar a year, the year's latest. Without daily figures, a
+    /// range under a year shows the past year's quarters. Same as valuationBars in src/utils/valuation.js.
     func points(for metric: ChartMetric, range: String = "max", now: Date = Date()) -> [Point]? {
         let points: [Point]
+        let byDay: [Point]
         switch metric {
         case .price: return nil
-        case .marketCap: points = marketCap
-        case .pe: points = pe
+        case .marketCap: (points, byDay) = (marketCap, daily?.marketCap ?? [])
+        case .pe: (points, byDay) = (pe, daily?.pe ?? [])
         }
         guard points.count > 1 else { return nil }
+        if Self.isDaily(range), byDay.count > 1 {
+            let back = TimeInterval(Self.days[range] ?? 0) * 86400
+            let start = now.addingTimeInterval(-back).formatted(.iso8601.year().month().day())
+            let from = range == "ytd" ? "\(start.prefix(4))-01-01" : start
+            let shown = byDay.filter { $0.date >= from }
+            if shown.count < 2 { return Array(byDay.suffix(2)) }
+            if shown.count <= Self.maxDailyBars { return shown }
+            let step = Double(shown.count - 1) / Double(Self.maxDailyBars - 1)
+            return (0..<Self.maxDailyBars).map { shown[Int((Double($0) * step).rounded())] }
+        }
         let years = ["2y": 2, "5y": 5, "10y": 10, "max": 10][range] ?? 1
         let from = (Calendar(identifier: .gregorian).date(byAdding: .year, value: -years, to: now) ?? now)
             .formatted(.iso8601.year().month().day())
@@ -216,6 +241,7 @@ struct ChartMetricTabs: View {
 struct ValuationChart: View {
     let points: [ValuationHistory.Point]
     let metric: ChartMetric
+    let range: String
 
     var body: some View {
         let top = max(points.map { abs($0.value) }.max() ?? 0.01, 0.01)
@@ -228,8 +254,8 @@ struct ValuationChart: View {
                         .frame(height: 176, alignment: .bottom)
                     Text(metric == .pe ? String(format: "%.1f", p.value) : CurrencyFormatter.formatAbbreviated(p.value))
                         .font(.caption2.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                    // "2026-09-30" -> "2026-09"
-                    Text(String(p.date.prefix(7))).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
+                    // "2026-09-30" -> "2026-09", or "09-30" when the bars are days
+                    Text(String(ValuationHistory.isDaily(range) ? p.date.suffix(5) : p.date.prefix(7))).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.7)
                 }
                 .frame(maxWidth: .infinity)
                 .accessibilityElement(children: .combine)
