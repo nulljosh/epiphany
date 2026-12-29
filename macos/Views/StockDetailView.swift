@@ -36,8 +36,11 @@ struct StockDetailView: View {
         appState.isInWatchlist(stock.symbol)
     }
 
-    private var changeColor: Color {
-        stock.change >= 0 ? Palette.successGreen : Palette.dangerRed
+    /// Pick 1Y and the header change is over the year, not today, same as the web.
+    private var shownChange: (amount: Double, percent: Double, words: String) {
+        let today = (amount: stock.change, percent: stock.changePercent, words: "today")
+        guard !isLoading, error == nil else { return today }
+        return LivePrice.rangeChange(price: stock.price, history: priceHistory, range: selectedRange) ?? today
     }
 
     var body: some View {
@@ -58,12 +61,14 @@ struct StockDetailView: View {
                             .font(.title3.weight(.medium).monospacedDigit())
                             .foregroundStyle(.secondary)
                     } else {
+                        let shown = shownChange
                         HStack(spacing: 6) {
-                            Text(String(format: "%@%.2f", stock.change >= 0 ? "+" : "", stock.change))
-                            Text(String(format: "(%.2f%%)", stock.changePercent))
+                            Text(String(format: "%@%.2f", shown.amount >= 0 ? "+" : "", shown.amount))
+                            Text(String(format: "(%.2f%%)", shown.percent))
+                            Text(shown.words).foregroundStyle(Color.secondary)
                         }
                         .font(.title3.weight(.medium).monospacedDigit())
-                        .foregroundStyle(changeColor)
+                        .foregroundStyle(shown.amount >= 0 ? Palette.successGreen : Palette.dangerRed)
                         MarketSessionLine(symbol: stock.symbol)
                     }
                     if let sig = Indicators.signal(closes: priceHistory.map(\.close)) {
