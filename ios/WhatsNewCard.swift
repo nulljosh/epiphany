@@ -6,9 +6,9 @@ private let whatsNewVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundl
     .split(separator: ".").prefix(2).joined(separator: ".")
 // Three short bullets at most, a few words each (Joshua, 2026-10-30).
 private let whatsNewBullets = [
-    "You against the S&P 500 today",
-    "A banner when you’re in a weather warning",
-    "Rain radar plays the last two hours",
+    "Your net worth over time",
+    "Your return against the S&P 500",
+    "Price and market cap charts",
 ]
 
 /// A card drawn over the app, not a system sheet. As a sheet it was a third modal presenter at the app
