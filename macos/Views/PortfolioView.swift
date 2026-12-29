@@ -141,20 +141,7 @@ struct PortfolioView: View {
                             .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
                 } else {
-                    ScrollView {
-                        VStack(spacing: 16) {
-                            if (appState.financeData?.accounts ?? []).isEmpty, (resolvedPortfolio?.holdings ?? []).isEmpty, appState.statements.isEmpty {
-                                FirstRunCard { showStatementImporter = true }
-                                    .padding(.horizontal)
-                            }
-
-                            allSections
-
-                            Spacer(minLength: 24)
-                        }
-                        .frame(maxWidth: 960)
-                        .frame(maxWidth: .infinity)
-                    }
+                    page
                 }
             }
             .navigationTitle("Portfolio")
@@ -191,6 +178,40 @@ struct PortfolioView: View {
                 }
             }
         }
+    }
+
+    private var page: some View {
+        ScrollView {
+            // Lazy, so a resize lays out the sections near the screen, not every chart and list on every frame.
+            LazyVStack(spacing: 16) {
+                if (appState.financeData?.accounts ?? []).isEmpty, (resolvedPortfolio?.holdings ?? []).isEmpty, appState.statements.isEmpty {
+                    FirstRunCard { showStatementImporter = true }
+                        .padding(.horizontal)
+                }
+
+                allSections
+
+                Spacer(minLength: 24)
+            }
+            .frame(maxWidth: 960)
+            .frame(maxWidth: .infinity)
+        }
+        // On the page, not the import row: the first-run card opens it while that row may not be built yet.
+        .fileImporter(
+            isPresented: $showStatementImporter,
+            allowedContentTypes: [.pdf],
+            onCompletion: handleStatementSelection
+        )
+        .alert("Upload Error", isPresented: Binding(
+            get: { statementUploadError != nil },
+            set: { if !$0 { statementUploadError = nil } }
+        ), actions: {
+            Button("OK") { statementUploadError = nil }
+        }, message: {
+            if let statementUploadError {
+                Text(statementUploadError)
+            }
+        })
     }
 
     /// One page, top to bottom like the iPhone: what you have, what you spend, then the plan.
@@ -882,8 +903,8 @@ struct PortfolioView: View {
         }
     }
 
-    // ponytail: extracted to its own property, inlining the button + progress +
-    // fileImporter + alert into statementsContent pushed the type-checker over.
+    // ponytail: extracted to its own property, inlining it into statementsContent
+    // pushed the type-checker over. Its file picker and error alert sit on `page`.
     private var statementImportRow: some View {
         HStack(spacing: 10) {
             Button {
@@ -904,21 +925,6 @@ struct PortfolioView: View {
         }
         .padding(.horizontal)
         .padding(.bottom, 10)
-        .fileImporter(
-            isPresented: $showStatementImporter,
-            allowedContentTypes: [.pdf],
-            onCompletion: handleStatementSelection
-        )
-        .alert("Upload Error", isPresented: Binding(
-            get: { statementUploadError != nil },
-            set: { if !$0 { statementUploadError = nil } }
-        ), actions: {
-            Button("OK") { statementUploadError = nil }
-        }, message: {
-            if let statementUploadError {
-                Text(statementUploadError)
-            }
-        })
     }
 
     // ponytail: mirrors the server's cap. The real ceiling is the Worker's
