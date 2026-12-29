@@ -27,11 +27,15 @@ extension AlertWatcher {
         UserDefaults.standard.set([p.latitude, p.longitude], forKey: placeKey)
     }
 
+    static var lastPlace: CLLocationCoordinate2D? {
+        guard let p = UserDefaults.standard.array(forKey: placeKey) as? [Double], p.count == 2 else { return nil }
+        return CLLocationCoordinate2D(latitude: p[0], longitude: p[1])
+    }
+
     static func checkNearby() async {
         let defaults = UserDefaults.standard
-        guard defaults.bool(forKey: nearbyKey),
-              let place = defaults.array(forKey: placeKey) as? [Double], place.count == 2 else { return }
-        let lat = place[0], lon = place[1]
+        guard defaults.bool(forKey: nearbyKey), let place = lastPlace else { return }
+        let lat = place.latitude, lon = place.longitude
         async let quakes = EpiphanyAPI.shared.fetchEarthquakes(lat: lat, lon: lon)
         async let weather = EpiphanyAPI.shared.fetchWeatherAlerts(lat: lat, lon: lon)
         async let fires = EpiphanyAPI.shared.fetchWildfires(lat: lat, lon: lon)

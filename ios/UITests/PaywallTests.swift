@@ -43,7 +43,7 @@ final class PaywallTests: XCTestCase {
         // A tap can be lost while the alert is still being drawn (seen on 2026-12-28: it was still up six minutes later).
         for _ in 0..<10 where allow.exists { allow.tap(); sleep(3) }
 
-        // The place name needs Apple's lookup; without it the button says "Current Location". New York means no fix.
+        // The place name needs Apple's lookup; without it the button says "Current Location". Langley means no fix.
         let places = ["Vancouver", "Current Location"]
         let found = waitFor(app, "the map did not get the phone's location") { screen in
             self.first(in: screen) { $0.elementType == .button && $0.label == "Current location" && places.contains($0.value as? String ?? "") }?.frame

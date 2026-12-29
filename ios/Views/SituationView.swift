@@ -85,6 +85,7 @@ private enum VenueCategory: String, CaseIterable {
 }
 
 struct SituationView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var locationManager = LocationManager()
     @State private var mapPosition = MapCameraPosition.region(LocationManager.fallbackRegion)
 
@@ -172,6 +173,9 @@ struct SituationView: View {
             restoreSnapshot()
             showLiveMap = true
             locationManager.requestLocation()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { locationManager.retryAfterFallback(quiet: true) }
         }
         .onDisappear {
             networkMonitor?.cancel()
@@ -1431,11 +1435,15 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
     var locationUpdateCount = 0
     private var hasResolved = false
     private var usedFallback = false
+    private var retried = false
 
-    static let fallbackRegion = MKCoordinateRegion(
-        center: CLLocationCoordinate2D(latitude: 40.7128, longitude: -74.0060),
-        span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
-    )
+    /// The last real fix, or Langley (the web map's default) before there has ever been one.
+    static var fallbackRegion: MKCoordinateRegion {
+        MKCoordinateRegion(
+            center: AlertWatcher.lastPlace ?? CLLocationCoordinate2D(latitude: 49.05, longitude: -122.66),
+            span: MKCoordinateSpan(latitudeDelta: 0.08, longitudeDelta: 0.08)
+        )
+    }
 
     override init() {
         super.init()
@@ -1459,11 +1467,12 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
         }
     }
 
-    /// One failed fix used to leave the button on New York until relaunch. Ask again if location is allowed.
-    func retryAfterFallback() -> Bool {
+    /// Ask again after a fallback, if location is allowed. Quiet leaves the map alone when this try fails too.
+    @discardableResult
+    func retryAfterFallback(quiet: Bool = false) -> Bool {
         let status = manager.authorizationStatus
         guard usedFallback, status == .authorizedWhenInUse || status == .authorizedAlways else { return false }
-        hasResolved = false
+        if !quiet { hasResolved = false }
         manager.requestLocation()
         return true
     }
@@ -1472,7 +1481,8 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
         guard let location = locations.last else { return }
         AlertWatcher.savePlace(location.coordinate)
         Task { @MainActor in
-            guard !hasResolved else { return }
+            // A real fix always replaces the fallback, however late it is.
+            guard !hasResolved || usedFallback else { return }
             hasResolved = true
             usedFallback = false
             let coord = location.coordinate
@@ -1488,6 +1498,12 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
         Task { @MainActor in
             guard !hasResolved else { return }
+            // "Location unknown" is often momentary, so ask once more before giving up.
+            if !retried {
+                retried = true
+                self.manager.requestLocation()
+                return
+            }
             applyFallback()
         }
     }
@@ -1497,7 +1513,7 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
         Task { @MainActor in
             switch status {
             case .authorizedWhenInUse, .authorizedAlways:
-                if !hasResolved {
+                if !hasResolved || usedFallback {
                     self.manager.requestLocation()
                 }
             case .denied, .restricted:
@@ -1514,7 +1530,11 @@ private final class LocationManager: NSObject, CLLocationManagerDelegate {
         hasResolved = true
         usedFallback = true
         region = Self.fallbackRegion
-        placeName = "New York"
+        if let last = AlertWatcher.lastPlace {
+            reverseGeocode(CLLocation(latitude: last.latitude, longitude: last.longitude))
+        } else {
+            placeName = "Langley"
+        }
         locationUpdateCount += 1
     }
 
