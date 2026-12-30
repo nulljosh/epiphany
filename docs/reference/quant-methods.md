@@ -65,3 +65,28 @@ Against SPY itself (dividends in), same days:
 | Trend 2x, 2012 on | 20.7% | 0.92 | -36.7% |
 
 Read: Trend 2x makes more money than SPY, but only by taking about 1.4x the risk. Sharpe is a tie since 2012. That is leverage, not skill, and it is why paper looks like "matching the market" on quiet days and wins big on up days. A real edge needs a return stream that does not come from SPY beta. Next: cross-asset trend (SPY, EFA, TLT, GLD, DBC), dual momentum, then a blend with Trend 2x.
+
+## Forecast card methods (server/api/forecast.js, 2026-12-28)
+
+No method here predicts direction. They size the range, and the middle comes from one assumption (8% a year).
+
+In use:
+- Lognormal (Black-Scholes) with the volatility implied by at-the-money option prices. Monte Carlo on the same model
+  would only add sampling noise, since the percentiles have a formula.
+- Block bootstrap Monte Carlo: 10 day runs of the stock's own past returns. Keeps jumps and crashes.
+
+Checked on 11 stocks over 10 years, how often a 90% range held the real price (interval score, lower is better):
+
+| Volatility | 1 month | 1 year |
+|---|---|---|
+| Past year's standard deviation | 88% (0.54) | 85% (1.91) |
+| EWMA, lambda 0.94 | 87% (0.54) | 82% (1.99) |
+| Block bootstrap of 3 years | 86% (0.55) | 81% (2.07) |
+
+So the fallback without options is the plain past year. Most one year misses were above the range (12 to 17%), these
+being the decade's winners. Implied volatility cannot be checked this way: we keep no option history.
+
+Left out:
+- GARCH: a mean reverting cousin of EWMA. Not tried, since EWMA did no better than the plain figure.
+- Merton jumps, Heston: fit to a whole option surface, which Yahoo's after hours quotes are too thin for.
+- ARIMA or machine learning on price: no dependable edge on daily prices, and it would look like a prediction.

@@ -2,6 +2,7 @@ import SwiftUI
 
 struct PersonDetailView: View {
     let indexedPerson: IndexedPerson
+    let aiEnabled: Bool
     var onUpdate: ((IndexedPerson) -> Void)?
     var onDelete: (() -> Void)?
 
@@ -16,8 +17,9 @@ struct PersonDetailView: View {
     @State private var notesSaveTask: Task<Void, Never>?
     @Environment(\.dismiss) private var dismiss
 
-    init(indexedPerson: IndexedPerson, onUpdate: ((IndexedPerson) -> Void)? = nil, onDelete: (() -> Void)? = nil) {
+    init(indexedPerson: IndexedPerson, aiEnabled: Bool, onUpdate: ((IndexedPerson) -> Void)? = nil, onDelete: (() -> Void)? = nil) {
         self.indexedPerson = indexedPerson
+        self.aiEnabled = aiEnabled
         self.onUpdate = onUpdate
         self.onDelete = onDelete
         _person = State(initialValue: indexedPerson)
@@ -29,7 +31,10 @@ struct PersonDetailView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
                 header
-                actionButtons
+                // As on the web: the server refuses without an AI provider or search results
+                if aiEnabled, person.searchData?.results.isEmpty == false {
+                    actionButtons
+                }
 
                 if let enrichment = enrichment {
                     intelligenceSection(enrichment)

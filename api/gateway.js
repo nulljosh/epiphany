@@ -43,6 +43,7 @@ const ROUTES = {
   earthquakes:          lazy(() => import('../server/api/earthquakes.js')),
   'earnings-history':   lazy(() => import('../server/api/earnings-history.js')),
   events:               lazy(() => import('../server/api/events.js')),
+  forecast:             lazy(() => import('../server/api/forecast.js')),
   flights:              lazy(() => import('../server/api/flights.js')),
   'flight-route':       lazy(() => import('../server/api/flight-route.js')),
   fomc:                 lazy(() => import('../server/api/fomc.js')),
@@ -117,7 +118,7 @@ function getRoutePath(req) {
 const BOT_PATTERNS = /bot|crawl|spider|slurp|facebookexternalhit|bingpreview|yandex|baidu|semrush|ahrefs|mj12bot|dotbot|petalbot|bytespider|gptbot|claudebot|ccbot/i;
 
 const CACHE_TTL = {
-  commodities: 300, crime: 3600, 'fear-greed': 300, earthquakes: 300, events: 600, flights: 120,
+  commodities: 300, crime: 3600, 'fear-greed': 300, earthquakes: 300, events: 600, flights: 120, forecast: 3600,
   history: 3600, incidents: 600, latest: 60, 'local-events': 600, places: 600, macro: 3600,
   markets: 60, news: 300, prices: 60, 'stocks-free': 60, traffic: 300,
   weather: 300, 'weather-alerts': 300, storms: 900, wildfires: 600, crypto: 60, reddit: 300,

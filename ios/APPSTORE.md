@@ -37,22 +37,11 @@ v1.0 passed App Store review, live within 24h: https://apps.apple.com/app/epipha
 
 ## Listing copy (no performance/return claims — guideline 2.3.1, securities rules)
 
-**Subtitle**: Markets, maps, and money in one view
+The subtitle is in `metadata/app-info/en-CA.json`. The description, keywords and promotional text for the next
+version are in `metadata/version/next/en-CA.json`.
 
-**Description draft**:
-Epiphany is a personal intelligence dashboard. One app for the state of your world:
-live markets, your portfolio, and what's happening around you.
-
-- SITUATION — A live map of your area: earthquakes, flights overhead, traffic,
-  weather alerts, wildfires, air quality, local events and places.
-- MARKETS — Stocks, crypto, and commodities with pro-grade charts (Heikin Ashi,
-  candles, baselines), technical indicators, and related news.
-- PORTFOLIO — Net worth, holdings, budget, debt payoff, and goals. Link your own
-  brokerage (read-only by default) to sync holdings automatically.
-- AUTOPILOT — Optional automated trading through your own linked brokerage using
-  technical signals. You set the cap; you can turn it off anytime.
-
-**Keywords**: stocks,portfolio,markets,finance,budget,net worth,charts,crypto,map,tracker
+Apple searches the name, subtitle and keywords together, so a word in the subtitle is left out of the keywords.
+Send both files at the same time. Limits: subtitle 30 characters, keywords 100.
 
 ## Review risk + fallback
 Guideline 3.2.1 (financial trading) may trigger questions since trades execute via

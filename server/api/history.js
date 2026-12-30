@@ -33,6 +33,21 @@ async function getYahooCrumb() {
   return crumb;
 }
 
+// Map display names to Yahoo Finance symbols
+export const SYMBOL_MAP = {
+  XAUUSD: 'GC=F', XAGUSD: 'SI=F', XPTUSD: 'PL=F', XPDUSD: 'PA=F',
+  XCUUSD: 'HG=F', USOIL: 'CL=F', NGAS: 'NG=F',
+  // Matches commodity.name values emitted by server/api/commodities.js
+  Gold: 'GC=F', Silver: 'SI=F', Platinum: 'PL=F', Palladium: 'PA=F',
+  Copper: 'HG=F', Oil: 'CL=F', Natgas: 'NG=F',
+  Nas100: '^NDX', Us500: '^GSPC', Us30: '^DJI', Dxy: 'DX-Y.NYB', Us10y: '^TNX', US10Y: '^TNX',
+  // Raw crypto symbols emitted by server/api/crypto.js (uppercased)
+  BTC: 'BTC-USD', ETH: 'ETH-USD', SOL: 'SOL-USD', DOGE: 'DOGE-USD',
+  ADA: 'ADA-USD', XRP: 'XRP-USD', DOT: 'DOT-USD', AVAX: 'AVAX-USD',
+  LINK: 'LINK-USD', LTC: 'LTC-USD',
+  'BTC-USD': 'BTC-USD', 'ETH-USD': 'ETH-USD',
+};
+
 // Proxy for Yahoo Finance historical data
 export default async function handler(req, res) {
   applyCors(req, res);
@@ -40,20 +55,6 @@ export default async function handler(req, res) {
   const range = req.query.range || '1y'; // 1d, 5d, 1mo, 3mo, 6mo, 1y, 2y, 5y, max
   const interval = req.query.interval || '1d'; // 1m, 5m, 15m, 1d, 1wk, 1mo
 
-  // Map display names to Yahoo Finance symbols
-  const SYMBOL_MAP = {
-    XAUUSD: 'GC=F', XAGUSD: 'SI=F', XPTUSD: 'PL=F', XPDUSD: 'PA=F',
-    XCUUSD: 'HG=F', USOIL: 'CL=F', NGAS: 'NG=F',
-    // Matches commodity.name values emitted by server/api/commodities.js
-    Gold: 'GC=F', Silver: 'SI=F', Platinum: 'PL=F', Palladium: 'PA=F',
-    Copper: 'HG=F', Oil: 'CL=F', Natgas: 'NG=F',
-    Nas100: '^NDX', Us500: '^GSPC', Us30: '^DJI', Dxy: 'DX-Y.NYB', Us10y: '^TNX', US10Y: '^TNX',
-    // Raw crypto symbols emitted by server/api/crypto.js (uppercased)
-    BTC: 'BTC-USD', ETH: 'ETH-USD', SOL: 'SOL-USD', DOGE: 'DOGE-USD',
-    ADA: 'ADA-USD', XRP: 'XRP-USD', DOT: 'DOT-USD', AVAX: 'AVAX-USD',
-    LINK: 'LINK-USD', LTC: 'LTC-USD',
-    'BTC-USD': 'BTC-USD', 'ETH-USD': 'ETH-USD',
-  };
   const yahooSymbol = SYMBOL_MAP[symbol] || symbol;
 
   // Validate symbol format (alphanumeric, hyphens, dots, equals, carets only)

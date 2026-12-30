@@ -857,6 +857,12 @@ final class EpiphanyAPI {
         return (w.quarters, w.analysts, w.insiders, w.ownership, w.valuation)
     }
 
+    /// Ranges for a month, a year and five years (/api/forecast).
+    func fetchForecast(symbol: String) async throws -> Forecast {
+        let url = try makeURL("/api/forecast", query: ["symbol": symbol])
+        return try decode(Forecast.self, from: try await perform(URLRequest(url: url)))
+    }
+
     func fetchQuotes(symbols: [String]) async throws -> [Stock] {
         guard !symbols.isEmpty else { return [] }
         let url = try makeURL("/api/stocks-free", query: ["symbols": symbols.joined(separator: ",")])
@@ -962,12 +968,11 @@ final class EpiphanyAPI {
 
     // MARK: - People Index
 
-    func fetchPeopleIndex() async throws -> [IndexedPerson] {
+    func fetchPeopleIndex() async throws -> PeopleIndexResponse {
         let url = try makeURL("/api/people-index")
         let request = URLRequest(url: url)
         let data = try await perform(request)
-        let response = try decode(PeopleIndexResponse.self, from: data)
-        return response.people
+        return try decode(PeopleIndexResponse.self, from: data)
     }
 
     func indexPerson(_ person: IndexedPerson) async throws -> IndexedPerson {

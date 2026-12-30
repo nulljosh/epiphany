@@ -140,6 +140,8 @@ struct StockDetailView: View {
 
                 EarningsHistoryCard(symbol: (liveStock ?? stock).symbol, price: (liveStock ?? stock).price, valuation: $valuation)
 
+                ForecastCard(symbol: (liveStock ?? stock).symbol)
+
                 if (liveStock ?? stock).earningsSoon, let ts = (liveStock ?? stock).nextEarnings {
                     Button {
                         addEarningsToCalendar(ts)
