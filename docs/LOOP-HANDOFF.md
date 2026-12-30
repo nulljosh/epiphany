@@ -1,18 +1,17 @@
-# Epiphany loop handoff (2026-12-07, 23:29)
+# Epiphany loop handoff (2026-12-30, evening)
 
 ## What the loop is
 
 QA of Epiphany on the live web app, signed in as Joshua in Safari, then the iOS and Mac apps. Fix what is broken, rerun the tests, and repeat until the app is A+. The loop is paused, not live. Nothing is running.
 
-Hard limits: never place real orders, change autopilot mode, delete data, or disconnect anything. Keep usage lean and use no subagents. Version rules come from `CLAUDE.md`. A fix is a patch, and the version stays at 6.11.1 until Joshua says otherwise.
+Hard limits: never place real orders, change autopilot mode, delete data, or disconnect anything. Keep usage lean and use no subagents. Version rules come from `CLAUDE.md`: a fix is a patch, a feature is a minor, and a major only on Joshua's call.
 
 ## Where things stand
 
-- Repo at 6.11.1, tests at 728 passing and 2 skipped. Web is live at epiphany.jaybulb.com.
-- Fixed and live on the web this session: a save could replace a real portfolio with a blank one (the server now keeps a backup copy at `portfolio-backup:<userId>`), a false "stopped syncing" message, the plan badge showing Free for Pro, the wrong version in About, dead air quality and crypto feeds, missing company names, chart times in UTC, a price alert box that could not be seen, and repeat takeouts counted as subscriptions.
-- Air quality now comes from Open-Meteo. Crypto falls back from CoinGecko to Kraken to Coinbase.
-- Bank link through Plaid is live, owner only. RBC is not linked: Plaid does not support RBC's phone approval check. Two tries failed.
-- iOS and Mac Xcode projects were broken by xcodegen 2.49 and build again. They were only built. No app build was uploaded or submitted to Apple.
+- Web 6.14.0 is live at epiphany.jaybulb.com, with the new landing footer and the redrawn link preview banner.
+- iPhone 6.14.0 is submitted and waiting for Apple review.
+- Mac 6.13.0 is in review with both Pro subscriptions. Mac 6.14.0 waits until that review clears. Do not touch that submission.
+- Nothing has been submitted to any store by the loop.
 - Stage files by exact path. Never commit `.claude/skills/compose-app-icon/`.
 
 ## Next, in order

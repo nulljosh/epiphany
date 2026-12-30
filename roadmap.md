@@ -48,7 +48,6 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 ## Map
 - [ ] Incidents like a local gas line fire: find a feed that carries them.
 - [ ] Place sheet: what else to show beyond hours, phone, website, address and directions.
-- [x] Map overlay UI from the design kit. (Layer toggles and map style are in Settings; the controls are restyled on web, iPhone and Mac, and so are the web map pop-ups, zoom buttons, map credit and error screen; the watch has no map. In the code, not yet checked on real devices.)
 ## Apps and settings
 - [ ] Mac app: a full end-to-end test pass. Confirm Pro checkout works and shows the right price. The tests are written (`MacEndToEndTests` for the sections and the Pro screen, `ProPlansTests` for the prices and a test purchase) but CI only builds the Mac app. Open: run both on a Mac with the commands in `macos/CLAUDE.md`, then check Portfolio signed in and one sandbox purchase by hand.
 - [ ] Refresh screenshots (App Store via fastlane UITEST_DEMO, README, landing) once the icon lands. The script and notes are up to date, and the script now takes the landing pictures too (`scripts/landing-shots.mjs`, not yet run). Open: run `npm run shots` on a Mac and look at the new pictures.
@@ -70,10 +69,8 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] (Note "Epiphany") Mac: make the nav bar more native and integrated. In the screenshots it is a floating five-tab bar that covers the content behind it.
 - [ ] (Note "Epiphany") Mac Settings UI needs an overhaul, "this is a mess". The screenshot shows Map Sources: a long stack of toggle cards, with the Flights checkboxes (Passenger, Cargo, Military, Private) floating centred and out of line. Local screenshot: notes/attachments/2026-12-22/24519-1.png
 - [ ] (Note "Epiphany") Portfolio should have the value up top, and account information, spending etc. below. Today Accounts sits above Total Value. Local screenshot: notes/attachments/2026-12-22/24519-2.png
-- [x] (Note "Epiphany") Statements: improve the UI and list them chronologically. Show the month name and year, not the file name (now October.pdf, Jan26.pdf, March_2026.pdf). Give the area some padding, and maybe its own view. Local screenshot: notes/attachments/2026-12-22/24519-4.png
 - [ ] (Note "Epiphany") Get native statement syncing working. Right now it is all manual, every month. Same goal as the open Wealthsimple sync item.
 - [ ] (Note "Epiphany") Icon bump. Same as the open App icon item.
 
 ## Ingested 2026-12-25
 - [ ] (Note "Epiphany") App Store optimization and banner: the new subtitle, keywords and promotional text went with iPhone 6.14.0, and the link preview banner is redrawn and live (2026-12-30). Open: new screenshots (`npm run shots` on a Mac).
-- [x] (Note "Epiphany") Refresh white paper.
