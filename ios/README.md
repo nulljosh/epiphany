@@ -14,7 +14,7 @@ Epiphany for iPhone. What's happening around you and in the markets, on one scre
 
 ## Features
 
-- **Situation.** A live map: flights pointed where they fly, weather, events, incidents, traffic, quakes and fires. Tap a place for Look Around and drive time.
+- **Map.** A live map: flights pointed where they fly, weather, events, incidents, traffic, quakes and fires. Tap a place for Look Around and drive time.
 - **Markets.** Stocks, crypto and commodities with index cards, top movers and Fear & Greed. Charts go full screen and you can drag to read any point.
 - **Alerts.** Price alerts fire even with the app closed.
 - **Portfolio.** Spending, holdings, budget and statements.
