@@ -1,5 +1,5 @@
-// Footer band: Epiphany's own things in a row (a map pin, candles, a flight, the weather, coins, the globe), cut like a line engraving in plain 2D canvas. Faint rules
-// run across the band; inside the glyphs they thicken, and thicken again on the edge facing away from the light, so the
+// Footer band: Epiphany's own things in a row (a map pin, candles, a flight, the weather, coins, the globe), cut like a line engraving in plain 2D canvas. Rules
+// fill the glyphs and thicken on the edge facing away from the light, so the
 // glyphs look cut into the page. A glyph lifts under the pointer and bounces on a tap. Same engine as the Hermes landing; only the glyphs differ.
 (function () {
   var band = document.querySelector('.word-band'), canvas = band && band.querySelector('canvas');
@@ -67,8 +67,7 @@
     // the shadow side: glyph pixels whose neighbour down and right is outside the glyph (light from the top left)
     var shade = layer(w, h), sc = shade.getContext('2d');
     sc.drawImage(glyphs, 0, 0); sc.globalCompositeOperation = 'destination-out'; sc.drawImage(glyphs, -s, -s);
-    ctx.globalAlpha = 0.28; ctx.drawImage(rules(w, h, pitch, dpr * 0.75, colour, null), 0, 0);
-    ctx.globalAlpha = 1; ctx.drawImage(rules(w, h, pitch, pitch * 0.32, colour, glyphs), 0, 0);
+    ctx.drawImage(rules(w, h, pitch, pitch * 0.32, colour, glyphs), 0, 0);
     ctx.drawImage(rules(w, h, pitch, pitch * 0.6, colour, shade), 0, 0);
     // fade out toward the legal line
     var g = ctx.createLinearGradient(0, h * 0.88, 0, h);
