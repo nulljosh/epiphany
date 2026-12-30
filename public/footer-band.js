@@ -1,102 +1,100 @@
-// Footer band: Epiphany's own things in a row (a map pin, candles, a flight, the weather, coins, the globe), cut like a line engraving in plain 2D canvas. Rules
-// fill the glyphs and thicken on the edge facing away from the light, so the
-// glyphs look cut into the page. A glyph lifts under the pointer and bounces on a tap. Same engine as the Hermes landing; only the glyphs differ.
+// Footer scene: a globe in dots that you can spin, with the icon's gold line and star over it. After the Joshua Tree
+// landing: one canvas pixel is one dot, drawn 3 CSS px wide, so it stays cheap. A tap sends a ripple out.
 (function () {
-  var band = document.querySelector('.word-band'), canvas = band && band.querySelector('canvas');
+  var box = document.querySelector('.foot-globe'), canvas = box && box.querySelector('canvas');
   if (!canvas) return;
-
-  // Each glyph is drawn white on a 100 unit square.
-  var GLYPHS = [
-    function (c) { // a map pin
-      c.beginPath(); c.arc(50, 38, 24, Math.PI, 0); c.lineTo(50, 90); c.closePath(); c.fill();
-      c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc(50, 38, 10, 0, 7); c.fill();
-    },
-    function (c) { // markets: candles on a rising line
-      [[18, 52, 26], [36, 40, 30], [54, 46, 22], [72, 24, 34]].forEach(function (k) { c.fillRect(k[0], k[1], 12, k[2]); c.fillRect(k[0] + 5, k[1] - 8, 2.5, k[2] + 16); });
-    },
-    function (c) { // a flight overhead
-      c.beginPath(); c.moveTo(50, 10); c.lineTo(56, 40); c.lineTo(90, 56); c.lineTo(90, 64); c.lineTo(56, 56); c.lineTo(54, 78); c.lineTo(64, 86); c.lineTo(64, 90);
-      c.lineTo(50, 86); c.lineTo(36, 90); c.lineTo(36, 86); c.lineTo(46, 78); c.lineTo(44, 56); c.lineTo(10, 64); c.lineTo(10, 56); c.lineTo(44, 40); c.closePath(); c.fill();
-    },
-    function (c) { // weather: a cloud with rain
-      c.beginPath(); c.arc(36, 46, 16, 0, 7); c.arc(56, 38, 20, 0, 7); c.arc(72, 50, 14, 0, 7); c.fill(); c.fillRect(22, 48, 52, 16);
-      c.lineWidth = 5; c.lineCap = 'round'; [30, 48, 66].forEach(function (x) { c.beginPath(); c.moveTo(x, 72); c.lineTo(x - 5, 86); c.stroke(); });
-    },
-    function (c) { // money: a stack of coins
-      for (var i = 0; i < 4; i++) { c.beginPath(); c.ellipse(50, 78 - i * 14, 30, 9, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.ellipse(50, 74 - i * 14, 30, 9, 0, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over'; }
-      c.beginPath(); c.ellipse(50, 26, 30, 9, 0, 0, 7); c.fill();
-    },
-    function (c) { // the world on one screen
-      c.lineWidth = 6; c.beginPath(); c.arc(50, 50, 36, 0, 7); c.stroke();
-      c.beginPath(); c.ellipse(50, 50, 15, 36, 0, 0, 7); c.stroke();
-      c.beginPath(); c.moveTo(14, 50); c.lineTo(86, 50); c.moveTo(20, 32); c.lineTo(80, 32); c.moveTo(20, 68); c.lineTo(80, 68); c.stroke();
-    }
-  ];
-  // Lays the glyphs out evenly across a w by h 2D context, in the given colour: one row, or two on a narrow band.
-  function grid(w, h) {
-    var n = GLYPHS.length, rows = w < h * 3 ? 2 : 1, per = Math.ceil(n / rows);
-    return { rows: rows, per: per, cell: Math.min(h / rows * 0.86, w / per) };
-  }
-  function paint(c, w, h, colour) {
-    var g = grid(w, h), gap = (w - g.cell * g.per) / g.per, rowH = h / g.rows;
-    GLYPHS.forEach(function (draw, i) {
-      var col = i % g.per, row = Math.floor(i / g.per), up = lift[i] * g.cell * 0.11;
-      c.save(); c.translate(gap / 2 + col * (g.cell + gap), row * rowH + (rowH - g.cell) / 2 + rowH * 0.04 - up); c.scale(g.cell / 100, g.cell / 100);
-      c.fillStyle = c.strokeStyle = colour; draw(c); c.restore();
-    });
-  }
-
   var ctx = canvas.getContext('2d');
   if (!ctx) return;
-  function layer(w, h) { var c = document.createElement('canvas'); c.width = w; c.height = h; return c; }
-  // Horizontal rules `t` px thick, one every `pitch` px, kept only where `mask` is drawn (everywhere when null).
-  function rules(w, h, pitch, t, colour, mask) {
-    var c = layer(w, h), x = c.getContext('2d');
-    x.fillStyle = colour;
-    for (var y = 0; y < h; y += pitch) x.fillRect(0, Math.round(y + (pitch - t) / 2), w, Math.max(1, Math.round(t)));
-    if (mask) { x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0); }
-    return c;
+
+  // ponytail: continents as ellipses [lon, lat, half width, half height] in degrees; a real land mask if it ever matters
+  var LAND = [[-100, 50, 32, 18], [-92, 33, 17, 12], [-150, 64, 16, 8], [-88, 16, 9, 5], [-42, 73, 17, 10], [-60, -8, 20, 15],
+    [-63, -28, 11, 17], [-70, -46, 5, 10], [17, 52, 24, 11], [18, 12, 29, 19], [25, -15, 14, 19], [46, 25, 11, 11], [85, 56, 60, 18],
+    [105, 34, 24, 15], [78, 21, 10, 13], [103, 14, 8, 10], [115, -1, 15, 5], [134, -25, 19, 12], [138, 37, 4, 8], [-3, 55, 4, 5], [0, -86, 180, 12]];
+  var mask = new Uint8Array(360 * 180); // one byte a degree, filled once
+  for (var j = 0; j < 180; j++) for (var i = 0; i < 360; i++) {
+    for (var k = 0; k < LAND.length; k++) {
+      var e = LAND[k], dx = ((i - 180 - e[0] + 540) % 360 - 180) / e[2], dy = (90 - j - e[1]) / e[3];
+      if (dx * dx + dy * dy < 1) { mask[j * 360 + i] = 1; break; }
+    }
   }
-  var drawnW = 0, lift = GLYPHS.map(function () { return 0; }), speed = lift.slice(), over = -1, raf = 0;
+  var BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
+  var LINE = [[-1.45, 0.62], [-0.72, 0.12], [-0.3, 0.34], [0.86, -0.66]]; // in globe radii, as on the icon
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var w = 0, h = 0, image, turn = 100, speed = 0.25, grab = null, ripples = [], raf = 0, last = 0, seen = false, blue, gold;
+
+  function size() {
+    var nw = Math.round(box.clientWidth / 3), nh = Math.round(box.clientHeight / 3);
+    if (nw === w && nh === h) return;
+    w = canvas.width = nw; h = canvas.height = nh;
+    canvas.style.width = w * 3 + 'px'; canvas.style.height = h * 3 + 'px';
+    image = ctx.createImageData(w, h);
+  }
+  function colours() {
+    blue = (getComputedStyle(box).color.match(/\d+/g) || [20, 98, 224]).map(Number);
+    gold = box.closest('.light') ? [214, 142, 0] : [255, 196, 46];
+  }
+  function dot(x, y, c) {
+    if (x < 0 || y < 0 || x >= w || y >= h) return;
+    var p = (y * w + x) * 4;
+    image.data[p] = c[0]; image.data[p + 1] = c[1]; image.data[p + 2] = c[2]; image.data[p + 3] = 255;
+  }
   function draw() {
-    var dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(canvas.clientWidth * dpr), h = Math.round(canvas.clientHeight * dpr);
     if (!w || !h) return;
-    drawnW = w; canvas.width = w; canvas.height = h;
-    var colour = getComputedStyle(band).color, pitch = Math.min(5 * dpr, Math.max(3 * dpr, grid(w, h).cell / 22)), s = Math.max(2, h * 0.014);
-    var glyphs = layer(w, h); paint(glyphs.getContext('2d'), w, h, '#fff');
-    // the shadow side: glyph pixels whose neighbour down and right is outside the glyph (light from the top left)
-    var shade = layer(w, h), sc = shade.getContext('2d');
-    sc.drawImage(glyphs, 0, 0); sc.globalCompositeOperation = 'destination-out'; sc.drawImage(glyphs, -s, -s);
-    ctx.drawImage(rules(w, h, pitch, pitch * 0.32, colour, glyphs), 0, 0);
-    ctx.drawImage(rules(w, h, pitch, pitch * 0.6, colour, shade), 0, 0);
-    // fade out toward the legal line
-    var g = ctx.createLinearGradient(0, h * 0.88, 0, h);
-    g.addColorStop(0, '#000'); g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.globalCompositeOperation = 'destination-in'; ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    ctx.globalCompositeOperation = 'source-over';
+    image.data.fill(0);
+    var R = Math.min(h * 0.42, w * 0.36), cx = w / 2, cy = h / 2, tilt = 0.38, ct = Math.cos(tilt), st = Math.sin(tilt);
+    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) {
+      var nx = (x - cx) / R, ny = (cy - y) / R, d = nx * nx + ny * ny;
+      var level = BAYER[(y & 3) * 4 + (x & 3)] / 16;
+      if (d <= 1) {
+        var nz = Math.sqrt(1 - d), lat = Math.asin(ny * ct + nz * st), lon = Math.atan2(nx, nz * ct - ny * st);
+        var col = (Math.floor(lon * 57.2958 + turn) % 360 + 360) % 360, row = Math.min(179, Math.floor(90 - lat * 57.2958));
+        var light = Math.max(0, -nx * 0.35 + ny * 0.45 + nz * 0.82); // from the top left
+        var ink = mask[row * 360 + col] ? 0.55 + 0.45 * (1 - light) : 0.06 + 0.3 * (1 - light);
+        if (ink > level || d > 0.97) dot(x, y, blue);
+      } else if (!(x % 3) && !(y % 3)) {
+        var r = Math.sqrt(d); // two faint rings around the world, then the ripples from taps
+        var hit = Math.abs(r - 1.3) < 0.02 || Math.abs(r - 1.68) < 0.02;
+        for (var n = 0; n < ripples.length; n++) if (Math.abs(r - ripples[n]) < 0.06) hit = true;
+        if (hit) dot(x, y, blue);
+      }
+    }
+    var thick = Math.max(2, Math.round(R / 26));
+    for (var s = 1; s < LINE.length; s++) {
+      var a = LINE[s - 1], b = LINE[s], steps = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * R);
+      for (var q = 0; q <= steps; q++) {
+        var px = Math.round(cx + (a[0] + (b[0] - a[0]) * q / steps) * R), py = Math.round(cy + (a[1] + (b[1] - a[1]) * q / steps) * R);
+        for (var u = 0; u < thick; u++) for (var v = 0; v < thick; v++) dot(px + u, py + v, gold);
+      }
+    }
+    var end = LINE[LINE.length - 1], sx = Math.round(cx + end[0] * R), sy = Math.round(cy + end[1] * R), arm = Math.round(R * 0.26);
+    for (var oy = -arm; oy <= arm; oy++) for (var ox = -arm; ox <= arm; ox++) {
+      if (Math.sqrt(Math.abs(ox)) + Math.sqrt(Math.abs(oy)) <= Math.sqrt(arm)) dot(sx + ox, sy + oy, gold);
+    }
+    ctx.putImageData(image, 0, 0);
   }
-  // Play: each glyph sits on a spring. The one under the pointer rises, a tap kicks it.
-  function step() {
-    var moving = false;
-    lift.forEach(function (v, i) {
-      speed[i] = (speed[i] + ((i === over ? 1 : 0) - v) * 0.18) * 0.76; lift[i] = v + speed[i];
-      if (Math.abs(speed[i]) > 0.002) moving = true;
-    });
-    draw(); raf = moving ? requestAnimationFrame(step) : 0;
+  // 30 frames a second, and only while the footer is on screen
+  function step(t) {
+    raf = seen && !still ? requestAnimationFrame(step) : 0;
+    if (t - last < 32) return;
+    last = t;
+    if (!grab) { turn += speed; speed += (0.25 - speed) * 0.03; }
+    ripples = ripples.map(function (r) { return r + 0.07; }).filter(function (r) { return r < 4; });
+    draw();
   }
-  function wake() { if (!raf && !matchMedia('(prefers-reduced-motion: reduce)').matches) raf = requestAnimationFrame(step); }
-  function at(e) {
-    var r = canvas.getBoundingClientRect(), g = grid(r.width, r.height);
-    var i = Math.floor((e.clientY - r.top) / (r.height / g.rows)) * g.per + Math.floor((e.clientX - r.left) / (r.width / g.per));
-    return i >= 0 && i < GLYPHS.length ? i : -1;
-  }
-  canvas.addEventListener('pointermove', function (e) { var i = at(e); if (i !== over) { over = i; wake(); } });
-  canvas.addEventListener('pointerleave', function () { over = -1; wake(); });
-  canvas.addEventListener('pointerdown', function (e) { var i = at(e); if (i >= 0) { speed[i] += 0.45; wake(); } });
-  canvas.style.cursor = 'pointer'; canvas.style.touchAction = 'pan-y';
-  band.classList.add('live');
-  draw();
-  // iOS fires resize as the toolbar slides; only a width change needs a redraw
-  window.addEventListener('resize', function () { if (Math.round(canvas.clientWidth * Math.min(window.devicePixelRatio || 1, 2)) !== drawnW) draw(); });
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+  function wake() { if (!raf && !still && seen) raf = requestAnimationFrame(step); }
+
+  canvas.addEventListener('pointerdown', function (e) { grab = { x: e.clientX, moved: 0 }; speed = 0; try { canvas.setPointerCapture(e.pointerId); } catch (_) {} });
+  canvas.addEventListener('pointermove', function (e) {
+    if (!grab) return;
+    var d = e.clientX - grab.x; grab.x = e.clientX; grab.moved += Math.abs(d); speed = -d * 0.35; turn += speed;
+    if (still) draw();
+  });
+  function drop() { if (grab && grab.moved < 4) { speed = 0.25; ripples.push(1); } grab = null; }
+  canvas.addEventListener('pointerup', drop);
+  canvas.addEventListener('pointercancel', function () { grab = null; });
+
+  colours(); size(); box.classList.add('live'); draw();
+  new IntersectionObserver(function (es) { seen = es[0].isIntersecting; wake(); }).observe(box);
+  new ResizeObserver(function () { size(); draw(); }).observe(box);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function () { setTimeout(function () { colours(); draw(); }, 50); });
 })();

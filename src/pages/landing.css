@@ -106,16 +106,24 @@ html:has(.lp) { scroll-behavior: smooth; }
 .lp .plan b span { font-size: 14px; font-weight: 400; color: var(--sub); letter-spacing: 0; }
 .lp .plan p { flex: 1; margin-bottom: 16px; }
 
-/* Footer: brand, three columns, then the legal line. */
-.lp .foot { background: var(--bg); border-top: 1px solid var(--line); padding: 64px 24px 32px; }
-.lp .foot-top { max-width: 960px; margin: 0 auto 48px; display: grid; grid-template-columns: 1fr 2fr; gap: 32px; }
-.lp .foot-brand { display: grid; gap: 8px; justify-items: start; }
-.lp .foot-brand img { border-radius: 10px; }
-.lp .foot-cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
-.lp .foot-cols div { display: grid; gap: 8px; align-content: start; font-size: 14px; color: var(--sub); }
+/* Footer, after Joshua Tree's: the mark and a headline, three columns, one centred line, then the globe. */
+.lp .foot { background: var(--bg); padding: 96px 0 0; }
+.lp .foot-story { max-width: 960px; margin: 0 auto; padding: 0 24px 56px; display: grid; grid-template-columns: 72px 1fr; align-items: center; gap: 32px; }
+.lp .foot-story img { border-radius: 18px; }
+.lp .foot-story h2 { margin: 0 0 8px; font-size: clamp(32px, 4vw, 48px); line-height: 1.08; letter-spacing: -0.04em; }
+.lp .foot-story p { color: var(--sub); max-width: 60ch; margin: 0; }
+.lp .foot-cols { max-width: 960px; margin: 0 auto; padding: 0 24px 48px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 24px; }
+.lp .foot-cols div { display: grid; align-content: start; font-size: 15px; color: var(--sub); }
+.lp .foot-cols .label { margin: 0 0 8px; }
+.lp .foot-cols a { padding: 8px 0; }
 .lp .foot-cols a:hover { color: var(--ink); }
-.lp .legal { max-width: 960px; margin: 0 auto; font-size: 13px; color: var(--dim); }
-.lp .legal.note { margin-top: 8px; font-size: 12px; line-height: 1.5; }
+.lp .foot-bar { max-width: 912px; margin: 0 auto; padding: 24px 0 0; border-top: 1px solid var(--line); text-align: center; }
+.lp .legal { margin: 0; font-size: 13px; color: var(--dim); }
+.lp .legal.note { margin: 8px auto 0; max-width: 80ch; font-size: 12px; line-height: 1.5; }
+.lp .foot-globe { position: relative; height: clamp(300px, 34vw, 480px); margin-top: 16px; overflow: hidden; color: var(--accent); touch-action: pan-y; -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+.lp .foot-globe canvas { display: block; margin: 0 auto; image-rendering: pixelated; cursor: grab; }
+/* the hair of paper between dots */
+.lp .foot-globe.live::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to right, transparent 2.5px, var(--bg) 2.5px) 0 0 / 3px 3px, linear-gradient(to bottom, transparent 2.5px, var(--bg) 2.5px) 0 0 / 3px 3px; }
 
 .lp .reveal { opacity: 0; transform: translateY(16px); transition: opacity 0.6s ease, transform 0.6s ease; }
 .lp .reveal.in { opacity: 1; transform: none; }
@@ -127,7 +135,9 @@ html:has(.lp) { scroll-behavior: smooth; }
   .lp .band, .lp .sec { padding: 64px 16px; }
   .lp .band-head { grid-template-columns: 1fr; }
   .lp .band-art { width: 120px; height: 120px; }
-  .lp .cells, .lp .plans, .lp .foot-top { grid-template-columns: 1fr; }
+  .lp .cells, .lp .plans { grid-template-columns: 1fr; }
+  .lp .foot-story { grid-template-columns: 1fr; gap: 24px; }
+  .lp .foot-bar { margin-inline: 24px; }
   .lp .foot-cols { grid-template-columns: 1fr 1fr; }
   .lp .frow { padding: 24px; }
 }
@@ -136,4 +146,3 @@ html:has(.lp) { scroll-behavior: smooth; }
   .lp .reveal { opacity: 1; transform: none; transition: none; }
   .lp .btn, .lp { transition: none; }
 }
-.lp .word-band { color: var(--accent); position: relative; max-width: 960px; margin: 0 auto 32px; height: clamp(160px, 14vw, 180px); } .lp .word-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: none; } .lp .word-band.live .word-canvas { display: block; }

@@ -61,7 +61,7 @@ export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zoomi
     return () => { document.removeEventListener('scroll', on, { capture: true }); cancelAnimationFrame(t); };
   }, []);
 
-  // Footer glyph band (public/footer-band.js): Epiphany's own things cut like an engraving. Loaded once the footer exists.
+  // Footer scene (public/footer-band.js): a globe in dots you can spin. Loaded once the footer exists.
   useEffect(() => {
     const s = document.createElement('script');
     s.src = '/footer-band.js'; s.defer = true; document.body.appendChild(s);
@@ -165,17 +165,23 @@ export default function LandingPage({ onRegister, onRegisterPaid, onLogin, zoomi
       </main>
 
       <footer className="foot">
-        <div className="foot-top">
-          <div className="foot-brand"><img src="/epiphany-icon.svg" alt="" width="40" height="40" /><b>Epiphany</b><p>Your world, one screen.</p></div>
-          <nav className="foot-cols" aria-label="Footer">
-            <div><p className="label">Epiphany</p><a href={APP_STORE}>App Store</a><a href="#features">Features</a><a href="#pricing">Pricing</a><a href={`${REPO}/blob/main/roadmap.md`}>Roadmap</a></div>
-            <div><p className="label">Source</p><a href={REPO}>GitHub</a><a href={`${REPO}/blob/main/WHITEPAPER.md`}>Whitepaper</a><a href={`${REPO}/blob/main/docs/API.md`}>API</a><a href={`${REPO}/issues`}>Report a bug</a></div>
-            <div><p className="label">Project</p><a href="/privacy.html">Privacy</a><a href="/terms.md">Terms</a><a href={`${REPO}/blob/main/SECURITY.md`}>Security</a><a href="https://jaybulb.com">More apps</a></div>
-          </nav>
+        <div className="foot-story">
+          <img src="/epiphany-icon.svg" alt="" width="72" height="72" />
+          <div>
+            <h2>Your world, one screen.</h2>
+            <p>A live map, the markets and your money, side by side. Free, open source, on the web, iPhone, Mac and Apple Watch.</p>
+          </div>
         </div>
-        <div className="word-band" aria-hidden="true"><canvas className="word-canvas" /></div>
-        <p className="legal">© 2026 Joshua Trommel · Apache 2.0 · <a href="/privacy.html">Privacy</a></p>
-        <p className="legal note">Epiphany provides educational and informational tools only and does not provide investment advice. Past performance does not guarantee future results. Bank links are read only. Brokerage links place trades only if you turn on live autopilot.</p>
+        <nav className="foot-cols" aria-label="Footer">
+          <div><p className="label">Use it</p><a href={APP_STORE}>App Store</a><a href="#features">Features</a><a href="#pricing">Pricing</a></div>
+          <div><p className="label">Developers</p><a href={REPO}>Source</a><a href={`${REPO}/blob/main/docs/API.md`}>API</a><a href="/book/">Read the book</a><a href={`${REPO}/blob/main/WHITEPAPER.md`}>Whitepaper</a></div>
+          <div><p className="label">Project</p><a href={`${REPO}/blob/main/roadmap.md`}>Roadmap</a><a href={`${REPO}/issues`}>Report a bug</a><a href="/privacy.html">Privacy</a><a href="/terms.md">Terms</a><a href={`${REPO}/blob/main/SECURITY.md`}>Security</a><a href="https://jaybulb.com">More apps</a></div>
+        </nav>
+        <div className="foot-bar">
+          <p className="legal">Epiphany{typeof __APP_VERSION__ !== 'undefined' ? ` v${__APP_VERSION__}` : ''} · Apache License 2.0 · © 2026 Joshua Trommel · Made with ♥ in Vancouver, BC</p>
+          <p className="legal note">Epiphany provides educational and informational tools only and does not provide investment advice. Past performance does not guarantee future results. Bank links are read only. Brokerage links place trades only if you turn on live autopilot.</p>
+        </div>
+        <div className="foot-globe" aria-hidden="true"><canvas /></div>
       </footer>
     </div>
   );
