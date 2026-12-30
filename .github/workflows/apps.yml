@@ -4,6 +4,10 @@ on:
   pull_request:
     paths: ["ios/**", "macos/**", "Shared/**", "watchos/**", "watchos-widgets/**", "widgets-ios/**", "widgets-macos/**", ".github/workflows/apps.yml"]
   workflow_dispatch:
+    inputs:
+      store:
+        description: Only build the unsigned store apps (scripts/store-sign.sh signs them)
+        type: boolean
 permissions:
   contents: read
 concurrency:
@@ -11,6 +15,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
+    if: ${{ !inputs.store }}
     strategy:
       fail-fast: false
       matrix:
@@ -46,7 +51,7 @@ jobs:
           SIM="iPhone 17 Pro Max,OS=26.2"; echo "$SIM"
           xcrun simctl list devices available | tail -40   # wakes the simulators, or the first lookup can find none
           run() { xcodebuild test -scheme Epiphany -destination "platform=iOS Simulator,name=$SIM" -derivedDataPath build -resultBundlePath pro.xcresult \
-            -skipPackagePluginValidation CODE_SIGN_IDENTITY=- -retry-tests-on-failure -test-iterations 3 -only-testing:EpiphanyUITests/PaywallTests -only-testing:EpiphanyTests/TickerGlideTests -only-testing:EpiphanyTests/SpendGroupsTests -only-testing:EpiphanyTests/TopSpendingTests > build.log 2>&1; }
+            -skipPackagePluginValidation CODE_SIGN_IDENTITY=- -retry-tests-on-failure -test-iterations 3 -only-testing:EpiphanyUITests/PaywallTests -only-testing:EpiphanyUITests/NetWorthTests -only-testing:EpiphanyTests/TickerGlideTests -only-testing:EpiphanyTests/SpendGroupsTests -only-testing:EpiphanyTests/TopSpendingTests > build.log 2>&1; }
           # An Intel simulator that never wakes is not the code: try that once more
           run || { grep -qE "AX loaded notification|Unable to find a device" build.log && rm -rf pro.xcresult && run; } || F=1
           grep -E "error:|Test Case.*(passed|failed)" build.log | sort -u | head -30; xcrun xcresulttool export attachments --path pro.xcresult --output-path shots || true
@@ -58,3 +63,36 @@ jobs:
           path: |
             ${{ matrix.app }}/shots
             ${{ matrix.app }}/build.log
+  # The apps as the store wants them, built with the newest Xcode and not signed: the certificates stay off GitHub
+  store:
+    if: ${{ inputs.store }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { app: ios, platform: iOS }
+          - { app: macos, platform: macOS }
+    name: store ${{ matrix.app }}
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ${{ matrix.app }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make the project
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          [ ${{ matrix.app }} != ios ] || { mkdir -p Configs; [ -f Configs/Secrets.xcconfig ] || touch Configs/Secrets.xcconfig; }
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+      - name: Archive
+        run: |
+          xcodebuild archive -quiet -scheme Epiphany -configuration Release -destination "generic/platform=${{ matrix.platform }}" -archivePath build/Epiphany.xcarchive \
+            -skipPackagePluginValidation COMPILER_INDEX_STORE_ENABLE=NO CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          ditto -c -k --keepParent build/Epiphany.xcarchive/Products/Applications/Epiphany.app "$RUNNER_TEMP/Epiphany-unsigned.zip"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: store-${{ matrix.app }}
+          path: ${{ runner.temp }}/Epiphany-unsigned.zip

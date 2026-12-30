@@ -134,6 +134,15 @@ struct PerformanceCard: View {
 
     private func load() async {
         series = (try? await EpiphanyAPI.shared.fetchNetWorthHistory()) ?? []
+        #if DEBUG
+        // UI tests: the demo account has no saved days, so give it a sample line.
+        if CommandLine.arguments.contains("UITEST_DEMO") {
+            series = (0..<120).map { day in
+                Performance.Point(date: String(Date(timeIntervalSinceNow: Double(day - 119) * 86_400).ISO8601Format().prefix(10)),
+                                  value: 40_000 + Double(day) * 90 + sin(Double(day) / 7) * 900)
+            }
+        }
+        #endif
         let history = (try? await EpiphanyAPI.shared.fetchPriceHistory(symbol: "Us500", range: "2y"))?.history ?? []
         bench = Performance.sorted(history.map { Performance.Point(date: $0.date, value: $0.close) })
     }
