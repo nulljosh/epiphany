@@ -968,12 +968,11 @@ final class EpiphanyAPI {
 
     // MARK: - People Index
 
-    func fetchPeopleIndex() async throws -> [IndexedPerson] {
+    func fetchPeopleIndex() async throws -> PeopleIndexResponse {
         let url = try makeURL("/api/people-index")
         let request = URLRequest(url: url)
         let data = try await perform(request)
-        let response = try decode(PeopleIndexResponse.self, from: data)
-        return response.people
+        return try decode(PeopleIndexResponse.self, from: data)
     }
 
     func indexPerson(_ person: IndexedPerson) async throws -> IndexedPerson {
