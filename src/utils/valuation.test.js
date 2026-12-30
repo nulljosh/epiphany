@@ -21,6 +21,11 @@ describe('valuationBars', () => {
     }
   });
 
+  it('puts the older year ends first', () => {
+    const shown = valuationBars({ ...valuation, older: { marketCap: [point('2017-12-31')], pe: [] } }, 'marketCap', 'max', now);
+    expect(shown[0].date).toBe('2017-12-31');
+  });
+
   it('shows the past year of quarters when there are no daily figures', () => {
     expect(dates('pe', '1mo')).toEqual(['2025-12-31', '2026-03-31', '2026-06-30', '2026-09-30']);
   });
