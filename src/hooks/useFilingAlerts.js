@@ -5,8 +5,14 @@ import { useVisibilityPolling } from './useVisibilityPolling';
 export const FILING_ALERTS_KEY = 'epiphany_filing_alerts';
 const SEEN_KEY = 'epiphany_filings_seen';
 
-// Android browsers have Notification but refuse to show one from a page, so no switch there.
-export const canNotify = () => typeof Notification !== 'undefined' && !/Android/i.test(navigator.userAgent);
+export const canNotify = () => typeof Notification !== 'undefined';
+
+// Android browsers refuse `new Notification` from a page, so go through the service worker when there is one.
+async function notify(title, options) {
+  const worker = await navigator.serviceWorker?.getRegistration();
+  if (worker) await worker.showNotification(title, options);
+  else new Notification(title, options);
+}
 export const filingAlertsOn = () => {
   try { return canNotify() && Notification.permission === 'granted' && localStorage.getItem(FILING_ALERTS_KEY) === '1'; } catch { return false; }
 };
@@ -35,7 +41,7 @@ export async function checkFilings() {
     if (!r.ok) return;
     const { pilots = [] } = await r.json();
     for (const p of newFilings(pilots, readSeen())) {
-      new Notification(`${p.name}: new filing`, { body: `See the latest top holdings of ${p.fund} in Portfolio.`, tag: `filing-${p.id}`, icon: '/icon-192.svg' });
+      await notify(`${p.name}: new filing`,{ body: `See the latest top holdings of ${p.fund} in Portfolio.`, tag: `filing-${p.id}`, icon: '/icon-192.svg' });
     }
     rememberFilings(pilots);
   } catch { /* offline: the next check tries again */ }
