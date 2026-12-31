@@ -1,10 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-const state = vi.hoisted(() => ({ event: null }));
+const state = vi.hoisted(() => ({ event: null, subs: [] }));
 const write = vi.hoisted(() => vi.fn());
 const read = vi.hoisted(() => vi.fn());
 vi.mock('stripe', () => ({ default: class {
   webhooks = { constructEventAsync: vi.fn(async () => state.event) };
+  subscriptions = { list: async () => ({ data: state.subs }) };
+  webhookEndpoints = { list: async () => ({ data: [] }) };
 } }));
 vi.mock('../../server/api/_kv.js', () => ({ getKv: async () => ({ setStrict: write, getStrict: read }) }));
 import handler from '../../server/api/stripe-webhook.js';

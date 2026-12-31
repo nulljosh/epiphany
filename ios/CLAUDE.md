@@ -33,6 +33,6 @@ QA launch arguments: `-qaTab N` opens on a tab, `-qaStock AAPL` opens a stock's 
 - `Views/PortfolioView.swift`: spending, holdings, budget, statements.
 - `Shared/AlertWatcher.swift`: background refresh that fires price alerts with the app closed. `Shared/HazardAndBillAlerts.swift` adds nearby hazards and bill reminders, off until switched on in Settings.
 - `API/EpiphanyAPI.swift`: every request. `fetchPriceHistory` maps display ranges to Yahoo range and interval.
-- `WhatsNewCard.swift`: three short bullets per release; the version comes from the bundle.
+- `WhatsNewCard.swift`: three short bullets per release, written by `scripts/whats-new.py`; the version comes from the bundle.
 
 Version lives in `project.yml` (`MARKETING_VERSION`). On a release, match the README badges and the first line of this file.

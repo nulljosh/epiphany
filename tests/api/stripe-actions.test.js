@@ -3,14 +3,19 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 const store = new Map();
 const portal = vi.hoisted(() => vi.fn(async () => ({ url: 'https://billing' })));
 const retrieve = vi.hoisted(() => vi.fn());
+const subs = vi.hoisted(() => vi.fn(async () => ({ data: [] })));
 const create = vi.hoisted(() => vi.fn(async () => ({ id: 'cs_1', url: 'https://checkout' })));
 vi.mock('stripe', () => ({ default: class {
   billingPortal = { sessions: { create: portal } };
   checkout = { sessions: { retrieve, create } };
+  subscriptions = { list: subs };
   prices = { list: async ({ lookup_keys }) => ({ data: [{ id: lookup_keys[0] === 'epiphany_pro_yearly' ? 'price_y' : 'price_m' }] }) };
 } }));
 vi.mock('../../server/api/_kv.js', () => ({
-  getKv: async () => ({ get: async (k) => store.get(k) ?? null, set: async (k, v) => { store.set(k, v); } }),
+  getKv: async () => {
+    const get = async (k) => store.get(k) ?? null, set = async (k, v) => { store.set(k, v); };
+    return { get, set, getStrict: get, setStrict: set };
+  },
 }));
 const { default: handler } = await import('../../server/api/stripe.js');
 const res = () => { const r = { status: vi.fn(() => r), json: vi.fn(() => r) }; return r; };
@@ -36,6 +41,19 @@ describe('Stripe actions only touch the signed-in account', () => {
     const r = res(); await handler(req('resolve-session', { sessionId: 'cs_x' }), r);
     expect(r.status).toHaveBeenCalledWith(403);
     expect(store.get('user:me@x.test').stripe_customer_id).toBe('cus_me');
+  });
+
+  it('resolve-session turns Pro on at once and keeps a change made while Stripe answered', async () => {
+    store.set('user:me@x.test', { email: 'me@x.test' });
+    subs.mockResolvedValueOnce({ data: [{ id: 'sub_1', status: 'trialing' }] });
+    retrieve.mockImplementation(async () => {
+      store.set('user:me@x.test', { email: 'me@x.test', name: 'Changed meanwhile' });
+      return { client_reference_id: 'me@x.test', customer: 'cus_new', mode: 'subscription' };
+    });
+    const r = res(); await handler(req('resolve-session', { sessionId: 'cs_x' }), r);
+    expect(r.status).toHaveBeenCalledWith(200);
+    expect(store.get('user:me@x.test')).toEqual({ email: 'me@x.test', name: 'Changed meanwhile', stripe_customer_id: 'cus_new' });
+    expect(store.get('sub:cus_new')).toMatchObject({ status: 'trialing', subscriptionId: 'sub_1' });
   });
 
   it('checkout is a subscription with one 3-day trial per account', async () => {

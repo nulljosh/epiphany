@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { getKv } from './_kv.js';
 import { isProByEmail } from './gates.js';
 import { getSessionUser } from './auth-helpers.js';
+import { syncSubscription } from './_stripe-sub.js';
 
 let stripe;
 function getStripe() {
@@ -97,8 +98,16 @@ export default async function handler(req, res) {
       const session = await getStripe().checkout.sessions.retrieve(String(sessionId));
       // Only the account that started the checkout can claim it.
       if (session.client_reference_id !== me.email) return res.status(403).json({ error: 'Checkout belongs to another account' });
-      if (session.customer && me.user.stripe_customer_id !== session.customer) {
-        await kv.set(`user:${me.email}`, { ...me.user, stripe_customer_id: session.customer });
+      if (session.customer) {
+        // Read the account again: asking Stripe took a moment, and saving the older copy would undo any change since.
+        const user = await kv.getStrict(`user:${me.email}`);
+        if (user && user.stripe_customer_id !== session.customer) {
+          await kv.setStrict(`user:${me.email}`, { ...user, stripe_customer_id: session.customer });
+        }
+        // Pro shows now instead of when the webhook lands; if this fails, the webhook still does it.
+        if (session.mode === 'subscription') {
+          await syncSubscription(kv, session.customer).catch((err) => console.error('[STRIPE/resolve-session] sync:', err.message));
+        }
       }
       return res.status(200).json({ customerId: session.customer });
     } catch (err) {

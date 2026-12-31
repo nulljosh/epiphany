@@ -689,6 +689,8 @@ private struct DeleteAccountSheet: View {
                 Section {
                     Text("This permanently deletes your Epiphany account and associated data.")
                         .foregroundStyle(.secondary)
+                    Text("A subscription bought on the web is cancelled for you. One bought in the App Store is not: cancel it in your Apple Account settings.")
+                        .foregroundStyle(.secondary)
                 }
 
                 Section("Confirm Password") {

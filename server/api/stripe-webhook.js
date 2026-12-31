@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { getKv } from './_kv.js';
 import { bump } from './event.js';
 import { forwardSubscription } from './billing.js';
+import { syncSubscription } from './_stripe-sub.js';
 
 let stripe;
 const getStripe = () => stripe || (stripe = new Stripe(process.env.STRIPE_SECRET_KEY));
@@ -85,11 +86,10 @@ export default async function handler(req, res) {
         const customerId = session.customer;
         if (!customerId || !kv) throw new Error('Payment customer or storage missing');
 
-        // The old $1 one-time payment: access is permanent. A subscription's state comes from
-        // customer.subscription.* below; write the first status here so access never waits on event order.
+        // The old $1 one-time payment: access is permanent. A subscription is read from Stripe here too,
+        // so access never waits on event order.
         if (session.mode === 'subscription' && session.subscription) {
-          const sub = await getStripe().subscriptions.retrieve(String(session.subscription));
-          await kv.setStrict(`sub:${customerId}`, { status: sub.status, subscriptionId: sub.id, customerId, priceId: sub.items?.data?.[0]?.price?.id || null, updatedAt: new Date().toISOString() });
+          await syncSubscription(kv, customerId);
           await ensureSubscriptionEvents();
         }
         if (session.mode !== 'subscription') {
@@ -125,13 +125,7 @@ export default async function handler(req, res) {
       case 'customer.subscription.deleted': {
         const sub = event.data.object;
         if (!sub.customer || !kv) throw new Error('Subscription customer or storage missing');
-        await kv.setStrict(`sub:${sub.customer}`, {
-          status: sub.status,
-          subscriptionId: sub.id,
-          customerId: sub.customer,
-          priceId: sub.items?.data?.[0]?.price?.id || null,
-          updatedAt: new Date().toISOString(),
-        });
+        await syncSubscription(kv, sub.customer);
         const was = event.data.previous_attributes?.status;
         if (event.type === 'customer.subscription.created') await bump(kv, sub.status === 'trialing' ? 'trial_started' : 'subscribed');
         else if (was === 'trialing' && sub.status === 'active') await bump(kv, 'subscribed');

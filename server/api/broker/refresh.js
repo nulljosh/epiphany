@@ -1,5 +1,5 @@
 // Scheduled sync of every linked brokerage and bank, so a deposit shows up without an app open.
-// Read only, never places orders.
+// Read only, never places orders. Reads what SnapTrade already has, which is free; it never buys a refresh.
 // ponytail: one user after another inside one cron invocation; batch across ticks if the
 // Workers subrequest cap starts to bite.
 import { getKv } from '../_kv.js';

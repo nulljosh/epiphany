@@ -34,7 +34,7 @@ which run inside the page and are not filtered.
 
 | Route | Methods | Notes |
 |---|---|---|
-| `/auth?action=` | GET, POST | `action` is a query parameter. POST: `login`, `register`, `logout`, `change-password`, `change-email`, `change-name`, `forgot-password`, `reset-password`, `verify-email`, `lookup`, `toggle-readonly-api`, `signin-apple` (native, `{identityToken, nonce}`), `delete-account` (`{password}` only when the account has one). GET: `me` (reports `tier: 'pro'` from the one Pro gate) |
+| `/auth?action=` | GET, POST | `action` is a query parameter. POST: `login`, `register`, `logout`, `change-password`, `change-email`, `change-name`, `forgot-password`, `reset-password`, `verify-email`, `lookup`, `toggle-readonly-api`, `signin-apple` (native, `{identityToken, nonce}`), `delete-account` (`{password}` only when the account has one; cancels the Stripe subscription first and answers 503, deleting nothing, if Stripe can't confirm). GET: `me` (reports `tier: 'pro'` from the one Pro gate) |
 | `/auth?action=google` | GET | Sign in with Google. OpenID ID token posted back to `google-callback` (form_post) with a nonce bound to this browser; no client secret on the server. `&native=1` hands the session to `epiphany://auth` |
 | `/auth?action=github`, `facebook`, `twitter` | GET | OAuth sign-in; each has a matching `-callback`. `facebook` takes `&native=1` like Google |
 | `/auth?action=providers` | GET | `{facebook}`: true once the Facebook keys are set. The iPhone and Mac apps show the Facebook button only then |
@@ -115,9 +115,10 @@ which run inside the page and are not filtered.
 inbound endpoints. Not for client use. TradingView alerts cannot send headers, so
 `/broker/webhook` also takes `WEBHOOK_SECRET` in the alert message:
 `{"secret": "...", "ticker": "{{ticker}}", "action": "buy", "qty": 1}`. The Stripe webhook takes
-`checkout.session.completed` and `customer.subscription.updated`/`deleted` and writes the
-`sub:<customerId>` record the Pro gate reads. `/cron`, `/earnings-digest` and
-`/portfolio-snapshot` are cron jobs (Bearer `CRON_SECRET`), not for clients, as is `/broker/refresh`, the hourly brokerage and bank sync. `/broker/ibkr-report` is the Mac IBKR runner's
+`checkout.session.completed` and `customer.subscription.updated`/`deleted`, then reads the customer's
+subscriptions from Stripe and writes the `sub:<customerId>` record the Pro gate reads (`_stripe-sub.js`), so a late
+or repeated event can't save an old status. `/cron`, `/earnings-digest` and
+`/portfolio-snapshot` are cron jobs (Bearer `CRON_SECRET`), not for clients, as is `/broker/refresh`, the hourly brokerage and bank sync (it never buys a SnapTrade refresh; only an open app does, at most every two days per connection). `/broker/ibkr-report` is the Mac IBKR runner's
 line into the app: POST appends its fills to the owner's trade log, GET returns the
 Autopilot switch as its kill switch. Secret-gated, and closed until `IBKR_REPORT_USER_ID` is set.
 

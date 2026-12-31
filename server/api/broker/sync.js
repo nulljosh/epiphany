@@ -62,11 +62,18 @@ export function netInvestedCad(activities, usdPerCad) {
   return total > 0 ? Math.round(total * 100) / 100 : null;
 }
 
-const STALE_MS = 3 * 60 * 60 * 1000;
+// SnapTrade re-reads every brokerage once a day for free. An extra refresh costs $0.05 per connection, so one
+// is only bought while someone has the app open, when the numbers are over 12 hours old, and at most every
+// two days per connection. That is $0.80 to $0.90 a month for up to four brokerages, spread evenly, so
+// numbers keep moving if the free update stops.
+// `force` can't mean "spend": no app has a sync button, and the iPhone sends it every minute by itself.
+const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
+const REFRESH_GAP_S = 48 * 60 * 60;
+const refreshSlot = (userId) => `snaptrade:refreshed:${userId}`;
 
 // Pulls a linked user's numbers from SnapTrade and saves the snapshot. Shared with the scheduled
-// sync in refresh.js.
-export async function pullSnapshot(adapter, kv, userId, { force = false } = {}) {
+// sync in refresh.js, which leaves canBuy off and so never pays.
+export async function pullSnapshot(adapter, kv, userId, { canBuy = false } = {}) {
   const since = new Date(Date.now() - 2 * 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
   const fx = await usdPerCad();
   const [rawHoldings, rawBalance, snapAccounts, connections, activities, allActivities] = await Promise.all([
@@ -90,15 +97,13 @@ export async function pullSnapshot(adapter, kv, userId, { force = false } = {}) 
     activities: activities.slice(0, 50), dividends12m, netInvestedCad: netInvestedCad(allActivities, fx), syncedAt: new Date().toISOString(),
     dataAsOf: oldestSync(snapAccounts), dailyOnly: connections.some(c => c.delayed),
   };
-  // SnapTrade only re-reads a daily connection (Wealthsimple) about once a day, so balances sat a
-  // day or more behind. When the broker data is over STALE_MS old, ask for a refresh, at most once
-  // per STALE_MS per user; the next sync after it lands reads the new numbers.
+  // Buy a refresh when the rule above allows it; the next sync after it lands reads the new numbers.
   // The slot is claimed atomically before SnapTrade is asked: a read-then-write let two racing syncs each
   // bill a refresh. A failed KV write returns null, so no claim means no refresh.
-  const staleKey = `snaptrade:refreshed:${userId}`;
+  const live = connections.filter(c => !c.disabled);
   const dataAge = snapshot.dataAsOf ? Date.now() - Date.parse(snapshot.dataAsOf) : Infinity;
-  if (kv && (force || dataAge > STALE_MS) && await kv.set(staleKey, 1, { nx: true, ex: Math.round(STALE_MS / 1000) })) {
-    const live = connections.filter(c => !c.disabled);
+  if (kv && canBuy && live.length && dataAge > REFRESH_AFTER_MS
+    && await kv.set(refreshSlot(userId), 1, { nx: true, ex: REFRESH_GAP_S * live.length })) {
     const queued = await Promise.all(live.map(c => adapter.refreshConnection(c.id).then(() => true, (e) => {
       console.warn(`[BROKER/SYNC] refresh ${c.id} failed:`, e?.message || e);
       return false;
@@ -107,7 +112,7 @@ export async function pullSnapshot(adapter, kv, userId, { force = false } = {}) 
       snapshot.refreshQueuedAt = new Date().toISOString();
     } else {
       // Nothing was queued, so release the slot for the next sync.
-      await kv.del(staleKey);
+      await kv.del(refreshSlot(userId));
     }
   }
   if (kv) await kv.set(`broker:snapshot:${userId}`, snapshot);
@@ -183,6 +188,8 @@ export default async function handler(req, res) {
         // Expire the cached snapshot so the first sync after the portal pulls fresh numbers.
         const snap = kv ? await kv.get(snapshotKey) : null;
         if (snap) await kv.set(snapshotKey, { ...snap, syncedAt: null });
+        // And let it ask for a refresh: this person just fixed their login and is waiting to see it work.
+        if (kv) await kv.del(refreshSlot(session.userId));
         return res.status(200).json({ ok: true, linked: true, linkUrl: await adapter.loginLink(null, dead.id) });
       }
     }
@@ -195,7 +202,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, linked: accounts?.length > 0, linkUrl });
     }
 
-    const snapshot = await pullSnapshot(adapter, kv, session.userId, { force });
+    const snapshot = await pullSnapshot(adapter, kv, session.userId, { canBuy: true });
     return res.status(200).json({ ok: true, linked: true, ...snapshot });
   } catch (err) {
     // Upstream detail stays in the logs; the clients (iOS/macOS/web) render

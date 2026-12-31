@@ -26,7 +26,7 @@
     "test:coverage": "vitest --coverage",
     "shots": "bash ios/scripts/update_screenshots.sh",
     "test:speed": "playwright test tests/speed.spec.js",
-    "version": "bash scripts/sync-version.sh && node scripts/sync-version-badges.js && git add README.md ios/project.yml macos/project.yml"
+    "version": "bash scripts/sync-version.sh && node scripts/sync-version-badges.js && (python3 scripts/whats-new.py $npm_package_version || true) && git add README.md ios/project.yml macos/project.yml ios/WhatsNewCard.swift metadata/version"
   },
   "dependencies": {
     "@mozilla/readability": "^0.6.0",

@@ -17,7 +17,7 @@ npm install && npm run dev
 npm test -- --run
 npm run build && npx wrangler deploy
 ```
-A push deploys nothing. CI only runs tests. Native ships with `asc workflow run ship-ios VERSION:x.y.z` (and `ship-mac`); set What's New per locale first.
+A push deploys nothing. CI only runs tests. Native ships with `asc workflow run ship-ios VERSION:x.y.z` (and `ship-mac`). What's New (store text, promo line and the iPhone card) is written from the commits by `scripts/whats-new.py x.y.z`, run by `npm version` and both ship workflows. To change it, edit `metadata/version/x.y.z/en-CA.json` and `ios/WhatsNewCard.swift`; commit both, since the next release starts from that commit. Publishing a build signed with `store-sign.sh`: pass `--metadata-dir metadata`.
 
 ## Where things are
 - `worker/index.js`: Worker entry and crons. `api/gateway.js` routes to `server/api/`.

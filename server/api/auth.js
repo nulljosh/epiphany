@@ -8,6 +8,8 @@ import { sendEmail } from './_email.js';
 import { effectiveTier, isProByEmail } from './gates.js';
 import { checkRateLimit } from './_ratelimit.js';
 import { forgetBank } from './bank.js';
+import { cancelSubscriptions } from './_stripe-sub.js';
+import { SnapTradeAdapter } from '../../src/utils/brokers/snaptrade.js';
 
 const RATE_LIMIT_WINDOW = 5 * 60 * 1000; // 5 minutes
 const RATE_LIMIT_MAX = 15;
@@ -925,6 +927,15 @@ export default async function handler(req, res) {
       if (!(await bcrypt.compare(password, user.passwordHash))) return errorResponse(res, 401, 'Password is incorrect');
     }
 
+    // Billing first: with the account gone nobody could cancel, and the card would keep being charged.
+    try {
+      // Two spellings exist on old records; if they ever differ, both have to stop.
+      for (const id of new Set([user.stripe_customer_id, user.stripeCustomerId])) await cancelSubscriptions(id);
+    } catch (err) {
+      console.error('[AUTH] Cancel subscription error:', err.message);
+      return errorResponse(res, 503, 'We could not cancel your subscription, so your account was not deleted. Please try again.');
+    }
+
     try {
       await forgetBank(kv, user.id);
       await deleteAccountData(user.email);
@@ -938,8 +949,15 @@ export default async function handler(req, res) {
     if (token) {
       await kv.del(`session:${token}`);
     }
-    await kv.del(`portfolio:${user.id}`);
-    await kv.del(`portfolio-backup:${user.id}`);
+    // The hourly refresh walks snaptrade:user:*, so a leftover key keeps buying refreshes for nobody.
+    if (SnapTradeAdapter.isConfigured() && (await kv.get(`snaptrade:user:${user.id}`))) {
+      await new SnapTradeAdapter({ userId: user.id }).deleteUser(user.id)
+        .catch((err) => console.error(`[AUTH] SnapTrade user ${user.id} not removed:`, err.message));
+    }
+    for (const prefix of ['portfolio', 'portfolio-backup', 'statements', 'snaptrade:user', 'snaptrade:refreshed', 'broker:snapshot', 'autopilot', 'paperpos', 'paperpos:crypto']) {
+      await kv.del(`${prefix}:${user.id}`);
+    }
+    await kv.del(`watchlist-lists:${user.email}`);
     await kv.del(`user:${user.email}`);
     // Provider links too, or the next sign-in with that Google (or Apple...) account revives a stale copy.
     for (const [prefix, field] of [['google', 'googleId'], ['github', 'githubId'], ['apple', 'appleId'], ['facebook', 'facebookId'], ['twitter', 'twitterId']]) {

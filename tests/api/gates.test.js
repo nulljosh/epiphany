@@ -35,11 +35,22 @@ describe('Premium gate', () => {
   });
 
   it('App Store buyers are Premium from the app and the mark is lifetime Pro everywhere', async () => {
+    process.env.EPIPHANY_FREE_SINCE = '2999-01-01T00:00:00Z';
     store.set('user:buyer@example.test', { email: 'buyer@example.test' });
     expect(await gates.isProByEmail('buyer@example.test', app)).toBe(true);
     expect(store.get('user:buyer@example.test').nativeApp).toBe(true);
     expect(await gates.isProByEmail('buyer@example.test')).toBe(true);
     expect(await gates.isProByEmail('buyer@example.test', web)).toBe(true);
+    delete process.env.EPIPHANY_FREE_SINCE;
+  });
+
+  it('a missing or mistyped free date never hands out lifetime Pro', async () => {
+    store.set('user:new@example.test', { email: 'new@example.test' });
+    for (const value of [undefined, '', 'soon']) {
+      if (value === undefined) delete process.env.EPIPHANY_FREE_SINCE; else process.env.EPIPHANY_FREE_SINCE = value;
+      expect(await gates.isProByEmail('new@example.test', app)).toBe(false);
+    }
+    delete process.env.EPIPHANY_FREE_SINCE;
   });
 
   it('once the app is free the User-Agent unlocks nothing, but old marks still count', async () => {

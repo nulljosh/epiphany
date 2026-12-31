@@ -1,5 +1,6 @@
 import { getKv } from './_kv.js';
-import { refreshAppleSub } from './iap.js';
+import { freeSince, refreshAppleSub } from './iap.js';
+import { STRIPE_LIVE, currentSubscription } from './_stripe-sub.js';
 
 // Read at call time: on the Worker, secrets land in process.env per request, not at import.
 function adminEmails() {
@@ -18,8 +19,7 @@ export function isAdmin(email) {
 // EPIPHANY_FREE_SINCE is the moment the App Store price went to $0 (ISO date). Before it the
 // apps were a $1 full unlock; anyone who bought before it keeps Pro for life.
 export function paidAppEra(now = Date.now()) {
-  const since = Date.parse(process.env.EPIPHANY_FREE_SINCE || '');
-  return Number.isNaN(since) || now < since;
+  return now < freeSince();
 }
 
 // URLSession's default User-Agent ("Epiphany/2.5 CFNetwork/... Darwin/...") tells the apps from a
@@ -30,9 +30,6 @@ export function isNativeClient(req) {
   const ua = String(h['user-agent'] || '');
   return /CFNetwork/.test(ua) && !/Mozilla/.test(ua);
 }
-
-// Stripe statuses that still mean "paying" (a trial is Pro; past_due keeps Pro while Stripe retries).
-const STRIPE_LIVE = new Set(['active', 'trialing', 'past_due']);
 
 // Pro is: admin, a lifetime unlock ($1 web purchase, $1 App Store app, comp), or a live subscription
 // (Stripe on web, App Store in the apps). Everything lives on KV records so the autopilot cron, which
@@ -69,7 +66,7 @@ export async function isProByEmail(email, req) {
   if (!sub) return false;
   // The old $1 one-time purchase has no subscription id: it is for life.
   if (!sub.subscriptionId) return sub.status === 'active';
-  return STRIPE_LIVE.has(sub.status);
+  return STRIPE_LIVE.has((await currentSubscription(kv, user.stripe_customer_id, sub)).status);
 }
 
 export async function isPro(session, req) {
