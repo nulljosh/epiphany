@@ -8,6 +8,9 @@ on:
       store:
         description: Only build the unsigned store apps (scripts/store-sign.sh signs them)
         type: boolean
+      shots:
+        description: Only take the App Store screenshots (ios/scripts/update_screenshots.sh picks them up)
+        type: boolean
 permissions:
   contents: read
 concurrency:
@@ -15,7 +18,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   build:
-    if: ${{ !inputs.store }}
+    if: ${{ !inputs.store && !inputs.shots }}
     strategy:
       fail-fast: false
       matrix:
@@ -63,6 +66,45 @@ jobs:
           path: |
             ${{ matrix.app }}/shots
             ${{ matrix.app }}/build.log
+  # Sample data only (UITEST_DEMO), no account
+  shots:
+    if: ${{ inputs.shots }}
+    runs-on: macos-26-intel
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - uses: actions/checkout@v7
+      - name: Make the project
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip
+          echo "85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  $RUNNER_TEMP/xcodegen.zip" | shasum -a 256 -c -
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP"
+          mkdir -p Configs; [ -f Configs/Secrets.xcconfig ] || touch Configs/Secrets.xcconfig
+          "$RUNNER_TEMP/xcodegen/bin/xcodegen"
+      - name: Take the screenshots
+        run: |
+          OUT="$HOME/Library/Caches/tools.fastlane/screenshots"; mkdir -p "$OUT"   # where SnapshotHelper.swift saves
+          xcrun simctl list devices available > /dev/null   # wakes the simulators
+          SIM=$(xcrun simctl list devices available | grep -m1 "iPhone 17 Pro Max (" | grep -oE '[0-9A-F-]{36}'); echo "$SIM"
+          xcrun simctl bootstatus "$SIM" -b
+          xcrun simctl status_bar "$SIM" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          T="-scheme Epiphany -derivedDataPath build -skipPackagePluginValidation -skipMacroValidation CODE_SIGN_IDENTITY=-"
+          xcodebuild build-for-testing $T -destination "id=$SIM" > build.log 2>&1 || { grep error: build.log | sort -u | head -30; tail -5 build.log; exit 1; }
+          xcrun simctl install "$SIM" build/Build/Products/Debug-iphonesimulator/Epiphany.app
+          xcrun simctl privacy "$SIM" grant location com.heyitsmejosh.epiphany
+          xcrun simctl location "$SIM" set 49.2827,-123.1207   # downtown Vancouver
+          xcodebuild test-without-building $T -destination "id=$SIM" -retry-tests-on-failure -test-iterations 2 -only-testing:EpiphanyUITests/PreviewScreenshot >> build.log 2>&1 || { grep error: build.log | sort -u | head -30; tail -5 build.log; F=1; }
+          mkdir -p shots; cp "$OUT"/*.png shots/ || F=1; ls -la shots
+          [ -z "$F" ] && [ "$(ls shots | wc -l)" -eq 5 ]
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots
+          path: |
+            ios/shots
+            ios/build.log
   # The apps as the store wants them, built with the newest Xcode and not signed: the certificates stay off GitHub
   store:
     if: ${{ inputs.store }}

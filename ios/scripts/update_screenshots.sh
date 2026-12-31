@@ -3,15 +3,24 @@ set -euo pipefail
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
-echo "==> Regenerating Xcode project"
-xcodegen generate
+# FROM_RUN=<run id>: use the screenshots GitHub took (gh workflow run apps.yml -f shots=true), no simulator here.
+if [ -n "${FROM_RUN:-}" ]; then
+  GOT="$(mktemp -d)"
+  gh run download "$FROM_RUN" -n shots -D "$GOT"
+  mkdir -p fastlane/screenshots/en-US
+  cp "$GOT"/shots/*.png fastlane/screenshots/en-US/
+  rm -rf "$GOT"
+else
+  echo "==> Regenerating Xcode project"
+  xcodegen generate
 
-# No login: PreviewScreenshot falls back to UITEST_DEMO (sample data) when these are not set.
-# Clear them so a real account in the shell never reaches the App Store or the repo.
-unset SNAPSHOT_EMAIL SNAPSHOT_PASSWORD TEST_RUNNER_SNAPSHOT_EMAIL TEST_RUNNER_SNAPSHOT_PASSWORD
+  # No login: PreviewScreenshot falls back to UITEST_DEMO (sample data) when these are not set.
+  # Clear them so a real account in the shell never reaches the App Store or the repo.
+  unset SNAPSHOT_EMAIL SNAPSHOT_PASSWORD TEST_RUNNER_SNAPSHOT_EMAIL TEST_RUNNER_SNAPSHOT_PASSWORD
 
-echo "==> Running fastlane snapshot"
-fastlane snapshot
+  echo "==> Running fastlane snapshot"
+  fastlane snapshot
+fi
 
 DEVICE="iPhone 17 Pro Max"
 SHOTS=("1-situation" "2-markets" "3-stock-detail" "4-portfolio" "5-settings")
