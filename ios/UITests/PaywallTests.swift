@@ -36,6 +36,8 @@ final class PaywallTests: XCTestCase {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 49.2827, longitude: -123.1207))
         let app = XCUIApplication()
         app.launchArguments += ["UITEST_DEMO", "-whats_new_seen_version", "99.0.0"]
+        // NetWorthTests opens the map first, and its unanswered prompt counts as a no.
+        app.resetAuthorizationStatus(for: .location)
         app.launch()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
         let allow = springboard.buttons["Allow While Using App"]
