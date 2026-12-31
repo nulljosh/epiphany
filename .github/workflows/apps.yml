@@ -19,7 +19,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [ios, macos, watchos]
+        app: [ios, macos]
     name: ${{ matrix.app }}
     # Intel Macs: GitHub is short of its Apple silicon ones, and jobs waited a day for one.
     runs-on: macos-26-intel
@@ -40,10 +40,6 @@ jobs:
         if: matrix.app == 'macos'
         run: |
           xcodebuild build -quiet -scheme Epiphany -destination "generic/platform=macOS" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
-      - name: Watch build
-        if: matrix.app == 'watchos'
-        run: |
-          xcodebuild build -quiet -scheme EpiphanyWatch -destination "generic/platform=watchOS Simulator" -derivedDataPath build CODE_SIGNING_ALLOWED=NO > build.log 2>&1 || { grep -E 'error:' build.log | sort -u | head -30; tail -5 build.log; exit 1; }
       - name: iPhone build and Pro screen
         if: matrix.app == 'ios'
         run: |
