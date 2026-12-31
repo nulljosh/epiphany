@@ -49,6 +49,28 @@ def git(*args):
     return subprocess.run(["git", *args], cwd=ROOT, check=True, capture_output=True, text=True).stdout.strip()
 
 
+def written():
+    return {d.name for d in (ROOT / "metadata/version").glob("*.*.*") if (d / "en-CA.json").exists()}
+
+
+def on_the_store():
+    # ponytail: iPhone only. It ships first, and the card is only there; a Mac that skipped a version gets the iPhone's text.
+    r = subprocess.run(["asc", "versions", "list", "--app", "6779522175", "--platform", "IOS", "--limit", "20", "--output", "json"],
+                       capture_output=True, text=True, timeout=60)
+    if r.returncode:
+        sys.exit(f"asc failed: {r.stderr[:300]}")
+    return {v["attributes"]["versionString"] for v in json.loads(r.stdout)["data"]
+            if v["attributes"]["appStoreState"] in ("READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION")}
+
+
+def newest(live, texts):
+    """The last version people have. One that got its text but never shipped is skipped, so its news isn't lost."""
+    both = live & texts
+    if not both:
+        sys.exit("No version on the store has its text in metadata/version, pass --since")
+    return max(both, key=lambda v: tuple(map(int, v.split("."))))
+
+
 def problems(n):
     text = " ".join([*n["bullets"], n["whatsNew"], n["promotionalText"]])
     return [why for bad, why in [
@@ -76,13 +98,14 @@ def check():
     assert not problems(good)
     assert problems({**good, "whatsNew": "x" * 501}) and problems({**good, "bullets": []})
     assert problems({**good, "promotionalText": "One \u2014 two"})
+    assert newest({"6.9.0", "6.14.0"}, {"6.9.0", "6.14.0", "6.14.1"}) == "6.14.0"
     print("ok")
 
 
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("version", nargs="?")
-    p.add_argument("--since", help="commit to start from (default: the one that added the last release's text)")
+    p.add_argument("--since", help="commit to start from (default: the one that added the text of the version now on the store)")
     p.add_argument("--check", action="store_true")
     a = p.parse_args()
     if a.check:
@@ -93,8 +116,7 @@ def main():
     if out.exists():
         return print(f"{a.version} already has its text: {out.relative_to(ROOT)}")
 
-    olds = [d for d in (ROOT / "metadata/version").glob("*.*.*") if (d / "en-CA.json").exists()]
-    last = max(olds, key=lambda d: tuple(map(int, d.name.split(".")))) / "en-CA.json"
+    last = ROOT / f"metadata/version/{newest(on_the_store(), written())}/en-CA.json"
     since = a.since or git("log", "-1", "--diff-filter=A", "--format=%H", "--", str(last))
     if not since:
         sys.exit(f"{last} isn't committed yet, pass --since")
