@@ -2,6 +2,7 @@ import Stripe from 'stripe';
 import { getKv } from './_kv.js';
 import { isProByEmail } from './gates.js';
 import { getSessionUser } from './auth-helpers.js';
+import { syncSubscription } from './_stripe-sub.js';
 
 let stripe;
 function getStripe() {
@@ -32,23 +33,6 @@ async function sessionUser(kv, req) {
   const session = await getSessionUser(req);
   if (!session?.email) return null;
   return { email: session.email, user: (await kv.get(`user:${session.email}`)) || { email: session.email } };
-}
-
-// Account deletion: end every Epiphany subscription this customer still has, now. Reads Stripe, not our
-// record, so a second subscription is caught too. Throws when Stripe can't confirm, so the caller keeps the account.
-export async function cancelSubscriptions(customerId) {
-  if (!customerId) return 0;
-  let subs;
-  try {
-    subs = (await getStripe().subscriptions.list({ customer: String(customerId), status: 'all', limit: 100 })).data;
-  } catch (err) {
-    if (err.code === 'resource_missing') return 0; // Stripe has no such customer, so nothing can be charged
-    throw err;
-  }
-  // metadata.app marks another Jaybulb app's subscription (billing.js); that one is not ours to end.
-  const live = subs.filter((s) => !s.metadata?.app && !['canceled', 'incomplete_expired'].includes(s.status));
-  for (const s of live) await getStripe().subscriptions.cancel(s.id);
-  return live.length;
 }
 
 // Routes (all need a signed-in session):
@@ -114,8 +98,16 @@ export default async function handler(req, res) {
       const session = await getStripe().checkout.sessions.retrieve(String(sessionId));
       // Only the account that started the checkout can claim it.
       if (session.client_reference_id !== me.email) return res.status(403).json({ error: 'Checkout belongs to another account' });
-      if (session.customer && me.user.stripe_customer_id !== session.customer) {
-        await kv.set(`user:${me.email}`, { ...me.user, stripe_customer_id: session.customer });
+      if (session.customer) {
+        // Read the account again: asking Stripe took a moment, and saving the older copy would undo any change since.
+        const user = await kv.getStrict(`user:${me.email}`);
+        if (user && user.stripe_customer_id !== session.customer) {
+          await kv.setStrict(`user:${me.email}`, { ...user, stripe_customer_id: session.customer });
+        }
+        // Pro shows now instead of when the webhook lands; if this fails, the webhook still does it.
+        if (session.mode === 'subscription') {
+          await syncSubscription(kv, session.customer).catch((err) => console.error('[STRIPE/resolve-session] sync:', err.message));
+        }
       }
       return res.status(200).json({ customerId: session.customer });
     } catch (err) {

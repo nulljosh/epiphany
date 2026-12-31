@@ -265,6 +265,7 @@ Epiphany is a personal intelligence dashboard for your money, location, and mark
 - `portfolio:<userId>` - Holdings, accounts, budget, debt, goals
 - `broker:snapshot:<userId>` - Last brokerage sync
 - `snaptrade:user:<userId>` - SnapTrade credentials
+- `snaptrade:paid:<userId>` - paid SnapTrade refreshes this month (`{ month, count, at }`)
 - `trades:<userId>`, `autopilot:<userId>` - Trade log and Autopilot settings
 - `ont:<userId>` - Ontology objects and relationships
 - `people-index:<userId>`, `people-crossref:<userId>:<personId>` - People search

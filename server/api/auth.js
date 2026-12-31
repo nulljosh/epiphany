@@ -8,7 +8,7 @@ import { sendEmail } from './_email.js';
 import { effectiveTier, isProByEmail } from './gates.js';
 import { checkRateLimit } from './_ratelimit.js';
 import { forgetBank } from './bank.js';
-import { cancelSubscriptions } from './stripe.js';
+import { cancelSubscriptions } from './_stripe-sub.js';
 import { SnapTradeAdapter } from '../../src/utils/brokers/snaptrade.js';
 
 const RATE_LIMIT_WINDOW = 5 * 60 * 1000; // 5 minutes
@@ -953,7 +953,7 @@ export default async function handler(req, res) {
       await new SnapTradeAdapter({ userId: user.id }).deleteUser(user.id)
         .catch((err) => console.error(`[AUTH] SnapTrade user ${user.id} not removed:`, err.message));
     }
-    for (const prefix of ['portfolio', 'portfolio-backup', 'statements', 'snaptrade:user', 'snaptrade:refreshed', 'broker:snapshot', 'autopilot', 'paperpos', 'paperpos:crypto']) {
+    for (const prefix of ['portfolio', 'portfolio-backup', 'statements', 'snaptrade:user', 'snaptrade:refreshed', 'snaptrade:paid', 'broker:snapshot', 'autopilot', 'paperpos', 'paperpos:crypto']) {
       await kv.del(`${prefix}:${user.id}`);
     }
     await kv.del(`watchlist-lists:${user.email}`);

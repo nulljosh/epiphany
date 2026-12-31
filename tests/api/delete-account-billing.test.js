@@ -36,7 +36,7 @@ describe('deleting an account stops the money', () => {
       { id: 'sub_old', status: 'canceled' }, { id: 'sub_patois', status: 'active', metadata: { app: 'patois' } },
     ] });
     expect((await remove()).code).toBe(200);
-    expect(list).toHaveBeenCalledWith(expect.objectContaining({ customer: 'cus_me' }));
+    expect(list.mock.calls[0][0]).toMatchObject({ customer: 'cus_me' });
     expect(cancel.mock.calls.map(([id]) => id)).toEqual(['sub_trial', 'sub_second']);
     expect(store.has('user:me@x.test')).toBe(false);
   });

@@ -59,7 +59,7 @@ Open work only, grouped by area. Finished work, the Mobbin passes and the old in
 - [ ] UI and icon inspiration (screenshots notes/attachments/2026-11-29/23373-*.png)
 
 ## Ingested 2026-12-07
-- [ ] SnapTrade billing keeps failing, fix it permanently. The November bill is now paid, and it confirms manual refreshes are billed per call ($0.05 each, 15 in November). Details in the vault, `snaptrade.md`. Refreshes are already limited in code (2026-12-17); the next bill confirms the fix, so it stays open.
+- [ ] SnapTrade billing keeps failing, fix it permanently. The November bill is now paid, and it confirms manual refreshes are billed per call ($0.05 each, 15 in November). Details in the vault, `snaptrade.md`. The 2026-12-17 limit was undone by the hourly job, which bought about 5 refreshes a day per linked user. Fixed in code 2026-12-31, not yet deployed: the hourly job never buys, and app opens and Sync are capped at 19 a month ($0.95) per user. Open: deploy, then check the January bill.
 
 ## Ingested 2026-12-17
 - [ ] **RBC via Plaid**: full access requested 2026-12-21, Plaid answers in 2 to 3 business days. Once approved: check RBC under Institutions, OAuth institutions in the Plaid dashboard, then Settings, Bank statements, Connect bank in the Mac app, and confirm Wealthsimple and RBC both show. The application says bank linking is on for the owner's account only and has no multi-factor step, so tell Plaid before opening it to customers.

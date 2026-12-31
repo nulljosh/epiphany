@@ -15,6 +15,12 @@ const LIFETIME_IDS = new Set(['com.heyitsmejosh.epiphany.premium']);
 const SUB_IDS = new Set(['com.heyitsmejosh.epiphany.pro.monthly', 'com.heyitsmejosh.epiphany.pro.yearly']);
 const HOSTS = ['https://api.storekit.itunes.apple.com', 'https://api.storekit-sandbox.itunes.apple.com'];
 
+// When the app went from $1 to free. The date is written down here too, so a missing or mistyped setting
+// can't hand Pro for life to every new download.
+export function freeSince() {
+  return Date.parse(process.env.EPIPHANY_FREE_SINCE || '') || Date.parse('2026-12-19T19:53:54Z');
+}
+
 const b64url = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const b64urlJson = (obj) => b64url(new TextEncoder().encode(JSON.stringify(obj)));
 const decodeJwsPayload = (jws) => {
@@ -60,10 +66,14 @@ async function fetchAppTransaction(id) {
 // Apple subscription status: 1 active, 4 billing grace period. 2 expired, 3 billing retry, 5 revoked.
 const APPLE_LIVE = new Set([1, 4]);
 const RECHECK_MS = 60 * 60 * 1000;
+const OUTAGE_GRACE_MS = 3 * 24 * 60 * 60 * 1000;
 
-// Called by the gate once appleExpiresAt has passed: ask Apple whether it renewed, at most hourly.
+// Called by the gate once appleExpiresAt has passed: ask Apple whether it renewed, at most hourly. Between
+// asks Apple's last answer stands: someone in its billing grace period is expired by date but still Pro.
 export async function refreshAppleSub(kv, email, user) {
-  if (Date.now() - Date.parse(user.appleCheckedAt || 0) < RECHECK_MS) return false;
+  const checked = Date.parse(user.appleCheckedAt || 0), expired = Date.parse(user.appleExpiresAt);
+  // A check made before it expired says nothing about the renewal, so that one doesn't count.
+  if (checked > expired && Date.now() - checked < RECHECK_MS) return APPLE_LIVE.has(user.appleStatus);
   try {
     const body = await appleGet(`/inApps/v1/subscriptions/${encodeURIComponent(user.appleOriginalTransactionId)}`);
     const last = (body?.data || []).flatMap((g) => g.lastTransactions || [])
@@ -71,11 +81,16 @@ export async function refreshAppleSub(kv, email, user) {
     const tx = last?.signedTransactionInfo ? decodeJwsPayload(last.signedTransactionInfo) : null;
     const live = APPLE_LIVE.has(last?.status);
     const appleExpiresAt = tx?.expiresDate ? new Date(tx.expiresDate).toISOString() : user.appleExpiresAt;
-    await kv.set(`user:${email}`, { ...user, appleExpiresAt, appleStatus: last?.status ?? null, appleCheckedAt: new Date().toISOString() });
+    // Read the account again so this doesn't undo a change made while Apple was answering.
+    const now = await kv.get(`user:${email}`);
+    if (now?.appleOriginalTransactionId === user.appleOriginalTransactionId) {
+      await kv.set(`user:${email}`, { ...now, appleExpiresAt, appleStatus: last?.status ?? null, appleCheckedAt: new Date().toISOString() });
+    }
     return live;
   } catch (err) {
+    // Apple is down, not the subscription: a paying customer keeps Pro for a few days on the last answer.
     console.error('[IAP] refresh failed:', err.message);
-    return false;
+    return Date.now() - expired < OUTAGE_GRACE_MS && APPLE_LIVE.has(user.appleStatus ?? 1);
   }
 }
 
@@ -101,15 +116,14 @@ export default async function handler(req, res) {
         patch = { tier: 'premium', appleOriginalTransactionId: tx.originalTransactionId };
       } else {
         if (!(tx.expiresDate > Date.now())) return errorResponse(res, 402, 'Subscription expired');
-        patch = { appleOriginalTransactionId: tx.originalTransactionId, appleProductId: tx.productId, appleExpiresAt: new Date(tx.expiresDate).toISOString(), appleCheckedAt: new Date().toISOString() };
+        patch = { appleOriginalTransactionId: tx.originalTransactionId, appleProductId: tx.productId, appleExpiresAt: new Date(tx.expiresDate).toISOString(), appleStatus: 1, appleCheckedAt: new Date().toISOString() };
         // offerDiscountType FREE_TRIAL = the 3-day trial; the first paid period is a subscription.
         event = tx.offerDiscountType === 'FREE_TRIAL' ? 'trial_started' : 'subscribed';
       }
     } else {
       const app = await fetchAppTransaction(appTransactionId);
       if (!app || app.bundleId !== BUNDLE_ID || !idOk(String(app.appTransactionId ?? ''))) return errorResponse(res, 402, 'Purchase not valid');
-      const since = Date.parse(process.env.EPIPHANY_FREE_SINCE || '');
-      if (!Number.isNaN(since) && !(app.originalPurchaseDate < since)) return errorResponse(res, 402, 'Downloaded after Epiphany went free');
+      if (!(app.originalPurchaseDate < freeSince())) return errorResponse(res, 402, 'Downloaded after Epiphany went free');
       ownerKey = `iapapp:${app.appTransactionId}`;
       patch = { tier: 'premium', appleAppTransactionId: app.appTransactionId };
     }
