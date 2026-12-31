@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Read from the bundle so the title can't go stale again; only the bullets need a hand edit per release.
+// Read from the bundle so the title can't go stale again; scripts/whats-new.py writes the bullets per release.
 // Major.minor only: a patch (10.0.1) is a fix, so it never brings the card back.
 private let whatsNewVersion = (Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "")
     .split(separator: ".").prefix(2).joined(separator: ".")

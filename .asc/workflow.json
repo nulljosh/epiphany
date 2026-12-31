@@ -4,19 +4,21 @@
   "before_all": "asc auth status",
   "workflows": {
     "ship-ios": { "description": "Bump, archive, upload, submit iOS", "steps": [
+      { "name": "whats_new", "run": "python3 scripts/whats-new.py \"$VERSION\"" },
       { "name": "bump", "run": "cd ios && asc xcode version edit --version \"$VERSION\" --build-number \"$(date +%Y%m%d%H%M)\"" },
       { "name": "archive", "run": "cd ios && asc xcode archive --project Epiphany.xcodeproj --scheme Epiphany --archive-path ../.asc/artifacts/Epiphany.xcarchive --overwrite --xcodebuild-flag=-skipPackagePluginValidation --xcodebuild-flag=-allowProvisioningUpdates --output json" },
       { "name": "export", "run": "cd ios && asc xcode export --archive-path ../.asc/artifacts/Epiphany.xcarchive --export-options ExportOptions.plist --xcodebuild-flag=-allowProvisioningUpdates --overwrite --ipa-path ../.asc/artifacts/Epiphany.ipa --output json" },
-      { "name": "publish", "if": "SUBMIT", "run": "asc publish appstore --app $IOS_APP_ID --ipa .asc/artifacts/Epiphany.ipa --version $VERSION --wait --submit --confirm --output json" }
+      { "name": "publish", "if": "SUBMIT", "run": "asc publish appstore --app $IOS_APP_ID --ipa .asc/artifacts/Epiphany.ipa --version $VERSION --metadata-dir metadata --wait --submit --confirm --output json" }
     ] },
     "shots": { "description": "Regenerate iOS screenshots, refresh README and book images, upload to ASC", "steps": [
       { "name": "shots", "run": "bash ios/scripts/update_screenshots.sh" }
     ] },
     "ship-mac": { "description": "Bump, archive, upload, submit Mac", "steps": [
+      { "name": "whats_new_mac", "run": "python3 scripts/whats-new.py \"$VERSION\"" },
       { "name": "bump_mac", "run": "cd macos && asc xcode version edit --version \"$VERSION\" --build-number \"$(date +%Y%m%d%H%M)\"" },
       { "name": "archive_mac", "run": "cd macos && asc xcode archive --project Epiphany.xcodeproj --scheme Epiphany --archive-path ../.asc/artifacts/Epiphany-mac.xcarchive --overwrite --xcodebuild-flag=-skipPackagePluginValidation --xcodebuild-flag=-allowProvisioningUpdates --output json" },
       { "name": "export_mac", "run": "rm -rf .asc/artifacts/mac-export && xcodebuild -exportArchive -archivePath .asc/artifacts/Epiphany-mac.xcarchive -exportOptionsPlist macos/ExportOptions.plist -exportPath .asc/artifacts/mac-export -allowProvisioningUpdates" },
-      { "name": "publish_mac", "if": "SUBMIT", "run": "asc publish appstore --app $MAC_APP_ID --pkg .asc/artifacts/mac-export/Epiphany.pkg --version $VERSION --build-number \"$(/usr/libexec/PlistBuddy -c 'Print ApplicationProperties:CFBundleVersion' .asc/artifacts/Epiphany-mac.xcarchive/Info.plist)\" --platform MAC_OS --wait --submit --confirm --output json" }
+      { "name": "publish_mac", "if": "SUBMIT", "run": "asc publish appstore --app $MAC_APP_ID --pkg .asc/artifacts/mac-export/Epiphany.pkg --version $VERSION --build-number \"$(/usr/libexec/PlistBuddy -c 'Print ApplicationProperties:CFBundleVersion' .asc/artifacts/Epiphany-mac.xcarchive/Info.plist)\" --platform MAC_OS --metadata-dir metadata --wait --submit --confirm --output json" }
     ] }
   }
 }
