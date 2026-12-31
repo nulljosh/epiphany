@@ -22,57 +22,43 @@ beforeEach(() => {
   };
 });
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
-const pull = (buy) => pullSnapshot(adapter, kv, 'u', { buy });
+const open = () => pullSnapshot(adapter, kv, 'u', { canBuy: true });
+// The iPhone and Mac ask every minute while Portfolio is on screen; every ten is enough to show it.
+const leaveOpen = async (days, each = () => {}) => { for (let i = 0; i < days * 144; i++) { each(i); await open(); vi.advanceTimersByTime(HOUR / 6); } };
 
 describe('paid brokerage refreshes', () => {
   it('the hourly job never pays, however old the numbers are', async () => {
-    for (let h = 0; h < 24 * 31; h++) { await pull(); vi.advanceTimersByTime(HOUR); }
+    for (let h = 0; h < 24 * 31; h++) { await pullSnapshot(adapter, kv, 'u'); vi.advanceTimersByTime(HOUR); }
     expect(bought).toBe(0);
   });
 
-  it('opening the app pays only for numbers over 12 hours old', async () => {
-    asOf = Date.now() - 11 * HOUR; await pull('open');
+  it('an open app pays only for numbers over 12 hours old', async () => {
+    asOf = Date.now() - 11 * HOUR; await open();
     expect(bought).toBe(0);
-    asOf = Date.now() - 13 * HOUR; await pull('open');
+    asOf = Date.now() - 13 * HOUR; await open();
     expect(bought).toBe(1);
   });
 
-  it('automatic refreshes are spread over the month and leave some for Sync', async () => {
-    const days = [];
-    for (let d = 0; d < 31; d++) { asOf = Date.now() - 13 * HOUR; const was = bought; await pull('open'); if (bought > was) days.push(d); vi.advanceTimersByTime(DAY); }
-    expect(days).toEqual([0, 3, 6, 9, 12, 15, 18, 21, 24, 27, 30]);
-  });
-
-  it('pressing Sync works the same day an automatic refresh was used', async () => {
-    asOf = Date.now() - 13 * HOUR; await pull('open');
-    vi.advanceTimersByTime(4 * HOUR);
-    await pull('open');
-    expect(bought).toBe(1);
-    await pull('asked');
-    expect(bought).toBe(2);
-  });
-
-  it('two syncs at once buy one refresh', async () => {
-    asOf = Date.now() - DAY;
-    await Promise.all([pull('asked'), pull('asked')]);
-    expect(bought).toBe(1);
-  });
-
-  it.each([1, 2, 3])('the heaviest user with %i brokerages costs under a dollar a month, and the next month starts fresh', async (n) => {
+  it.each([1, 2, 3, 4])('left open all month with %i brokerages it costs under a dollar', async (n) => {
     conns = Array.from({ length: n }, (_, i) => ({ id: `c${i}` }));
-    const month = async () => { for (let i = 0; i < 31 * 24; i++) { asOf = Date.now() - 2 * DAY; await pull('asked'); vi.advanceTimersByTime(HOUR); } };
-    await month();
-    expect(bought).toBeGreaterThan(15);
+    await leaveOpen(31);
+    expect(bought).toBeGreaterThan(0);
     expect(bought * 0.05).toBeLessThan(1);
-    const first = bought;
-    await pull('asked');
-    expect(bought).toBe(first + n);
   });
 
-  it('a refresh SnapTrade refuses is not counted', async () => {
-    refuse = true;
-    for (let i = 0; i < 30; i++) await pull('asked');
-    refuse = false; await pull('asked');
+  it('numbers never get more than about two days old, even if the free daily update stops', async () => {
+    let worst = 0;
+    asOf = Date.now();
+    await leaveOpen(31, () => { worst = Math.max(worst, Date.now() - asOf); });
+    expect(worst / HOUR).toBeLessThan(49);
+  });
+
+  it('two syncs at once buy one refresh, and a refused one can be tried again', async () => {
+    await Promise.all([open(), open()]);
+    expect(bought).toBe(1);
+    store.clear(); bought = 0; asOf = Date.now() - DAY; refuse = true;
+    await open();
+    refuse = false; await open();
     expect(bought).toBe(1);
   });
 });

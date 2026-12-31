@@ -62,21 +62,18 @@ export function netInvestedCad(activities, usdPerCad) {
   return total > 0 ? Math.round(total * 100) / 100 : null;
 }
 
-const HOUR_MS = 60 * 60 * 1000;
-
-// SnapTrade re-reads every brokerage once a day for free. An extra refresh costs $0.05 per connection, so
-// one is only bought for a person who is looking: `open` is the app reading by itself, `asked` is someone
-// pressing Sync or pulling to refresh. The three days between automatic ones leave part of the month's
-// budget for Sync, and keep numbers moving if the free update stops.
-const REFRESH_RULES = {
-  open: { olderThan: 12 * HOUR_MS, gap: 72 * HOUR_MS },
-  asked: { olderThan: HOUR_MS, gap: 3 * HOUR_MS },
-};
-const REFRESHES_PER_MONTH = 19; // per user, all connections together: $0.95
+// SnapTrade re-reads every brokerage once a day for free. An extra refresh costs $0.05 per connection, so one
+// is only bought while someone has the app open, when the numbers are over 12 hours old, and at most every
+// two days per connection. That is $0.80 to $0.90 a month for up to four brokerages, spread evenly, so
+// numbers keep moving if the free update stops.
+// `force` can't mean "spend": no app has a sync button, and the iPhone sends it every minute by itself.
+const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
+const REFRESH_GAP_S = 48 * 60 * 60;
+const refreshSlot = (userId) => `snaptrade:refreshed:${userId}`;
 
 // Pulls a linked user's numbers from SnapTrade and saves the snapshot. Shared with the scheduled
-// sync in refresh.js, which passes no `buy` and so never pays.
-export async function pullSnapshot(adapter, kv, userId, { buy = null } = {}) {
+// sync in refresh.js, which leaves canBuy off and so never pays.
+export async function pullSnapshot(adapter, kv, userId, { canBuy = false } = {}) {
   const since = new Date(Date.now() - 2 * 365 * 24 * 3600 * 1000).toISOString().slice(0, 10);
   const fx = await usdPerCad();
   const [rawHoldings, rawBalance, snapAccounts, connections, activities, allActivities] = await Promise.all([
@@ -100,28 +97,22 @@ export async function pullSnapshot(adapter, kv, userId, { buy = null } = {}) {
     activities: activities.slice(0, 50), dividends12m, netInvestedCad: netInvestedCad(allActivities, fx), syncedAt: new Date().toISOString(),
     dataAsOf: oldestSync(snapAccounts), dailyOnly: connections.some(c => c.delayed),
   };
-  // Buy a refresh when the rules above allow it; the next sync after it lands reads the new numbers.
-  const rule = REFRESH_RULES[buy];
+  // Buy a refresh when the rule above allows it; the next sync after it lands reads the new numbers.
+  // The slot is claimed atomically before SnapTrade is asked: a read-then-write let two racing syncs each
+  // bill a refresh. A failed KV write returns null, so no claim means no refresh.
   const live = connections.filter(c => !c.disabled);
   const dataAge = snapshot.dataAsOf ? Date.now() - Date.parse(snapshot.dataAsOf) : Infinity;
-  if (kv && rule && live.length && dataAge > rule.olderThan) {
-    const paidKey = `snaptrade:paid:${userId}`, staleKey = `snaptrade:refreshed:${userId}`;
-    const month = new Date().toISOString().slice(0, 7);
-    const paid = (await kv.get(paidKey)) || {};
-    const count = paid.month === month ? paid.count : 0;
-    const allowed = count + live.length <= REFRESHES_PER_MONTH && Date.now() - (paid.at || 0) >= rule.gap;
-    // The slot is claimed atomically before SnapTrade is asked: a read-then-write let two racing syncs each
-    // bill a refresh. A failed KV write returns null, so nothing is bought that couldn't be counted.
-    if (allowed && await kv.set(staleKey, 1, { nx: true, ex: REFRESH_RULES.asked.gap / 1000 })
-      && await kv.set(paidKey, { month, count: count + live.length, at: Date.now() })) {
-      const queued = (await Promise.all(live.map(c => adapter.refreshConnection(c.id).then(() => true, (e) => {
-        console.warn(`[BROKER/SYNC] refresh ${c.id} failed:`, e?.message || e);
-        return false;
-      })))).filter(Boolean).length;
-      if (queued) snapshot.refreshQueuedAt = new Date().toISOString();
-      else await kv.del(staleKey); // nothing was queued, so release the slot for the next sync
-      // A refused refresh isn't charged, so don't count it.
-      if (queued < live.length) await kv.set(paidKey, { month, count: count + queued, at: queued ? Date.now() : paid.at || 0 });
+  if (kv && canBuy && live.length && dataAge > REFRESH_AFTER_MS
+    && await kv.set(refreshSlot(userId), 1, { nx: true, ex: REFRESH_GAP_S * live.length })) {
+    const queued = await Promise.all(live.map(c => adapter.refreshConnection(c.id).then(() => true, (e) => {
+      console.warn(`[BROKER/SYNC] refresh ${c.id} failed:`, e?.message || e);
+      return false;
+    })));
+    if (queued.some(Boolean)) {
+      snapshot.refreshQueuedAt = new Date().toISOString();
+    } else {
+      // Nothing was queued, so release the slot for the next sync.
+      await kv.del(refreshSlot(userId));
     }
   }
   if (kv) await kv.set(`broker:snapshot:${userId}`, snapshot);
@@ -197,6 +188,8 @@ export default async function handler(req, res) {
         // Expire the cached snapshot so the first sync after the portal pulls fresh numbers.
         const snap = kv ? await kv.get(snapshotKey) : null;
         if (snap) await kv.set(snapshotKey, { ...snap, syncedAt: null });
+        // And let it ask for a refresh: this person just fixed their login and is waiting to see it work.
+        if (kv) await kv.del(refreshSlot(session.userId));
         return res.status(200).json({ ok: true, linked: true, linkUrl: await adapter.loginLink(null, dead.id) });
       }
     }
@@ -209,7 +202,7 @@ export default async function handler(req, res) {
       return res.status(200).json({ ok: true, linked: accounts?.length > 0, linkUrl });
     }
 
-    const snapshot = await pullSnapshot(adapter, kv, session.userId, { buy: force ? 'asked' : 'open' });
+    const snapshot = await pullSnapshot(adapter, kv, session.userId, { canBuy: true });
     return res.status(200).json({ ok: true, linked: true, ...snapshot });
   } catch (err) {
     // Upstream detail stays in the logs; the clients (iOS/macOS/web) render

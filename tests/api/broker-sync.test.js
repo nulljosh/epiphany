@@ -138,6 +138,7 @@ describe('broker/sync stale-userSecret self-heal', () => {
     mockKv();
     kvStore.set('broker:snapshot:u1', { syncedAt: new Date().toISOString(), holdings: [] });
     const loginLink = vi.fn(async (_b, id) => `https://broker.example/reconnect/${id}`);
+    kvStore.set('snaptrade:refreshed:u1', 1);
     let conns = [{ id: 'live', disabled: false }, { id: 'dead', disabled: true }];
     vi.doMock('../../src/utils/brokers/snaptrade.js', () => ({
       SnapTradeAdapter: class {
@@ -153,6 +154,7 @@ describe('broker/sync stale-userSecret self-heal', () => {
     expect(res.body.linkUrl).toBe('https://broker.example/reconnect/dead');
     expect(loginLink).toHaveBeenCalledWith(null, 'dead');
     expect(kvStore.get('broker:snapshot:u1').syncedAt).toBeNull();
+    expect(kvStore.has('snaptrade:refreshed:u1')).toBe(false); // the first sync after may ask for fresh numbers
   });
 });
 

@@ -41,6 +41,12 @@ describe('deleting an account stops the money', () => {
     expect(store.has('user:me@x.test')).toBe(false);
   });
 
+  it('checks both spellings of the customer id', async () => {
+    store.set('user:me@x.test', { id: 'u1', email: 'me@x.test', stripe_customer_id: 'cus_a', stripeCustomerId: 'cus_b' });
+    expect((await remove()).code).toBe(200);
+    expect(list.mock.calls.map(([q]) => q.customer)).toEqual(['cus_a', 'cus_b']);
+  });
+
   it.each([['reading', () => list.mockRejectedValue(new Error('down'))], ['cancelling', () => {
     list.mockResolvedValue({ data: [{ id: 'sub_1', status: 'active' }] }); cancel.mockRejectedValue(new Error('down'));
   }]])('keeps the whole account when Stripe fails while %s', async (_, breakIt) => {

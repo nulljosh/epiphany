@@ -929,7 +929,8 @@ export default async function handler(req, res) {
 
     // Billing first: with the account gone nobody could cancel, and the card would keep being charged.
     try {
-      await cancelSubscriptions(user.stripeCustomerId || user.stripe_customer_id);
+      // Two spellings exist on old records; if they ever differ, both have to stop.
+      for (const id of new Set([user.stripe_customer_id, user.stripeCustomerId])) await cancelSubscriptions(id);
     } catch (err) {
       console.error('[AUTH] Cancel subscription error:', err.message);
       return errorResponse(res, 503, 'We could not cancel your subscription, so your account was not deleted. Please try again.');
@@ -953,7 +954,7 @@ export default async function handler(req, res) {
       await new SnapTradeAdapter({ userId: user.id }).deleteUser(user.id)
         .catch((err) => console.error(`[AUTH] SnapTrade user ${user.id} not removed:`, err.message));
     }
-    for (const prefix of ['portfolio', 'portfolio-backup', 'statements', 'snaptrade:user', 'snaptrade:refreshed', 'snaptrade:paid', 'broker:snapshot', 'autopilot', 'paperpos', 'paperpos:crypto']) {
+    for (const prefix of ['portfolio', 'portfolio-backup', 'statements', 'snaptrade:user', 'snaptrade:refreshed', 'broker:snapshot', 'autopilot', 'paperpos', 'paperpos:crypto']) {
       await kv.del(`${prefix}:${user.id}`);
     }
     await kv.del(`watchlist-lists:${user.email}`);

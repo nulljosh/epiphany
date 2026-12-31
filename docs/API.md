@@ -118,7 +118,7 @@ inbound endpoints. Not for client use. TradingView alerts cannot send headers, s
 `checkout.session.completed` and `customer.subscription.updated`/`deleted`, then reads the customer's
 subscriptions from Stripe and writes the `sub:<customerId>` record the Pro gate reads (`_stripe-sub.js`), so a late
 or repeated event can't save an old status. `/cron`, `/earnings-digest` and
-`/portfolio-snapshot` are cron jobs (Bearer `CRON_SECRET`), not for clients, as is `/broker/refresh`, the hourly brokerage and bank sync (it never buys a SnapTrade refresh; only an app open or Sync does, at most 19 a month per user). `/broker/ibkr-report` is the Mac IBKR runner's
+`/portfolio-snapshot` are cron jobs (Bearer `CRON_SECRET`), not for clients, as is `/broker/refresh`, the hourly brokerage and bank sync (it never buys a SnapTrade refresh; only an open app does, at most every two days per connection). `/broker/ibkr-report` is the Mac IBKR runner's
 line into the app: POST appends its fills to the owner's trade log, GET returns the
 Autopilot switch as its kill switch. Secret-gated, and closed until `IBKR_REPORT_USER_ID` is set.
 
