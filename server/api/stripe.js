@@ -34,6 +34,23 @@ async function sessionUser(kv, req) {
   return { email: session.email, user: (await kv.get(`user:${session.email}`)) || { email: session.email } };
 }
 
+// Account deletion: end every Epiphany subscription this customer still has, now. Reads Stripe, not our
+// record, so a second subscription is caught too. Throws when Stripe can't confirm, so the caller keeps the account.
+export async function cancelSubscriptions(customerId) {
+  if (!customerId) return 0;
+  let subs;
+  try {
+    subs = (await getStripe().subscriptions.list({ customer: String(customerId), status: 'all', limit: 100 })).data;
+  } catch (err) {
+    if (err.code === 'resource_missing') return 0; // Stripe has no such customer, so nothing can be charged
+    throw err;
+  }
+  // metadata.app marks another Jaybulb app's subscription (billing.js); that one is not ours to end.
+  const live = subs.filter((s) => !s.metadata?.app && !['canceled', 'incomplete_expired'].includes(s.status));
+  for (const s of live) await getStripe().subscriptions.cancel(s.id);
+  return live.length;
+}
+
 // Routes (all need a signed-in session):
 //   POST ?action=checkout         { plan: 'monthly'|'yearly', trial?: false } → Stripe Checkout URL
 //   POST ?action=portal                                       → billing portal URL (cancel, change card)
