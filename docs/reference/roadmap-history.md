@@ -393,11 +393,11 @@ Dropped on purpose: Copilot-style ML category prediction from amount, weekday an
 ## Ingested 2026-11-13
 - [ ] Account portfolio still stale.
 - [ ] Epiphany + Cloudflare: need to upgrade for Epiphany. SnapTrade too. And get actual trading, even if we only match the S&P 500. (Vault note 2026-11-06 says Epiphany does not need Workers Paid, and SnapTrade's $1 charge is failing on the card. Check both before upgrading.)
-- [ ] A local gas line fire made the news and the map showed nothing there. Could we add support for incidents like it? Screenshot: ~/Documents/Code/notes/attachments/2026-11-13/epiphany-1.png (map tab, area circled in red, "226 events nearby" pill).
+- [ ] A local gas line fire made the news and the map showed nothing there. Could we add support for incidents like it? Screenshot: ~/Documents/Code/brain/attachments/2026-11-13/epiphany-1.png (map tab, area circled in red, "226 events nearby" pill).
 
 ## Ingested 2026-11-14
 - [ ] (Note "Harp icon") Co-Stanza and Epiphany both have duplicate harp icons. Make them more unique (`/icon`).
-- [x] (Note "Epiphany") Business News drawer still not rendering reliably: Daily Brief shows one line then a spinner forever. Note says "need to upgrade to Cloudflare plus", question: is it actually a Workers limit, or the fetch? Screenshot: ~/Documents/Code/notes/attachments/2026-11-14/epiphany-1.png **Fixed in code 6.5.1 (2026-11-20), ships with the next iOS build:** the server was fine (33 articles in 0.1s); a skipped fetch left the iOS spinner on.
+- [x] (Note "Epiphany") Business News drawer still not rendering reliably: Daily Brief shows one line then a spinner forever. Note says "need to upgrade to Cloudflare plus", question: is it actually a Workers limit, or the fetch? Screenshot: ~/Documents/Code/brain/attachments/2026-11-14/epiphany-1.png **Fixed in code 6.5.1 (2026-11-20), ships with the next iOS build:** the server was fine (33 articles in 0.1s); a skipped fetch left the iOS spinner on.
 
 ## Ingested 2026-11-16
 - [ ] (Note "Epiphany", "More Apple bullshit") App Store Connect emailed "There's an issue with your Epiphany (iOS) submission": version 6.3.3 for iOS, submitted Nov 14 2026 9:39 PM PST by API key, submission ID da46c543-01ad-4d4b-8f4c-eae5eaac5d96. Read the issue with asc and fix. Screenshot: notes/attachments/2026-11-16/22120-1.png.
