@@ -21,8 +21,9 @@ jobs:
       matrix:
         app: [ios, macos, watchos]
     name: ${{ matrix.app }}
-    # Intel Macs: GitHub is short of its Apple silicon ones, and jobs waited a day for one.
-    runs-on: macos-26-intel
+    # Apple silicon: about three times as fast as Intel, and both kinds wait as long (measured 2027-01-02).
+    # retry-runner.yml asks again when none comes.
+    runs-on: macos-26
     timeout-minutes: 60
     defaults:
       run:
