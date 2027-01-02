@@ -35,6 +35,8 @@ final class PaywallTests: XCTestCase {
     func testTheLocationButtonFindsYou() {
         XCUIDevice.shared.location = XCUILocation(location: CLLocation(latitude: 49.2827, longitude: -123.1207))
         let app = XCUIApplication()
+        // NetWorthTests swipes, and XCTest answers any prompt in its way with "Don't Allow". iOS then never asks again.
+        app.resetAuthorizationStatus(for: .location)
         app.launchArguments += ["UITEST_DEMO", "-whats_new_seen_version", "99.0.0"]
         app.launch()
         let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
