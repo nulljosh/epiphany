@@ -1,0 +1,3 @@
+# Runs before every push (dotfiles/git/hooks/pre-push). The slow half stays in CI.
+[ -d node_modules ] || npm ci --silent --no-audit --no-fund --ignore-scripts
+npm test
